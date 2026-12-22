@@ -54,6 +54,15 @@ jobs:
         run: |
           git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Instalar el NDK
+        # Pesa mucho y a veces llega corrupto. Gradle no reintenta; esto sí.
+        run: |
+          version=$(grep -oP 'ndkVersion: String = "\K[^"]+' "$RUNNER_TEMP/flutter/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt")
+          for intento in 1 2 3; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$version" > /dev/null && exit 0
+            rm -rf "$ANDROID_HOME/ndk/$version"
+          done
+          exit 1
       - run: flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
       - uses: actions/upload-artifact@v7
         with:
