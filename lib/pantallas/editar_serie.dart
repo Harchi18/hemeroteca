@@ -94,7 +94,7 @@ class _EditarSerieState extends State<EditarSerie> {
     appBar: AppBar(
       title: Text(widget.serie == null ? 'Añadir serie' : 'Editar serie'),
     ),
-    body: Form(
+    body: SafeArea(top: false, child: Form(
       key: _formulario,
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -145,6 +145,6 @@ class _EditarSerieState extends State<EditarSerie> {
           FilledButton(onPressed: _guardar, child: const Text('Guardar')),
         ],
       ),
-    ),
+    )),
   );
 }

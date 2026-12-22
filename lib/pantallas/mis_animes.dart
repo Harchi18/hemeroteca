@@ -155,7 +155,7 @@ class _Fila extends StatelessWidget {
               )
             else if (a.tipo == TipoAnime.peli && a.estado != EstadoAnime.vista)
               IconButton(
-                tooltip: 'Marcar vista',
+                tooltip: 'Marcar como vista',
                 icon: const Icon(Icons.check_circle_outline),
                 onPressed: () =>
                     coleccion.ponerAnime(a.conEstado(EstadoAnime.vista)),

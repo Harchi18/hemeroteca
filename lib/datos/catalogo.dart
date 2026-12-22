@@ -50,8 +50,8 @@ class Catalogo {
     return _masNuevo(guardado, incluido) ?? const Catalogo([]);
   }
 
-  /// Descarga el de GitHub y lo guarda. Devuelve null si no hay nada mejor que
-  /// [actual].
+  /// Descarga el de GitHub y lo guarda. Devuelve null si no hay red, si llega
+  /// roto o si es más viejo que [actual].
   static Future<Catalogo?> descargar(
     SharedPreferences prefs,
     Catalogo actual, {

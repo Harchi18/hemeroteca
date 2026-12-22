@@ -65,8 +65,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         builder: (context) => AlertDialog(
           title: const Text('¿Sustituir lo que tienes?'),
           content: Text(
-            'La copia trae $series de manga y $animes de anime. Ahora tienes '
-            '${c.numeroDeSeries} y ${c.numeroDeAnimes}.',
+            'En la copia: manga $series, anime $animes.\n'
+            'Ahora tienes: manga ${c.numeroDeSeries}, anime ${c.numeroDeAnimes}.',
           ),
           actions: [
             TextButton(
@@ -94,7 +94,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     final titulo = t.titleMedium?.copyWith(fontWeight: FontWeight.w800);
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text('Copia de seguridad', style: titulo),
@@ -192,7 +192,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

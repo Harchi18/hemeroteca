@@ -55,7 +55,7 @@ class DetalleSerie extends StatelessWidget {
     final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     if (!loTenia) return;
     avisos.showSnackBar(
-      SnackBar(
+      SnackBar(persist: false,
         content: Text('Quitado el $tomo'),
         action: SnackBarAction(
           label: 'Deshacer',
@@ -96,7 +96,7 @@ class DetalleSerie extends StatelessWidget {
             ),
           ],
         ),
-        body: ListView(
+        body: SafeArea(top: false, child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
             Semantics(
@@ -140,7 +140,7 @@ class DetalleSerie extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Toca para marcar que lo tienes. Mantén pulsado para marcarlo leído.',
+              'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
               style: t.textTheme.bodyMedium?.copyWith(color: gris),
             ),
             if (puedeSalirOtro) ...[
@@ -176,7 +176,7 @@ class DetalleSerie extends StatelessWidget {
               ),
             ],
           ],
-        ),
+        )),
       );
     },
   );

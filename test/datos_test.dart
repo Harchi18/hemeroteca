@@ -266,6 +266,22 @@ void main() {
     });
   });
 
+  test('una ficha rota de TMDB no frena a las demás', () async {
+    final tmdb = Tmdb(
+      'token',
+      cliente: MockClient(
+        (r) async => r.url.path.endsWith('/1')
+            ? http.Response('', 404)
+            : _json({'number_of_episodes': 24}),
+      ),
+    );
+    final c = (await Mundo.nuevo()).coleccion;
+    await c.ponerAnime(const Anime(id: '1', titulo: 'A', tmdbId: 1));
+    await c.ponerAnime(const Anime(id: '2', titulo: 'B', tmdbId: 2));
+    await c.actualizarAnimes(tmdb);
+    expect(c.animePorId('2')!.episodios, 24);
+  });
+
   test('entiende los títulos de los libros', () {
     const series = [
       Serie(id: '1', titulo: 'Blue Lock'),

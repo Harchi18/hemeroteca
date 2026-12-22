@@ -6,7 +6,9 @@ import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
 
 class ErrorTmdb implements Exception {
-  const ErrorTmdb(this.mensaje);
+  const ErrorTmdb(this.mensaje, {this.sinRed = false});
+
+  final bool sinRed;
 
   /// Listo para enseñarlo en pantalla.
   final String mensaje;
@@ -50,7 +52,7 @@ class Tmdb {
           .get(uri, headers: {if (!corta) 'Authorization': 'Bearer $clave'})
           .timeout(const Duration(seconds: 10));
     } catch (_) {
-      throw const ErrorTmdb('No hay conexión con TMDB');
+      throw const ErrorTmdb('No hay conexión con TMDB', sinRed: true);
     }
     if (r.statusCode == 401) {
       throw const ErrorTmdb('TMDB no acepta la clave. Revísala en Ajustes.');

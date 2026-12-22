@@ -145,6 +145,36 @@ void main() {
     }
   });
 
+  testWidgets('«Deshacer» se quita solo', (t) async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1}));
+    await t.pumpWidget(m.app);
+    await t.tap(find.byTooltip('Ya he comprado el 2'));
+    await t.pumpAndSettle();
+    expect(find.text('Deshacer'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+    await t.pumpAndSettle();
+    expect(find.text('Deshacer'), findsNothing);
+  });
+
+  testWidgets('las pantallas vacías caben con la letra al doble', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final m = await Mundo.nuevo();
+    await t.pumpWidget(m.app);
+    for (final p in ['Manga', 'Próximos', 'Comprar', 'Anime']) {
+      await t.tap(find.text(p));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: p);
+    }
+    await t.tap(find.byTooltip('Ajustes'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('cabe en un móvil estrecho con la letra al doble', (t) async {
     t.view.physicalSize = const Size(720, 1280);
     t.view.devicePixelRatio = 2;

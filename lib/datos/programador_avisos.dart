@@ -39,7 +39,7 @@ class ProgramadorAvisos {
           Aviso(
             cuando: cuando,
             titulo: s.titulo,
-            texto: '${s.detalle}: sale hoy',
+            texto: s.detalle == 'Estreno' ? 'Se estrena hoy' : '${s.detalle}: sale hoy',
           ),
     ].take(maximo).toList();
   }

@@ -85,7 +85,7 @@ class _EscanerState extends State<Escaner> {
               ),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: _camara.start,
+                onPressed: () => _camara.start().catchError((_) {}),
                 child: const Text('Reintentar'),
               ),
             ],
@@ -103,7 +103,7 @@ class _EscanerState extends State<Escaner> {
         IconButton(
           tooltip: 'Linterna',
           icon: const Icon(Icons.flashlight_on_outlined),
-          onPressed: _camara.toggleTorch,
+          onPressed: () => _camara.toggleTorch().catchError((_) {}),
         ),
       ],
     ),
@@ -252,10 +252,11 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
         if (!e.loTengo) ...[
           FilledButton(
             onPressed: () {
+              _c.recordarIsbn(e.serie.id, e.tomo, widget.isbn);
               _c.marcar(e.serie.id, e.tomo, tengo: true);
               Navigator.pop(context);
             },
-            child: const Text('Marcar comprado'),
+            child: const Text('Marcar como comprado'),
           ),
           const SizedBox(height: 8),
         ],

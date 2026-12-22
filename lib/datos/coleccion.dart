@@ -198,23 +198,28 @@ class Coleccion extends ChangeNotifier {
           a,
     ];
     var cambios = false;
-    try {
-      for (final a in pendientes) {
-        final nuevo = await tmdb.completar(a);
-        final i = _animes.indexWhere((x) => x.id == a.id);
-        if (i < 0) continue;
-        // Solo lo de TMDB: el usuario puede haber tocado el resto mientras.
-        _animes[i] = _animes[i].copia(
-          episodios: () => nuevo.episodios,
-          cartel: () => nuevo.cartel,
-          estreno: () => nuevo.estreno,
-        );
-        cambios = true;
+    var sinRed = false;
+    for (final a in pendientes) {
+      final Anime nuevo;
+      try {
+        nuevo = await tmdb.completar(a);
+      } catch (e) {
+        sinRed = e is ErrorTmdb && e.sinRed;
+        if (sinRed) break;
+        continue; // Una ficha rota no frena a las demás.
       }
-      await _prefs.setString('animesAlDia', dia);
-    } on ErrorTmdb {
-      // Se reintenta la próxima vez que se abra la app.
+      final i = _animes.indexWhere((x) => x.id == a.id);
+      if (i < 0) continue;
+      // Solo lo de TMDB: el usuario puede haber tocado el resto mientras.
+      _animes[i] = _animes[i].copia(
+        episodios: () => nuevo.episodios,
+        cartel: () => nuevo.cartel,
+        estreno: () => nuevo.estreno,
+      );
+      cambios = true;
     }
+    // Sin red se reintenta la próxima vez que se abra la app.
+    if (!sinRed) await _prefs.setString('animesAlDia', dia);
     if (cambios) await _guardar();
   }
 

@@ -98,8 +98,12 @@ class _EditarAnimeState extends State<EditarAnime> {
   Future<void> _guardar() async {
     if (!_formulario.currentState!.validate()) return;
     final serie = _a.tipo == TipoAnime.serie;
+    // TMDB puede haber traído algo nuevo con esta pantalla abierta.
+    final ahora = widget.coleccion.animePorId(_a.id) ?? _a;
     await widget.coleccion.ponerAnime(
       _a.copia(
+        cartel: () => ahora.cartel,
+        estreno: () => ahora.estreno,
         id: _nuevo ? '${DateTime.now().microsecondsSinceEpoch}' : null,
         titulo: _titulo.text.trim(),
         vistos: serie ? int.tryParse(_vistos.text) ?? 0 : 0,
@@ -153,7 +157,7 @@ class _EditarAnimeState extends State<EditarAnime> {
             ),
         ],
       ),
-      body: Form(
+      body: SafeArea(top: false, child: Form(
         key: _formulario,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -276,7 +280,7 @@ class _EditarAnimeState extends State<EditarAnime> {
             FilledButton(onPressed: _guardar, child: const Text('Guardar')),
           ],
         ),
-      ),
+      )),
     );
   }
 }

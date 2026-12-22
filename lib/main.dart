@@ -25,9 +25,11 @@ Future<void> main() async {
   Future<void> ponerAlDia() async {
     final ahora = DateTime.now();
     if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
-    ultimaVez = ahora;
     final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
-    if (nuevo != null) await coleccion.usarCatalogo(nuevo);
+    if (nuevo != null) {
+      ultimaVez = ahora; // Sin red, se vuelve a probar al abrir.
+      await coleccion.usarCatalogo(nuevo);
+    }
     if (ajustes.claveTmdb.isNotEmpty) {
       final tmdb = Tmdb(ajustes.claveTmdb);
       await coleccion.actualizarAnimes(tmdb);

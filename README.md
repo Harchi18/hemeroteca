@@ -19,7 +19,7 @@ Los títulos de las capturas son inventados. También hay [tema oscuro](docs/cap
 
 ## Instalarla
 
-Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e instala `app-arm64-v8a-release.apk`, el que sirve para casi cualquier móvil actual.
+Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e instala `app-arm64-v8a-release.apk`, el que sirve para casi cualquier móvil actual. Las versiones nuevas se instalan encima sin perder nada; aun así, haz una copia en Ajustes de vez en cuando.
 
 Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://www.themoviedb.org/settings/api), que se pega en Ajustes. Sin ella puedes añadirlo a mano.
 
