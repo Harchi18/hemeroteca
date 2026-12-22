@@ -45,7 +45,12 @@ class _BuscarMangaState extends State<BuscarManga> {
   }
 
   Future<List<MangaEncontrado>> _buscar(String texto) async {
-    if (widget.paraCaratula != null) return _fuente.buscar(texto);
+    if (widget.paraCaratula != null) {
+      return [
+        for (final m in await _fuente.buscar(texto))
+          if (m.cartel != null) m,
+      ];
+    }
     final fichas = _c.catalogo.fichas;
     try {
       return juntarConCatalogo(texto, fichas, await _fuente.buscar(texto));
@@ -72,10 +77,15 @@ class _BuscarMangaState extends State<BuscarManga> {
       );
       return;
     }
-    final tengo = await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<Set<int>>(builder: (_) => ElegirTomos(manga: m)));
-    if (tengo == null || !mounted) return;
+    final elegido = await Navigator.of(context).push(
+      MaterialPageRoute<TomosElegidos>(
+        builder: (_) => ElegirTomos(
+          manga: m,
+          total: m.id == null ? null : _fuente.tomosEnTotal(m.id!),
+        ),
+      ),
+    );
+    if (elegido == null || !mounted) return;
     final id = '${DateTime.now().microsecondsSinceEpoch}';
     avisar(
       context,
@@ -87,7 +97,8 @@ class _BuscarMangaState extends State<BuscarManga> {
         id: id,
         titulo: m.titulo,
         editorial: m.editorial,
-        tengo: tengo,
+        tengo: elegido.tengo,
+        total: elegido.total,
         cartel: m.cartel,
         mangaUpdatesId: m.id,
       ),
@@ -108,6 +119,9 @@ class _BuscarMangaState extends State<BuscarManga> {
       inicial: serie == null ? '' : variantes(serie.titulo).last,
       pista: 'Vale en español, en inglés o en japonés.',
       buscar: _buscar,
+      clave: (m) => m.vuelo,
+      fuente: 'MangaUpdates',
+      pagina: Uri.https('www.mangaupdates.com'),
       alAnadirAMano: serie == null ? _aMano : null,
       fila: (context, m) =>
           ListenableBuilder(listenable: _c, builder: (context, _) => _fila(m)),
@@ -123,7 +137,7 @@ class _BuscarMangaState extends State<BuscarManga> {
         marcado: mia != null,
         child: Portada(
           titulo: m.titulo,
-          cartel: m.cartel,
+          cartel: m.miniatura ?? m.cartel,
           ancho: 60,
           vuelo: m.vuelo,
         ),

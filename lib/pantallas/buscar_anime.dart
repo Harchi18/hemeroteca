@@ -52,8 +52,10 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     final id = antes?.id ?? '${DateTime.now().microsecondsSinceEpoch}';
     avisar(
       context,
-      '${a.titulo}: ${estado.nombre.toLowerCase()}',
-      deshacer: () => antes == null ? _c.quitarAnime(id) : _c.ponerAnime(antes),
+      estado == EstadoAnime.vista
+          ? '${a.titulo}, vista'
+          : '${a.titulo}, en tus pendientes',
+      deshacer: () => antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
     );
     await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
     // TMDB no dice los episodios al buscar, y hacen falta para «vista».
@@ -83,11 +85,15 @@ class _BuscarAnimeState extends State<BuscarAnime> {
 
   String _vuelo(Anime a) => 'busca-${a.tipo.name}-${a.kitsuId ?? a.tmdbId}';
 
-  void _abrir(Anime a, String vuelo) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => EditarAnime(coleccion: _c, anime: a, vuelo: vuelo),
-    ),
-  );
+  void _abrir(Anime a, String vuelo) {
+    // Lo que se haga dentro ya no es lo que deshace el aviso.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EditarAnime(coleccion: _c, anime: a, vuelo: vuelo),
+      ),
+    );
+  }
 
   void _aMano(String texto) => Navigator.of(context).pushReplacement(
     MaterialPageRoute<void>(
@@ -100,6 +106,11 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     titulo: 'Añadir anime',
     pista: 'Series y pelis. Vale en español, en inglés o en japonés.',
     buscar: _fuente.buscar,
+    clave: _vuelo,
+    fuente: _fuente is Tmdb ? 'TMDB' : 'Kitsu',
+    pagina: _fuente is Tmdb
+        ? Uri.https('www.themoviedb.org')
+        : Uri.https('kitsu.app'),
     alAnadirAMano: _aMano,
     fila: (context, a) =>
         ListenableBuilder(listenable: _c, builder: (context, _) => _fila(a)),

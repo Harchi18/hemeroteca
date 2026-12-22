@@ -56,7 +56,9 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
-  static const _version = 1;
+  /// La 2 trae carátulas. Una app vieja las perdería al guardar: con el número
+  /// más alto, no la toca.
+  static const _version = 2;
 
   final SharedPreferences _prefs;
   final DateTime Function() _ahora;
@@ -209,6 +211,14 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
+  /// Vuelve a como estaba [antes] solo lo que se marcó; lo demás puede haber
+  /// cambiado mientras.
+  Future<void> desmarcarAnime(Anime antes) async {
+    final ahora = animePorId(antes.id);
+    if (ahora == null) return;
+    await ponerAnime(ahora.copia(estado: antes.estado, vistos: antes.vistos));
+  }
+
   Future<void> quitarAnime(String id) {
     _animes.removeWhere((a) => a.id == id);
     return _guardar();
@@ -227,7 +237,7 @@ class Coleccion extends ChangeNotifier {
           a,
     ];
     var cambios = false;
-    var sinRed = false;
+    var cortado = false;
     for (final a in pendientes) {
       final fuente = fuenteDe(a);
       if (fuente == null) continue;
@@ -235,8 +245,8 @@ class Coleccion extends ChangeNotifier {
       try {
         nuevo = await fuente.completar(a);
       } catch (e) {
-        sinRed = e is ErrorBusqueda && e.sinRed;
-        if (sinRed) break;
+        cortado = e is ErrorBusqueda && e.pasajero;
+        if (cortado) break;
         continue; // Una ficha rota no frena a las demás.
       }
       final i = _animes.indexWhere((x) => x.id == a.id);
@@ -250,7 +260,7 @@ class Coleccion extends ChangeNotifier {
       cambios = true;
     }
     // Sin red se reintenta la próxima vez que se abra la app.
-    if (!sinRed) await _prefs.setString('animesAlDia', dia);
+    if (!cortado) await _prefs.setString('animesAlDia', dia);
     if (cambios) await _guardar();
   }
 
@@ -354,10 +364,7 @@ class Coleccion extends ChangeNotifier {
 
   /// Sustituye todo. Si el texto no vale, lanza [FormatException] y no toca
   /// nada.
-  Future<void> importar(String texto) {
-    _poner(leer(texto));
-    return usarCatalogo(catalogo);
-  }
+  Future<void> importar(String texto) async => sustituir(leer(texto));
 
   /// Añade lo de una copia a lo que ya hay, sin borrar nada.
   Future<void> juntar(String texto) =>

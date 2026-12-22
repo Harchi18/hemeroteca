@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,6 +68,10 @@ class _TiendaState extends State<Tienda> {
     }
   }
 
+  void _perdida(String id) {
+    if (mounted && _sellando.containsKey(id)) _soltar(id);
+  }
+
   void _soltar(String id) => setState(() {
     _sellando.remove(id);
     _plegando.remove(id);
@@ -113,6 +119,7 @@ class _TiendaState extends State<Tienda> {
               sellando: _sellando.containsKey(s.id),
               alComprar: (n) => _comprar(s, n),
               alSecar: () => _secado(s),
+              alPerder: () => _perdida(s.id),
             ),
           ),
         if (enEspera.isNotEmpty) ...[
@@ -213,6 +220,7 @@ class _Fila extends StatefulWidget {
     required this.sellando,
     required this.alComprar,
     required this.alSecar,
+    required this.alPerder,
   });
 
   final Serie serie;
@@ -220,6 +228,9 @@ class _Fila extends StatefulWidget {
   final bool sellando;
   final ValueChanged<int> alComprar;
   final VoidCallback alSecar;
+
+  /// La fila ha salido de pantalla con el sello a medias.
+  final VoidCallback alPerder;
 
   @override
   State<_Fila> createState() => _FilaState();
@@ -231,12 +242,12 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
         vsync: this,
         duration: const Duration(milliseconds: 840),
       )..addListener(() {
-          // Con el sello aún puesto, para que al irse se vea ya el siguiente.
-          if (_golpe.value > 0.72 && !_secado) {
-            _secado = true;
-            widget.alSecar();
-          }
-        });
+        // Con el sello aún puesto, para que al irse se vea ya el siguiente.
+        if (_golpe.value > 0.72 && !_secado) {
+          _secado = true;
+          widget.alSecar();
+        }
+      });
   bool _secado = false;
   DateTime? _ultimoToque;
 
@@ -251,6 +262,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    // Avisar ahora cambiaría la lista mientras se está desmontando.
+    if (widget.sellando) scheduleMicrotask(widget.alPerder);
     _golpe.dispose();
     super.dispose();
   }

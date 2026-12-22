@@ -32,30 +32,44 @@ class MiColeccion extends StatelessWidget {
           8,
         );
         final ancho = (libre - 12 * (columnas - 1)) / columnas;
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${series.length} ${series.length == 1 ? 'serie' : 'series'}, '
-                '${coleccion.totalTomos} '
-                '${coleccion.totalTomos == 1 ? 'tomo' : 'tomos'}',
-                style: t.textTheme.bodyLarge?.copyWith(
-                  color: t.colorScheme.onSurfaceVariant,
+        final lineas = letra > 1.3 ? 2 : 1;
+        final alto =
+            ancho * 1.5 + 12 + letra * (14 * 1.2 * 2 + 12 * 1.4 * lineas);
+        return CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  '${series.length} ${series.length == 1 ? 'serie' : 'series'}, '
+                  '${coleccion.totalTomos} '
+                  '${coleccion.totalTomos == 1 ? 'tomo' : 'tomos'}',
+                  style: t.textTheme.bodyLarge?.copyWith(
+                    color: t.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 16,
-                children: [
-                  for (final s in series)
-                    _Serie(serie: s, ancho: ancho, coleccion: coleccion),
-                ],
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columnas,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 8,
+                  mainAxisExtent: alto,
+                ),
+                itemCount: series.length,
+                itemBuilder: (_, i) => _Serie(
+                  key: ValueKey(series[i].id),
+                  serie: series[i],
+                  ancho: ancho,
+                  lineas: lineas,
+                  coleccion: coleccion,
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
@@ -64,13 +78,16 @@ class MiColeccion extends StatelessWidget {
 
 class _Serie extends StatelessWidget {
   const _Serie({
+    super.key,
     required this.serie,
+    required this.lineas,
     required this.ancho,
     required this.coleccion,
   });
 
   final Serie serie;
   final double ancho;
+  final int lineas;
   final Coleccion coleccion;
 
   @override
@@ -107,6 +124,8 @@ class _Serie extends StatelessWidget {
               ),
               Text(
                 cuantosTomos(serie),
+                maxLines: lineas,
+                overflow: TextOverflow.ellipsis,
                 style: t.textTheme.bodySmall?.copyWith(
                   color: t.colorScheme.onSurfaceVariant,
                 ),

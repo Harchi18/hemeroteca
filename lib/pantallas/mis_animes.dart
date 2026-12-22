@@ -118,7 +118,7 @@ class _Fila extends StatelessWidget {
     avisar(
       context,
       '${antes.titulo}, vista',
-      deshacer: () => coleccion.ponerAnime(antes),
+      deshacer: () => coleccion.desmarcarAnime(antes),
     );
     coleccion.ponerAnime(nuevo);
   }

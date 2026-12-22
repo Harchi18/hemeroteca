@@ -258,4 +258,58 @@ void main() {
     expect(find.byTooltip('Editar serie'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('la viñeta de completar se puede saltar y se quita', (t) async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(
+      const Serie(id: '1', titulo: 'Prueba', tengo: {1}, total: 2),
+    );
+    await t.pumpWidget(m.app);
+    await t.tap(find.byTooltip('Ya he comprado el 2'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('¡COMPLETA!'), findsWidgets);
+    await t.tapAt(const Offset(200, 300));
+    await t.pumpAndSettle();
+    expect(find.text('¡COMPLETA!'), findsNothing);
+    expect(find.text('Las tienes todas completas'), findsOneWidget);
+    // Y la app sigue respondiendo.
+    await t.tap(find.text('Manga'));
+    await t.pumpAndSettle();
+    expect(find.text('Mi manga'), findsOneWidget);
+  });
+
+  testWidgets('una fila que se va de pantalla no se queda sellada', (t) async {
+    final m = await Mundo.nuevo();
+    for (var i = 10; i < 40; i++) {
+      await m.coleccion.poner(
+        Serie(id: '$i', titulo: 'Serie $i', tengo: const {1}),
+      );
+    }
+    await t.pumpWidget(m.app);
+    await t.tap(find.byTooltip('Ya he comprado el 2').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    await t.drag(find.byType(ListView), const Offset(0, -2500));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView), const Offset(0, 5000));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Ya he comprado el 3'), findsOneWidget);
+  });
+
+  testWidgets('con menos movimiento todo funciona sin efectos', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(
+      const Serie(id: '1', titulo: 'Prueba', tengo: {1}, total: 2),
+    );
+    await t.pumpWidget(m.app);
+    await t.tap(find.byTooltip('Ya he comprado el 2'));
+    await t.pumpAndSettle();
+    expect(find.text('¡COMPLETA!'), findsNothing);
+    expect(m.coleccion.porId('1')!.completa, isTrue);
+  });
 }

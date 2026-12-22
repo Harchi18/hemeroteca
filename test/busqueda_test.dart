@@ -324,4 +324,64 @@ void main() {
     await t.pumpAndSettle();
     expect(c.animes.single.estado, EstadoAnime.vista);
   });
+
+  test('una serie terminada dice cuántos tomos tiene', () async {
+    Future<int?> con(Object estado, {bool completa = true}) => MangaUpdates(
+      cliente: MockClient(
+        (_) async => _json({'status': estado, 'completed': completa}),
+      ),
+    ).tomosEnTotal(1);
+    expect(await con('27 Volumes (Complete)\n\n18 Volumes (Kanzenban)'), 27);
+    expect(await con('1 Volume (Complete)'), 1);
+    expect(await con('Oneshot (Complete)'), 1);
+    expect(await con('13 Volumes (Ongoing)', completa: false), isNull);
+    expect(await con(7), isNull);
+  });
+
+  test('si nadie se llama así, prueba con el nombre propio', () async {
+    final r = await _mangas(
+      (texto) => texto == 'Kiyoshi'
+          ? [_manga(2, 'Kiyoshi the Exorcist'), _manga(3, 'Otra cosa')]
+          : [_manga(1, 'Ao no Exorcist')],
+    ).buscar('Kiyoshi el exorcista');
+    expect(r.map((m) => m.id), [2, 1]);
+  });
+
+  test('un servidor ocupado no deja series sin carátula para siempre', () async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(const Serie(id: '1', titulo: 'Monster'));
+    var ocupado = true;
+    final caratulas = Caratulas(
+      m.coleccion,
+      m.prefs,
+      fuente: MangaUpdates(
+        cliente: MockClient(
+          (_) async => ocupado
+              ? http.Response('', 429)
+              : _json({
+                  'results': [_manga(1, 'Monster')],
+                }),
+        ),
+      ),
+    );
+    addTearDown(caratulas.dispose);
+    await caratulas.revisar();
+    expect(m.coleccion.series.single.cartel, isNull);
+    ocupado = false;
+    await caratulas.revisar();
+    expect(m.coleccion.series.single.cartel, isNotNull);
+  });
+
+  test('deshacer un anime no pisa lo que se tocó después', () async {
+    final c = (await Mundo.nuevo()).coleccion;
+    const antes = Anime(id: '1', titulo: 'A', episodios: 12, vistos: 3);
+    await c.ponerAnime(antes.conEstado(EstadoAnime.vista));
+    await c.ponerAnime(c.animes.single.copia(nota: () => 9));
+    await c.desmarcarAnime(antes);
+    final a = c.animes.single;
+    expect((a.estado, a.vistos, a.nota), (EstadoAnime.pendiente, 3, 9));
+    await c.quitarAnime('1');
+    await c.desmarcarAnime(antes);
+    expect(c.animes, isEmpty);
+  });
 }

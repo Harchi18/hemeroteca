@@ -36,9 +36,8 @@ Future<void> main() async {
   final caratulas = Caratulas(coleccion, prefs);
 
   DateTime? ultimaVez;
-  Future<void> ponerAlDia() async {
-    unawaited(sincronizador.sincronizar());
-    unawaited(caratulas.revisar());
+  Future<void>? enCurso;
+  Future<void> buscarNovedades() async {
     final ahora = DateTime.now();
     if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
     final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
@@ -52,6 +51,13 @@ Future<void> main() async {
     kitsu.cerrar();
     tmdb?.cerrar();
     await programador.programar();
+  }
+
+  Future<void> ponerAlDia() async {
+    unawaited(sincronizador.sincronizar());
+    unawaited(caratulas.revisar());
+    // Abrir la app y volver a ella en seguida no pregunta dos veces.
+    await (enCurso ??= buscarNovedades().whenComplete(() => enCurso = null));
   }
 
   runApp(

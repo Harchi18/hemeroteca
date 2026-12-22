@@ -191,15 +191,16 @@ class LineasDeVelocidad extends CustomPainter {
 }
 
 /// La viñeta a toda página para los momentos grandes: completar una serie o
-/// acabar un anime. Se va sola, o antes si la tocas.
-void celebrar(
+/// acabar un anime. Se va sola, o antes si la tocas. Devuelve false si no la
+/// enseña porque se ha pedido menos movimiento.
+bool celebrar(
   BuildContext context, {
   required String lema,
   required String titulo,
   required String? cartel,
 }) {
   HapticFeedback.heavyImpact();
-  if (sinMovimiento(context)) return;
+  if (sinMovimiento(context)) return false;
   late final OverlayEntry capa;
   capa = OverlayEntry(
     builder: (_) => _Vineta(
@@ -210,6 +211,7 @@ void celebrar(
     ),
   );
   Overlay.of(context, rootOverlay: true).insert(capa);
+  return true;
 }
 
 class _Vineta extends StatefulWidget {
@@ -230,8 +232,6 @@ class _Vineta extends StatefulWidget {
 }
 
 class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
-  static const _dura = 2.4;
-
   late final _reloj = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
@@ -240,9 +240,13 @@ class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _reloj.forward().whenComplete(() {
-      if (mounted) widget.alAcabar();
-    });
+    // Con un oyente y no esperando a `forward`: al saltarla, esa espera se
+    // cancela y la viñeta se quedaría encima, invisible, comiéndose los toques.
+    _reloj
+      ..addStatusListener((e) {
+        if (e == AnimationStatus.completed) widget.alAcabar();
+      })
+      ..forward();
   }
 
   @override
@@ -306,12 +310,10 @@ class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
         alignment: Alignment.center,
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: oscuro ? tinta : Colors.white,
-          ),
+          ColoredBox(color: oscuro ? tinta : Colors.white),
           CustomPaint(
             painter: LineasDeVelocidad(
-              t: _reloj.value * _dura,
+              t: _reloj.value * 2.4,
               color: oscuro ? const Color(0xFFE9E9EE) : tinta,
               hueco: ancho * (0.95 + 0.9 * (1 - golpe) + sale * 0.8),
             ),
@@ -461,11 +463,9 @@ class SelloAlMarcar extends StatefulWidget {
     super.key,
     required this.marcado,
     required this.child,
-    this.tamano = 56,
   });
 
   final bool marcado;
-  final double tamano;
   final Widget child;
 
   @override
@@ -504,7 +504,7 @@ class _SelloAlMarcarState extends State<SelloAlMarcar>
         child: OverflowBox(
           maxWidth: double.infinity,
           maxHeight: double.infinity,
-          child: Sello(golpe: _golpe, tamano: widget.tamano),
+          child: Sello(golpe: _golpe, tamano: 56),
         ),
       ),
     ],

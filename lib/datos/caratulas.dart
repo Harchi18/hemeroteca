@@ -45,7 +45,13 @@ class Caratulas {
         if (s.cartel != null || perdidas.contains(normalizar(s.titulo))) {
           continue;
         }
-        final m = await _fuente.exacto(s.titulo);
+        final MangaEncontrado? m;
+        try {
+          m = await _fuente.exacto(s.titulo);
+        } catch (e) {
+          if (e is ErrorBusqueda && e.pasajero) return;
+          continue; // Una que falla no deja sin carátula a las demás.
+        }
         final ahora = _coleccion.porId(s.id);
         // Puede haberla borrado, renombrado o elegido otra mientras tanto.
         if (ahora == null || ahora.cartel != null || ahora.titulo != s.titulo) {
@@ -57,10 +63,7 @@ class Caratulas {
         } else {
           await _coleccion.ponerCaratula(s.id, m!.cartel, m.id);
         }
-        await Future<void>.delayed(const Duration(milliseconds: 600));
       }
-    } on ErrorBusqueda {
-      // Sin red u ocupada: se sigue la próxima vez que se abra la app.
     } finally {
       _ocupado = false;
     }

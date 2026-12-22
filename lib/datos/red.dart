@@ -6,9 +6,10 @@ import 'package:http/http.dart' as http;
 const agente = 'Hemeroteca/1.2 (+https://github.com/Harchi18/hemeroteca)';
 
 class ErrorBusqueda implements Exception {
-  const ErrorBusqueda(this.mensaje, {this.sinRed = false});
+  const ErrorBusqueda(this.mensaje, {this.pasajero = false});
 
-  final bool sinRed;
+  /// Sin red o servidor ocupado: merece la pena repetirlo más tarde.
+  final bool pasajero;
 
   /// Listo para enseñarlo en pantalla.
   final String mensaje;
@@ -37,13 +38,16 @@ Future<Map<String, dynamic>> pedirJson(
           );
     r = await peticion.timeout(const Duration(seconds: 10));
   } catch (_) {
-    throw ErrorBusqueda('No hay conexión con $fuente', sinRed: true);
+    throw ErrorBusqueda('No he podido conectar con $fuente', pasajero: true);
   }
   if (r.statusCode == 401) {
     throw ErrorBusqueda('$fuente no acepta la clave. Revísala en Ajustes.');
   }
   if (r.statusCode == 429 || r.statusCode == 503) {
-    throw ErrorBusqueda('$fuente está ocupada. Prueba en unos segundos.');
+    throw ErrorBusqueda(
+      '$fuente está ocupada. Prueba en unos segundos.',
+      pasajero: true,
+    );
   }
   if (r.statusCode != 200) {
     throw ErrorBusqueda('$fuente ha respondido con un error (${r.statusCode})');

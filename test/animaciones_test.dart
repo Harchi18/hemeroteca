@@ -67,7 +67,18 @@ void main() {
     await conSeries(t);
     await t.tap(find.byTooltip('Ya he comprado el 8').first);
     await t.pump();
-    await tira(t, 'comprar', [80, 160, 230, 320, 560, 660, 720, 780, 860, 1200]);
+    await tira(t, 'comprar', [
+      80,
+      160,
+      230,
+      320,
+      560,
+      660,
+      720,
+      780,
+      860,
+      1200,
+    ]);
   });
 
   for (final brillo in Brightness.values) {

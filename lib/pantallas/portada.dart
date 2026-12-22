@@ -22,12 +22,16 @@ class Portada extends StatelessWidget {
     required this.titulo,
     required this.cartel,
     required this.ancho,
+    this.previa,
     this.vuelo,
   });
 
   final String titulo;
   final String? cartel;
   final double ancho;
+
+  /// Una versión pequeña que ya se ha visto, para enseñarla mientras tanto.
+  final String? previa;
   final String? vuelo;
 
   @override
@@ -35,7 +39,7 @@ class Portada extends StatelessWidget {
     final cuadro = SizedBox(
       width: ancho,
       height: ancho * 1.5,
-      child: _Lamina(titulo: titulo, cartel: cartel),
+      child: _Lamina(titulo: titulo, cartel: cartel, previa: previa),
     );
     return ExcludeSemantics(
       child: vuelo == null ? cuadro : Hero(tag: vuelo!, child: cuadro),
@@ -44,15 +48,20 @@ class Portada extends StatelessWidget {
 }
 
 class _Lamina extends StatelessWidget {
-  const _Lamina({required this.titulo, required this.cartel});
+  const _Lamina({
+    required this.titulo,
+    required this.cartel,
+    required this.previa,
+  });
 
   final String titulo;
   final String? cartel;
+  final String? previa;
 
   @override
   Widget build(BuildContext context) {
     // En pleno vuelo el tamaño cambia: todo se mide en proporción.
-    final papel = ColoredBox(
+    final hoja = ColoredBox(
       color: papelDe(titulo),
       child: FractionallySizedBox(
         widthFactor: 0.55,
@@ -70,6 +79,15 @@ class _Lamina extends StatelessWidget {
         ),
       ),
     );
+    final pequena = previa == cartel ? null : imagenDePortada(previa);
+    final papel = pequena == null
+        ? hoja
+        : Image(
+            image: pequena,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => hoja,
+          );
     final imagen = imagenDePortada(cartel);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),

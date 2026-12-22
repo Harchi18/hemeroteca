@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/red.dart';
 import '../tema.dart';
@@ -13,7 +14,10 @@ class PantallaBusqueda<T> extends StatefulWidget {
     required this.titulo,
     required this.buscar,
     required this.fila,
+    required this.clave,
     required this.pista,
+    required this.fuente,
+    required this.pagina,
     this.inicial = '',
     this.alAnadirAMano,
   });
@@ -21,6 +25,13 @@ class PantallaBusqueda<T> extends StatefulWidget {
   final String titulo;
   final Future<List<T>> Function(String texto) buscar;
   final Widget Function(BuildContext, T) fila;
+
+  /// Lo que distingue a un resultado de otro.
+  final String Function(T) clave;
+
+  /// De quién son los datos, para citarla al final de la lista.
+  final String fuente;
+  final Uri pagina;
 
   /// Lo que se lee antes de escribir nada.
   final String pista;
@@ -80,6 +91,8 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
       encontrados = await widget.buscar(texto);
     } on ErrorBusqueda catch (e) {
       error = e.mensaje;
+    } catch (_) {
+      error = '${widget.fuente} ha respondido algo que no entiendo';
     }
     if (!mounted || turno != _turno) return;
     setState(() {
@@ -170,8 +183,21 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
       duration: const Duration(milliseconds: 180),
       child: ListView.builder(
         padding: const EdgeInsets.only(bottom: 16),
-        itemCount: lista.length,
-        itemBuilder: (context, i) => widget.fila(context, lista[i]),
+        itemCount: lista.length + 1,
+        itemBuilder: (context, i) => i == lista.length
+            ? Center(
+                child: TextButton(
+                  onPressed: () => launchUrl(
+                    widget.pagina,
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Text('Resultados de ${widget.fuente}'),
+                ),
+              )
+            : KeyedSubtree(
+                key: ValueKey(widget.clave(lista[i])),
+                child: widget.fila(context, lista[i]),
+              ),
       ),
     );
   }

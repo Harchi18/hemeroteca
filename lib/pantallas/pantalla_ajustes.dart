@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
@@ -202,6 +203,22 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             const Text(
               'Carátulas de manga de MangaUpdates. Datos y carteles de anime de '
               'Kitsu. Títulos en español de Wikidata.',
+            ),
+            Wrap(
+              children: [
+                for (final (nombre, sitio) in const [
+                  ('MangaUpdates', 'www.mangaupdates.com'),
+                  ('Kitsu', 'kitsu.app'),
+                  ('Wikidata', 'www.wikidata.org'),
+                ])
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.https(sitio),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(nombre),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
             const Text(

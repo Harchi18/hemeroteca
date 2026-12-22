@@ -13,6 +13,7 @@ class MangaEncontrado {
     this.original = '',
     this.editorial = '',
     this.cartel,
+    this.miniatura,
     this.anio,
     this.publicados,
     this.votos = 0,
@@ -26,9 +27,30 @@ class MangaEncontrado {
   final String original;
   final String editorial;
   final String? cartel;
+
+  /// La misma carátula en pequeño, para las listas.
+  final String? miniatura;
   final int? anio;
   final int? publicados;
   final int votos;
+
+  MangaEncontrado con({
+    required String titulo,
+    required String original,
+    String? editorial,
+    int? publicados,
+    int? votos,
+  }) => MangaEncontrado(
+    id: id,
+    titulo: titulo,
+    original: original,
+    editorial: editorial ?? this.editorial,
+    cartel: cartel,
+    miniatura: miniatura,
+    anio: anio,
+    publicados: publicados ?? this.publicados,
+    votos: votos ?? this.votos,
+  );
 
   /// Para que la carátula viaje de la lista a la pantalla siguiente.
   String get vuelo => 'busca-$id-$titulo-$editorial';
@@ -40,51 +62,92 @@ class MangaUpdates {
   MangaUpdates({http.Client? cliente}) : _cliente = cliente ?? http.Client();
 
   final http.Client _cliente;
-  static const _noSonManga = {'Novel', 'Doujinshi', 'Artbook', 'Drama CD'};
+  static const _noSonManga = {'Novel', 'Artbook', 'Drama CD'};
+
+  /// Piden no pasar de dos por segundo, contando todo lo que haga la app.
+  static const _hueco = Duration(milliseconds: 550);
+  static DateTime _libre = DateTime(0);
+
+  static Future<void> _esperarTurno() async {
+    final ahora = DateTime.now();
+    final mio = _libre.isAfter(ahora) ? _libre : ahora;
+    _libre = mio.add(_hueco);
+    if (mio.isAfter(ahora)) await Future<void>.delayed(mio.difference(ahora));
+  }
 
   void cerrar() => _cliente.close();
 
   static Uri pagina(int id) =>
       Uri.https('www.mangaupdates.com', '/series/${id.toRadixString(36)}');
 
-  Future<List<MangaEncontrado>> buscar(String texto) async {
+  /// Con [estricto], si no se puede preguntar por el título español, falla en
+  /// vez de conformarse con lo que haya.
+  Future<List<MangaEncontrado>> buscar(
+    String texto, {
+    bool estricto = false,
+  }) async {
     final directos = await _buscar(texto);
-    final buenos = [
-      for (final m in directos)
-        if (parecido(texto, m.titulo) < 3) m,
-    ];
+    final buenos = _parecidos(texto, directos);
     // Si alguno se llama así, los que solo se parecen estorban.
     if (buenos.isNotEmpty) return buenos;
-    final List<Traduccion> traducciones;
-    try {
-      traducciones = await traducir(texto, _cliente);
-    } on ErrorBusqueda {
-      return directos;
-    }
     final encontrados = <int, MangaEncontrado>{};
-    for (final t in traducciones.take(3)) {
-      for (final m in await _buscar(t.original)) {
-        if (t.nombres.any(
-          (n) => parecido(n, m.titulo) == 0 || parecido(n, m.original) == 0,
-        )) {
-          encontrados.putIfAbsent(
-            m.id!,
-            () => MangaEncontrado(
-              id: m.id,
-              titulo: t.espanol,
-              original: m.titulo,
-              cartel: m.cartel,
-              anio: m.anio,
-              votos: m.votos,
-            ),
-          );
+    try {
+      for (final t in (await traducir(texto, _cliente)).take(3)) {
+        for (final m in await _buscar(t.original)) {
+          if (t.nombres.any(
+            (n) => parecido(n, m.titulo) == 0 || parecido(n, m.original) == 0,
+          )) {
+            encontrados.putIfAbsent(
+              m.id!,
+              () => m.con(titulo: t.espanol, original: m.titulo),
+            );
+          }
         }
       }
+    } on ErrorBusqueda {
+      if (estricto) rethrow;
     }
-    return encontrados.isEmpty ? directos : [...encontrados.values];
+    if (encontrados.isNotEmpty) return [...encontrados.values];
+    if (estricto) return directos;
+    // Último intento: la primera palabra larga suele ser un nombre propio.
+    // «Kiyoshi el exorcista» es «Kiyoshi the Exorcist».
+    final palabras = texto.split(RegExp(r'\s+'));
+    final clave = palabras.where((p) => normalizar(p).length > 3).firstOrNull;
+    if (clave == null || palabras.length < 2) return directos;
+    return [
+      ..._parecidos(clave, await _buscar(clave)).take(5),
+      for (final m in directos)
+        if (parecido(clave, m.titulo) == 3) m,
+    ];
+  }
+
+  static List<MangaEncontrado> _parecidos(
+    String texto,
+    List<MangaEncontrado> lista,
+  ) => [
+    for (final m in lista)
+      if (parecido(texto, m.titulo) < 3) m,
+  ];
+
+  /// Cuántos tomos tiene una serie ya terminada en Japón; null si sigue o no
+  /// se sabe.
+  Future<int?> tomosEnTotal(int id) async {
+    await _esperarTurno();
+    final f = await pedirJson(
+      _cliente,
+      Uri.https('api.mangaupdates.com', '/v1/series/$id'),
+      fuente: 'MangaUpdates',
+    );
+    final estado = f['status'];
+    if (f['completed'] != true || estado is! String) return null;
+    final m = RegExp(r'(\d+)\s+Volumes?', caseSensitive: false)
+        .firstMatch(estado);
+    if (m != null) return int.parse(m.group(1)!);
+    return estado.toLowerCase().contains('oneshot') ? 1 : null;
   }
 
   Future<List<MangaEncontrado>> _buscar(String texto) async {
+    await _esperarTurno();
     final json = await pedirJson(
       _cliente,
       Uri.https('api.mangaupdates.com', '/v1/series/search'),
@@ -110,9 +173,13 @@ class MangaUpdates {
             id: id,
             titulo: titulo,
             original: titulo == principal ? '' : principal,
-            cartel: url is Map ? url['original'] as String? : null,
+            cartel: _texto(url, 'original'),
+            miniatura: _texto(url, 'thumb'),
             anio: int.tryParse('${f['year']}'),
-            votos: f['rating_votes'] as int? ?? 0,
+            votos: switch (f['rating_votes']) {
+              final int n => n,
+              _ => 0,
+            },
           ),
         );
       }
@@ -123,9 +190,8 @@ class MangaUpdates {
   /// El manga que se llama exactamente así, o null.
   Future<MangaEncontrado?> exacto(String titulo) async {
     for (final t in variantes(titulo)) {
-      final primero = (await buscar(t)).firstOrNull;
+      final primero = (await buscar(t, estricto: true)).firstOrNull;
       if (primero != null && parecido(t, primero.titulo) == 0) return primero;
-      await Future<void>.delayed(const Duration(milliseconds: 600));
     }
     return null;
   }
@@ -172,13 +238,10 @@ List<MangaEncontrado> juntarConCatalogo(
     if (i < 0 && parecido(texto, f.titulo) == 3) continue;
     final m = i < 0 ? null : sobran.removeAt(i);
     juntos.add(
-      MangaEncontrado(
-        id: m?.id,
+      (m ?? const MangaEncontrado(titulo: '')).con(
         titulo: f.titulo,
         original: m != null && normalizar(m.titulo) != suTitulo ? m.titulo : '',
         editorial: f.editorial,
-        cartel: m?.cartel,
-        anio: m?.anio,
         publicados: f.publicados,
         // En España se publica seguro: por delante de sus tocayos.
         votos: 1 << 30,
@@ -191,6 +254,11 @@ List<MangaEncontrado> juntarConCatalogo(
     titulo: (m) => m.titulo,
     fama: (m) => m.votos,
   );
+}
+
+String? _texto(Object? mapa, String campo) {
+  final v = mapa is Map ? mapa[campo] : null;
+  return v is String && v.isNotEmpty ? v : null;
 }
 
 /// Algunos títulos llegan con símbolos de HTML, con el autor detrás para

@@ -68,12 +68,13 @@ class DetalleSerie extends StatelessWidget {
     }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (!serie.completa && (coleccion.porId(id)?.completa ?? false)) {
-      celebrar(
+      final vista = celebrar(
         context,
         lema: '¡COMPLETA!',
         titulo: serie.titulo,
         cartel: serie.cartel,
       );
+      if (!vista) avisar(context, '${serie.titulo}, completa');
     }
   }
 

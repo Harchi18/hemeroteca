@@ -22,11 +22,26 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   static final deMentira = <String, Uint8List>{};
 
   static Future<Directory?>? _carpeta;
+  static final _enCurso = <String, Future<Uint8List>>{};
+
+  /// Buscar llena la carpeta de carátulas que no se vuelven a ver.
+  static const _maximo = 400;
 
   static Future<Directory?> _abrirCarpeta() async {
     try {
       final base = await getApplicationCacheDirectory();
-      return await Directory('${base.path}/caratulas').create(recursive: true);
+      final carpeta = await Directory('${base.path}/caratulas')
+          .create(recursive: true);
+      final archivos = carpeta.listSync().whereType<File>().toList();
+      if (archivos.length > _maximo) {
+        archivos.sort(
+          (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+        );
+        for (final a in archivos.take(archivos.length - _maximo ~/ 2)) {
+          a.deleteSync();
+        }
+      }
+      return carpeta;
     } catch (_) {
       return null; // Sin dónde guardar, se descarga cada vez.
     }
@@ -63,7 +78,8 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
       }
       final bytes = archivo != null && archivo.existsSync()
           ? await archivo.readAsBytes()
-          : await _descargar(clave.url, archivo);
+          : await (_enCurso[clave.url] ??= _descargar(clave.url, archivo)
+                ..whenComplete(() => _enCurso.remove(clave.url)).ignore());
       return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
     } catch (_) {
       // Un archivo a medias no puede quedarse ahí para siempre.

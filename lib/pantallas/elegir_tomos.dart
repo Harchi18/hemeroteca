@@ -3,16 +3,23 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/manga_updates.dart';
+import '../modelo/tomos.dart';
 import '../tema.dart';
 import 'portada.dart';
 import 'tomo.dart';
 
+/// Lo que se ha dicho de una serie nueva.
+typedef TomosElegidos = ({Set<int> tengo, int? total});
+
 /// Al añadir una serie: tocas el último tomo que tienes y se marcan todos los
 /// de antes. Si te falta alguno, lo quitas tocándolo.
 class ElegirTomos extends StatefulWidget {
-  const ElegirTomos({super.key, required this.manga});
+  const ElegirTomos({super.key, required this.manga, this.total});
 
   final MangaEncontrado manga;
+
+  /// Los tomos de la edición japonesa si ya ha terminado. Llega después.
+  final Future<int?>? total;
 
   @override
   State<ElegirTomos> createState() => _ElegirTomosState();
@@ -23,6 +30,25 @@ class _ElegirTomosState extends State<ElegirTomos> {
 
   final _tengo = <int>{};
   late int _hasta = _alMenos(widget.manga.publicados ?? 0);
+
+  /// Los de la edición japonesa, y si la tuya termina en el mismo.
+  int? _total;
+  bool _termina = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.total?.then((n) {
+      if (!mounted || n == null || n > maximoTomo) return;
+      setState(() {
+        _total = n;
+        // Si ya ha marcado más allá, su edición es otra.
+        _termina = _tengo.every((x) => x <= n);
+      });
+    }, onError: (_) {});
+  }
+
+  int get _visibles => _termina ? _total! : _hasta;
 
   static int _alMenos(int n) => n > _tanda ? n : _tanda;
 
@@ -50,7 +76,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
     final m = widget.manga;
     final gris = t.colorScheme.onSurfaceVariant;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: const Text('Tus tomos')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
@@ -60,6 +86,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
               Portada(
                 titulo: m.titulo,
                 cartel: m.cartel,
+                previa: m.miniatura,
                 ancho: 112,
                 vuelo: m.vuelo,
               ),
@@ -92,6 +119,21 @@ class _ElegirTomosState extends State<ElegirTomos> {
               ),
             ],
           ),
+          if (_total case final n?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(n == 1 ? 'Es un tomo único' : 'Son $n tomos'),
+                subtitle: const Text(
+                  'Ya terminada en Japón. Quítalo si tu edición es distinta.',
+                ),
+                value: _termina,
+                onChanged: _tengo.any((x) => x > n)
+                    ? null
+                    : (si) => setState(() => _termina = si),
+              ),
+            ),
           const SizedBox(height: 24),
           Text(
             _tengo.isEmpty
@@ -106,7 +148,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (var n = 1; n <= _hasta; n++)
+              for (var n = 1; n <= _visibles; n++)
                 Tomo(
                   numero: n,
                   titulo: m.titulo,
@@ -122,7 +164,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
           Wrap(
             spacing: 8,
             children: [
-              if (_hasta < 200)
+              if (!_termina && _hasta < 200)
                 TextButton(
                   onPressed: () => setState(() => _hasta += _tanda),
                   child: const Text('Ver más tomos'),
@@ -140,7 +182,10 @@ class _ElegirTomosState extends State<ElegirTomos> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
-            onPressed: () => Navigator.pop(context, _tengo),
+            onPressed: () => Navigator.pop<TomosElegidos>(context, (
+              tengo: _tengo,
+              total: _termina ? _total : null,
+            )),
             child: Text(_boton),
           ),
         ),
