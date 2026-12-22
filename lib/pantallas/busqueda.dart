@@ -1,0 +1,251 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../datos/red.dart';
+import '../tema.dart';
+
+/// Lo común a buscar manga y anime: el campo, la espera, los errores y la
+/// lista. Busca solo mientras se escribe.
+class PantallaBusqueda<T> extends StatefulWidget {
+  const PantallaBusqueda({
+    super.key,
+    required this.titulo,
+    required this.buscar,
+    required this.fila,
+    required this.pista,
+    this.inicial = '',
+    this.alAnadirAMano,
+  });
+
+  final String titulo;
+  final Future<List<T>> Function(String texto) buscar;
+  final Widget Function(BuildContext, T) fila;
+
+  /// Lo que se lee antes de escribir nada.
+  final String pista;
+  final String inicial;
+  final void Function(String texto)? alAnadirAMano;
+
+  @override
+  State<PantallaBusqueda<T>> createState() => _PantallaBusquedaState<T>();
+}
+
+class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
+  late final _campo = TextEditingController(text: widget.inicial);
+  Timer? _espera;
+  int _turno = 0;
+  bool _buscando = false;
+  String? _error;
+  List<T>? _resultados;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inicial.isNotEmpty) _buscar();
+  }
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    _campo.dispose();
+    super.dispose();
+  }
+
+  void _escrito(String texto) {
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 500), _buscar);
+  }
+
+  Future<void> _buscar() async {
+    _espera?.cancel();
+    final texto = _campo.text.trim();
+    // Si llega tarde la respuesta de una búsqueda anterior, se tira.
+    final turno = ++_turno;
+    if (texto.length < 2) {
+      setState(() {
+        _resultados = null;
+        _error = null;
+        _buscando = false;
+      });
+      return;
+    }
+    setState(() {
+      _buscando = true;
+      _error = null;
+    });
+    List<T>? encontrados;
+    String? error;
+    try {
+      encontrados = await widget.buscar(texto);
+    } on ErrorBusqueda catch (e) {
+      error = e.mensaje;
+    }
+    if (!mounted || turno != _turno) return;
+    setState(() {
+      _buscando = false;
+      _error = error;
+      _resultados = encontrados;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.titulo)),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: TextField(
+            controller: _campo,
+            autofocus: widget.inicial.isEmpty,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
+            onChanged: _escrito,
+            onSubmitted: (_) => _buscar(),
+            decoration: InputDecoration(
+              labelText: 'Título',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: ValueListenableBuilder(
+                valueListenable: _campo,
+                builder: (_, v, _) => v.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: 'Borrar texto',
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _campo.clear();
+                          _buscar();
+                        },
+                      ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 4,
+          child: _buscando ? const LinearProgressIndicator() : null,
+        ),
+        Expanded(child: _lista()),
+      ],
+    ),
+    bottomNavigationBar: widget.alAnadirAMano == null
+        ? null
+        : SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: OutlinedButton(
+                onPressed: () => widget.alAnadirAMano!(_campo.text.trim()),
+                child: const Text('Añadir a mano'),
+              ),
+            ),
+          ),
+  );
+
+  Widget _lista() {
+    if (_error != null) {
+      return Vacio(
+        titulo: 'No se ha podido buscar',
+        detalle: _error!,
+        accion: OutlinedButton(
+          onPressed: _buscar,
+          child: const Text('Reintentar'),
+        ),
+      );
+    }
+    final lista = _resultados;
+    if (lista == null) {
+      return _buscando
+          ? const SizedBox.shrink()
+          : Vacio(titulo: 'Busca por título', detalle: widget.pista);
+    }
+    if (lista.isEmpty) {
+      return const Vacio(
+        titulo: 'Sin resultados',
+        detalle: 'Prueba con el título en inglés o en japonés.',
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 16),
+      itemCount: lista.length,
+      itemBuilder: (context, i) => widget.fila(context, lista[i]),
+    );
+  }
+}
+
+/// Un resultado: carátula, título, datos y, a la derecha, lo que se puede
+/// hacer sin salir de la lista.
+class FilaResultado extends StatelessWidget {
+  const FilaResultado({
+    super.key,
+    required this.portada,
+    required this.titulo,
+    required this.detalle,
+    required this.alTocar,
+    this.nota,
+    this.acciones = const [],
+  });
+
+  final Widget portada;
+  final String titulo;
+  final String detalle;
+
+  /// «La tienes: 6 tomos». Va destacado.
+  final String? nota;
+  final VoidCallback alTocar;
+  final List<Widget> acciones;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return InkWell(
+      onTap: alTocar,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            portada,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
+                  ),
+                  if (detalle.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        detalle,
+                        style: t.textTheme.bodyMedium?.copyWith(
+                          color: t.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (nota != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        nota!,
+                        style: t.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            ...acciones,
+          ],
+        ),
+      ),
+    );
+  }
+}

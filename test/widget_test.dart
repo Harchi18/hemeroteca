@@ -13,7 +13,9 @@ void main() {
     await t.pumpWidget(m.app);
     expect(find.text('Aún no hay series'), findsOneWidget);
 
-    await t.tap(find.text('Añadir serie'));
+    await t.tap(find.text('Añadir manga'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Añadir a mano'));
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextFormField, 'Título'), 'Prueba');
     final tomos = find.widgetWithText(TextFormField, 'Tomos que tienes');
@@ -21,8 +23,11 @@ void main() {
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
     expect(m.coleccion.series, isEmpty);
+    expect(find.textContaining('No entiendo'), findsOneWidget);
 
     await t.enterText(tomos, '1-14');
+    await t.pumpAndSettle();
+    expect(find.textContaining('No entiendo'), findsNothing);
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
     expect(find.text('15'), findsOneWidget);
@@ -145,7 +150,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Añadir anime'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Añadirlo a mano'));
+    await t.tap(find.text('Añadir a mano'));
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextFormField, 'Título'), 'Prueba');
     await t.tap(find.text('Viendo'));
@@ -187,7 +192,9 @@ void main() {
     await t.tap(find.byTooltip('Ya he comprado el 2'));
     await t.pumpAndSettle();
     expect(find.text('Deshacer'), findsOneWidget);
-    await t.pump(const Duration(seconds: 6));
+    await t.pump(const Duration(seconds: 5));
+    expect(find.text('Deshacer'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
     await t.pumpAndSettle();
     expect(find.text('Deshacer'), findsNothing);
   });

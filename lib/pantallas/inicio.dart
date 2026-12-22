@@ -6,7 +6,7 @@ import '../datos/avisos.dart';
 import '../datos/coleccion.dart';
 import '../datos/sincronizador.dart';
 import 'buscar_anime.dart';
-import 'editar_serie.dart';
+import 'buscar_manga.dart';
 import 'escaner.dart';
 import 'mi_coleccion.dart';
 import 'mis_animes.dart';
@@ -105,7 +105,13 @@ class _InicioState extends State<Inicio> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_c, widget.ajustes]),
-    builder: (context, _) => Scaffold(
+    builder: (context, _) => PopScope(
+      // Atrás vuelve a la primera pestaña antes de salir.
+      canPop: _pestana == _Pestana.comprar,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) setState(() => _pestana = _Pestana.comprar);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(_pestana.titulo),
         actions: [
@@ -154,16 +160,15 @@ class _InicioState extends State<Inicio> {
             BuscarAnime(
               coleccion: _c,
               ajustes: widget.ajustes,
-              sincronizador: widget.sincronizador,
             ),
           ),
           icon: const Icon(Icons.add),
           label: const Text('Añadir anime'),
         ),
         _ => FloatingActionButton.extended(
-          onPressed: () => _abrir(EditarSerie(coleccion: _c)),
+          onPressed: () => _abrir(BuscarManga(coleccion: _c)),
           icon: const Icon(Icons.add),
-          label: const Text('Añadir serie'),
+          label: const Text('Añadir manga'),
         ),
       },
       bottomNavigationBar: NavigationBar(
@@ -179,6 +184,7 @@ class _InicioState extends State<Inicio> {
             ),
         ],
       ),
+    ),
     ),
   );
 }

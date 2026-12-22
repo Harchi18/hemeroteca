@@ -49,6 +49,7 @@ class Anime {
     this.nota,
     this.anio,
     this.tmdbId,
+    this.kitsuId,
     this.cartel,
     this.estreno,
   });
@@ -66,10 +67,25 @@ class Anime {
   final int? nota;
   final int? anio;
   final int? tmdbId;
+  final int? kitsuId;
 
-  /// Ruta del cartel en TMDB, sin el servidor.
+  /// Dirección del cartel. Las de TMDB son solo la ruta, sin el servidor.
   final String? cartel;
   final Estreno? estreno;
+
+  bool get deInternet => tmdbId != null || kitsuId != null;
+
+  /// Si las dos vienen de la misma base de datos, dice si son la misma ficha;
+  /// si no, no se sabe. En TMDB, pelis y series se numeran por separado.
+  bool? mismaFicha(Anime otro) {
+    if (kitsuId != null && otro.kitsuId != null) {
+      return kitsuId == otro.kitsuId;
+    }
+    if (tmdbId != null && otro.tmdbId != null) {
+      return tipo == otro.tipo && tmdbId == otro.tmdbId;
+    }
+    return null;
+  }
 
   /// Apunta un episodio más. Si era el último y no hay otro anunciado, la da
   /// por vista.
@@ -104,6 +120,7 @@ class Anime {
   }) => Anime(
     id: id ?? this.id,
     tmdbId: tmdbId,
+    kitsuId: kitsuId,
     titulo: titulo ?? this.titulo,
     tipo: tipo ?? this.tipo,
     estado: estado ?? this.estado,
@@ -125,6 +142,7 @@ class Anime {
     nota: j['nota'] as int?,
     anio: j['anio'] as int?,
     tmdbId: j['tmdbId'] as int?,
+    kitsuId: j['kitsuId'] as int?,
     cartel: j['cartel'] as String?,
     estreno: j['estreno'] == null
         ? null
@@ -141,6 +159,7 @@ class Anime {
     'nota': nota,
     'anio': anio,
     'tmdbId': tmdbId,
+    if (kitsuId != null) 'kitsuId': kitsuId,
     'cartel': cartel,
     'estreno': estreno?.aJson(),
   };

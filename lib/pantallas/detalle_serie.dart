@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/coleccion.dart';
+import '../datos/manga_updates.dart';
 import '../modelo/fechas.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
+import 'buscar_manga.dart';
 import 'editar_serie.dart';
+import 'portada.dart';
+import 'tomo.dart';
 
 class DetalleSerie extends StatelessWidget {
   const DetalleSerie({super.key, required this.coleccion, required this.id});
@@ -52,18 +57,15 @@ class DetalleSerie extends StatelessWidget {
   void _tocar(BuildContext context, Serie serie, int tomo) {
     final loTenia = serie.tengo.contains(tomo);
     coleccion.marcar(id, tomo, tengo: !loTenia);
-    final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (!loTenia) return;
-    avisos.showSnackBar(
-      SnackBar(
-        persist: false,
-        content: Text('Quitado el $tomo'),
-        action: SnackBarAction(
-          label: 'Deshacer',
-          onPressed: () => coleccion.marcar(id, tomo, tengo: true),
-        ),
-      ),
-    );
+    if (loTenia) {
+      avisar(
+        context,
+        'Quitado el $tomo',
+        deshacer: () => coleccion.marcar(id, tomo, tengo: true),
+      );
+    } else {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    }
   }
 
   @override
@@ -77,6 +79,8 @@ class DetalleSerie extends StatelessWidget {
       final toca = serie.ultimoMio + 1;
       final puedeSalirOtro = serie.total == null || toca <= serie.total!;
       final salida = serie.lanzamientoDe(toca);
+      // De uno que ya está en las tiendas no hay fecha que apuntar.
+      final yaSalio = (serie.publicados ?? 0) >= toca;
       return Scaffold(
         appBar: AppBar(
           actions: [
@@ -102,21 +106,15 @@ class DetalleSerie extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  serie.titulo,
-                  style: t.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.8,
+              _Cabecera(
+                serie: serie,
+                alTocarPortada: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        BuscarManga(coleccion: coleccion, paraCaratula: serie),
                   ),
                 ),
               ),
-              if (serie.editorial.isNotEmpty)
-                Text(
-                  serie.editorial,
-                  style: t.textTheme.bodyLarge?.copyWith(color: gris),
-                ),
               const SizedBox(height: 20),
               Wrap(
                 spacing: 8,
@@ -127,9 +125,9 @@ class DetalleSerie extends StatelessWidget {
                     n <= serie.tomosVisibles;
                     n++
                   )
-                    _Tomo(
+                    Tomo(
                       numero: n,
-                      papel: papelDe(serie.titulo),
+                      titulo: serie.titulo,
                       tengo: serie.tengo.contains(n),
                       leido: serie.leidos.contains(n),
                       alTocar: () => _tocar(context, serie, n),
@@ -146,7 +144,7 @@ class DetalleSerie extends StatelessWidget {
                 'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
                 style: t.textTheme.bodyMedium?.copyWith(color: gris),
               ),
-              if (puedeSalirOtro) ...[
+              if (puedeSalirOtro && !yaSalio) ...[
                 const SizedBox(height: 24),
                 if (salida != null)
                   Padding(
@@ -178,6 +176,21 @@ class DetalleSerie extends StatelessWidget {
                   ],
                 ),
               ],
+              if (serie.mangaUpdatesId case final ficha?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(
+                        MangaUpdates.pagina(ficha),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Ver en MangaUpdates'),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -186,79 +199,61 @@ class DetalleSerie extends StatelessWidget {
   );
 }
 
-class _Tomo extends StatelessWidget {
-  const _Tomo({
-    required this.numero,
-    required this.papel,
-    required this.tengo,
-    required this.leido,
-    required this.alTocar,
-    required this.alMantener,
-  });
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.serie, required this.alTocarPortada});
 
-  final int numero;
-  final Color papel;
-  final bool tengo;
-  final bool leido;
-  final VoidCallback alTocar;
-  final VoidCallback alMantener;
+  final Serie serie;
+  final VoidCallback alTocarPortada;
 
   @override
   Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label:
-          'Tomo $numero, ${tengo ? 'lo tienes' : 'te falta'}'
-          '${leido ? ', leído' : ''}',
-      excludeSemantics: true,
-      onTap: alTocar,
-      onLongPress: alMantener,
-      child: Material(
-        color: tengo ? papel : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: tengo ? BorderSide.none : BorderSide(color: esquema.outline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: alTocar,
-          onLongPress: alMantener,
-          child: SizedBox(
-            width: 52,
-            height: 68,
-            child: Stack(
-              children: [
-                Center(
-                  // Con la letra muy grande, «100» se partiría en dos líneas y
-                  // se leería otro tomo.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$numero',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: tengo ? FontWeight.w900 : FontWeight.w400,
-                        color: tengo ? tinta : esquema.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-                if (leido)
-                  Positioned(
-                    right: 3,
-                    bottom: 3,
-                    child: Icon(
-                      Icons.done_all,
-                      size: 16,
-                      color: tengo ? tinta : esquema.onSurfaceVariant,
-                    ),
-                  ),
-              ],
+    final t = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Cambiar carátula',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: alTocarPortada,
+            child: Portada(
+              titulo: serie.titulo,
+              cartel: serie.cartel,
+              ancho: 104,
             ),
           ),
         ),
-      ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  serie.titulo,
+                  style: t.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.6,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  if (serie.editorial.isNotEmpty) serie.editorial,
+                  cuantosTomos(serie),
+                ].join(', '),
+                style: t.textTheme.bodyLarge?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

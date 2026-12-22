@@ -1,0 +1,323 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hemeroteca/datos/caratulas.dart';
+import 'package:hemeroteca/datos/catalogo.dart';
+import 'package:hemeroteca/datos/imagen_guardada.dart';
+import 'package:hemeroteca/datos/kitsu.dart';
+import 'package:hemeroteca/datos/manga_updates.dart';
+import 'package:hemeroteca/modelo/anime.dart';
+import 'package:hemeroteca/modelo/parecido.dart';
+import 'package:hemeroteca/modelo/serie.dart';
+import 'package:hemeroteca/pantallas/buscar_anime.dart';
+import 'package:hemeroteca/pantallas/buscar_manga.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'apoyo.dart';
+
+http.Response _json(Object o) => http.Response.bytes(
+  utf8.encode(jsonEncode(o)),
+  200,
+  headers: {'content-type': 'application/json'},
+);
+
+Map<String, Object?> _manga(
+  int id,
+  String titulo, {
+  String? encontrado,
+  int votos = 0,
+  String tipo = 'Manga',
+  bool imagen = true,
+}) => {
+  'hit_title': encontrado ?? titulo,
+  'record': {
+    'series_id': id,
+    'title': titulo,
+    'type': tipo,
+    'year': '2019',
+    'rating_votes': votos,
+    'image': {
+      'url': {
+        'original': imagen
+            ? 'https://cdn.mangaupdates.com/image/i$id.jpg'
+            : null,
+      },
+    },
+  },
+};
+
+MangaUpdates _mangas(List<Map<String, Object?>> Function(String) resultados) =>
+    MangaUpdates(
+      cliente: MockClient((r) async {
+        expect(r.headers['User-Agent'], contains('Hemeroteca'));
+        final buscado = (jsonDecode(r.body) as Map)['search'] as String;
+        return _json({'results': resultados(buscado)});
+      }),
+    );
+
+Map<String, Object?> _anime(
+  String id,
+  String titulo, {
+  Map<String, String> titulos = const {},
+  String tipo = 'TV',
+  int fama = 0,
+  int? episodios = 12,
+  String? siguiente,
+}) => {
+  'id': id,
+  'attributes': {
+    'canonicalTitle': titulo,
+    'titles': titulos,
+    'subtype': tipo,
+    'userCount': fama,
+    'episodeCount': episodios,
+    'startDate': '2020-04-01',
+    'nextRelease': siguiente,
+    'posterImage': null,
+  },
+};
+
+void main() {
+  test('compara títulos en cualquier idioma', () {
+    expect(parecido('kimetsu', 'Kimetsu no Yaiba'), 1);
+    expect(parecido('千と千尋', '千と千尋の神隠し'), 1);
+    expect(parecido('千と千尋の神隠し', '君の名は。'), 3);
+    expect(parecido('Bokutachi', 'Bōkutachi'), 0);
+  });
+
+  test('quita las coletillas de las ediciones españolas', () {
+    expect(variantes('Maximum Berserk'), ['Maximum Berserk', 'Berserk']);
+    expect(variantes('Ajin: Semihumano').last, 'Ajin');
+    expect(
+      variantes('Akame Ga Kill! Edición Coleccionista').last,
+      'Akame Ga Kill!',
+    );
+    expect(variantes('Monster'), ['Monster']);
+  });
+
+  test('ordena por parecido y fama, y enseña el título buscado', () async {
+    final r = await _mangas(
+      (_) => [
+        _manga(1, 'Shingeki Anthology', encontrado: 'Ataque a los titanes: X'),
+        _manga(2, 'Ataque a los titanes', votos: 3),
+        _manga(
+          3,
+          'Shingeki no Kyojin',
+          encontrado: 'Ataque a los titanes',
+          votos: 900,
+        ),
+        _manga(4, 'Ataque a los titanes', tipo: 'Novel', votos: 999),
+      ],
+    ).buscar('ataque a los titanes');
+    expect(r.map((m) => m.id), [3, 2, 1]);
+    expect(r.first.titulo, 'Ataque a los titanes');
+    expect(r.first.original, 'Shingeki no Kyojin');
+  });
+
+  test('el catálogo pone la editorial y la web, la carátula', () {
+    const fichas = [
+      FichaCatalogo(titulo: 'Kagurabachi', editorial: 'Planeta', publicados: 7),
+      FichaCatalogo(titulo: 'Kagura, otra', editorial: 'Norma'),
+      FichaCatalogo(titulo: 'Nada que ver', editorial: 'Norma'),
+    ];
+    final r = juntarConCatalogo('kagura', fichas, const [
+      MangaEncontrado(id: 1, titulo: 'Kagura', votos: 9),
+      MangaEncontrado(id: 2, titulo: 'Kagurabachi', cartel: 'c'),
+    ]);
+    expect(r.map((m) => m.titulo), ['Kagura', 'Kagurabachi', 'Kagura, otra']);
+    expect((r[1].id, r[1].editorial, r[1].cartel), (2, 'Planeta', 'c'));
+    expect(r[1].publicados, 7);
+  });
+
+  test('busca anime por su título español', () async {
+    final pedidos = <String>[];
+    final kitsu = Kitsu(
+      cliente: MockClient((r) async {
+        final q = r.url.queryParameters;
+        if (r.url.host == 'www.wikidata.org') {
+          return _json(
+            q['action'] == 'wbsearchentities'
+                ? {
+                    'search': [
+                      {
+                        'id': 'Q1',
+                        'match': {'text': 'El viaje de Chihiro'},
+                      },
+                      {
+                        'id': 'Q2',
+                        'match': {'text': 'El viaje de Chihiro (libro)'},
+                      },
+                    ],
+                  }
+                : {
+                    'entities': {
+                      'Q1': {
+                        'labels': {
+                          'en': {'value': 'Spirited Away'},
+                          'ja': {'value': '千と千尋の神隠し'},
+                        },
+                      },
+                      'Q2': {
+                        'labels': {
+                          'en': {'value': 'Otra cosa'},
+                        },
+                      },
+                    },
+                  },
+          );
+        }
+        final texto = q['filter[text]']!;
+        pedidos.add(texto);
+        return _json({
+          'data': texto == 'Spirited Away'
+              ? [
+                  _anime('9', 'Spirited Something'),
+                  _anime(
+                    '7',
+                    'Sen to Chihiro no Kamikakushi',
+                    titulos: {'ja_jp': '千と千尋の神隠し'},
+                    tipo: 'movie',
+                    episodios: 1,
+                  ),
+                ]
+              : [_anime('5', 'Ruido'), _anime('6', 'Vídeo', tipo: 'music')],
+        });
+      }),
+    );
+    final r = await kitsu.buscar('el viaje de chihiro');
+    expect(pedidos, ['el viaje de chihiro', 'Spirited Away']);
+    expect(r.map((a) => a.kitsuId), [7, 5]);
+    expect(r.first.titulo, 'El viaje de Chihiro');
+    expect((r.first.tipo, r.first.episodios), (TipoAnime.peli, null));
+  });
+
+  test('Kitsu dice cuándo sale el siguiente episodio', () async {
+    final kitsu = Kitsu(
+      cliente: MockClient(
+        (_) async =>
+            _json({'data': _anime('3', 'X', siguiente: '2027-01-04T12:00:00')}),
+      ),
+    );
+    final a = await kitsu.completar(
+      const Anime(id: '1', titulo: 'Mi título', kitsuId: 3, vistos: 4),
+    );
+    expect((a.titulo, a.vistos, a.episodios), ('Mi título', 4, 12));
+    expect(a.estreno!.fecha, DateTime(2027, 1, 4));
+  });
+
+  test('las series sin carátula la reciben solas, una vez', () async {
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
+    await c.poner(const Serie(id: '1', titulo: 'Monster', tengo: {1}));
+    await c.poner(const Serie(id: '2', titulo: 'Inventada'));
+    final pedidos = <String>[];
+    final caratulas = Caratulas(
+      c,
+      m.prefs,
+      fuente: _mangas((texto) {
+        pedidos.add(texto);
+        return [
+          _manga(1, 'Monster', votos: 5),
+          _manga(2, 'Monster', votos: 500),
+          _manga(3, 'Monster Girl'),
+        ];
+      }),
+    );
+    addTearDown(caratulas.dispose);
+    await caratulas.revisar();
+    await caratulas.revisar();
+    expect(pedidos, ['Inventada', 'Monster']);
+    expect(c.porId('1')!.mangaUpdatesId, 2);
+    expect(c.porId('1')!.tengo, {1});
+    expect(c.porId('2')!.cartel, isNull);
+  });
+
+  test('solo carga imágenes de sitios conocidos', () {
+    const mu = 'https://cdn.mangaupdates.com/image/i1.jpg';
+    expect(direccionCaratula(mu), mu);
+    expect(direccionCaratula('/x.jpg'), startsWith('https://image.tmdb.org/'));
+    for (final malo in [
+      null,
+      'http://cdn.mangaupdates.com/i.jpg',
+      'https://malo.example/mangaupdates.com.jpg',
+      'https://xmangaupdates.com/i.jpg',
+    ]) {
+      expect(direccionCaratula(malo), isNull);
+    }
+  });
+
+  testWidgets('buscar un manga, tocarlo y decir por dónde vas', (t) async {
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
+    await t.pumpWidget(
+      MaterialApp(
+        home: BuscarManga(
+          coleccion: c,
+          fuente: _mangas(
+            (_) => [_manga(1, 'Prueba', imagen: false), _manga(2, 'Prueba dos', imagen: false)],
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'prueba');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Prueba'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('6'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('4'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Añadir con 5 tomos'));
+    await t.pumpAndSettle();
+    expect(c.series.single.tengo, {1, 2, 3, 5, 6});
+    expect(c.series.single.mangaUpdatesId, 1);
+    // Sigue en la lista, para añadir el siguiente.
+    expect(find.text('La tienes: 5 tomos'), findsOneWidget);
+    expect(find.text('Prueba dos'), findsOneWidget);
+
+    await t.tap(find.text('Deshacer'));
+    await t.pumpAndSettle();
+    expect(c.series, isEmpty);
+  });
+
+  testWidgets('marcar un anime como visto con un toque', (t) async {
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
+    await t.pumpWidget(
+      MaterialApp(
+        home: BuscarAnime(
+          coleccion: c,
+          ajustes: m.ajustes,
+          fuente: Kitsu(
+            cliente: MockClient(
+              (_) async => _json({
+                'data': [_anime('1', 'Prueba', episodios: 24)],
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'prueba');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Ya la he visto: Prueba'));
+    await t.pumpAndSettle();
+    final a = c.animes.single;
+    expect((a.estado, a.vistos, a.kitsuId), (EstadoAnime.vista, 24, 1));
+    expect(find.text('Vista'), findsOneWidget);
+
+    await t.tap(find.text('Deshacer'));
+    await t.pumpAndSettle();
+    expect(c.animes, isEmpty);
+
+    await t.tap(find.byTooltip('Quiero verla: Prueba'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Ya la he visto: Prueba'));
+    await t.pumpAndSettle();
+    expect(c.animes.single.estado, EstadoAnime.vista);
+  });
+}

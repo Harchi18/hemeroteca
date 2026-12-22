@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
-import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
 import '../tema.dart';
 import 'editar_anime.dart';
+import 'portada.dart';
 
 class MisAnimes extends StatefulWidget {
   const MisAnimes({super.key, required this.coleccion, required this.ajustes});
@@ -27,7 +27,7 @@ class _MisAnimesState extends State<MisAnimes> {
     if (todos.isEmpty) {
       return const Vacio(
         titulo: 'Ningún anime todavía',
-        detalle: 'Añade las series y pelis que has visto o quieres ver.',
+        detalle: 'Busca las series y pelis que has visto o quieres ver.',
       );
     }
     final deTipo = [
@@ -114,7 +114,7 @@ class _Fila extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            Cartel(anime: a, ancho: 56),
+            Portada(titulo: a.titulo, cartel: a.cartel, ancho: 60),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -196,53 +196,6 @@ class _Progreso extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// El cartel de TMDB o, si no hay (o no hay red), un papel con la inicial.
-class Cartel extends StatelessWidget {
-  const Cartel({super.key, required this.anime, required this.ancho});
-
-  final Anime anime;
-  final double ancho;
-
-  @override
-  Widget build(BuildContext context) {
-    final papel = ColoredBox(
-      color: papelDe(anime.titulo),
-      child: Center(
-        child: Text(
-          anime.titulo.isEmpty
-              ? ''
-              : anime.titulo.characters.first.toUpperCase(),
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            color: tinta,
-            fontSize: ancho * 0.5,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-    );
-    final ruta = anime.cartel;
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: ancho,
-          height: ancho * 1.5,
-          child: ruta == null
-              ? papel
-              : Image.network(
-                  Tmdb.urlCartel(ruta),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => papel,
-                  loadingBuilder: (_, imagen, carga) =>
-                      carga == null ? imagen : papel,
-                ),
-        ),
       ),
     );
   }

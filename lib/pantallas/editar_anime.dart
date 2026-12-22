@@ -1,27 +1,23 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
-import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
-import 'mis_animes.dart' show Cartel;
+import 'portada.dart';
 
 class EditarAnime extends StatefulWidget {
   const EditarAnime({
     super.key,
     required this.coleccion,
     this.anime,
-    this.ajustes,
     this.tituloInicial = '',
   });
 
   final Coleccion coleccion;
 
-  /// Uno guardado, uno recién encontrado en TMDB (sin `id`) o nada.
+  /// Uno guardado, uno recién encontrado (sin `id`) o nada.
   final Anime? anime;
-  final Ajustes? ajustes;
   final String tituloInicial;
 
   @override
@@ -40,46 +36,11 @@ class _EditarAnimeState extends State<EditarAnime> {
   bool get _nuevo => _a.id.isEmpty;
 
   @override
-  void initState() {
-    super.initState();
-    if (_nuevo && _a.tmdbId != null) _completar();
-  }
-
-  @override
   void dispose() {
     for (final c in [_titulo, _vistos, _episodios]) {
       c.dispose();
     }
     super.dispose();
-  }
-
-  /// Trae episodios y estreno. Si falla no pasa nada: se rellena a mano.
-  Future<void> _completar() async {
-    final clave = widget.ajustes?.claveTmdb ?? '';
-    if (clave.isEmpty) return;
-    final tmdb = Tmdb(clave);
-    try {
-      final lleno = await tmdb.completar(_a);
-      if (!mounted) return;
-      setState(() {
-        _a = _a.copia(
-          episodios: () => lleno.episodios,
-          anio: () => lleno.anio,
-          cartel: () => lleno.cartel,
-          estreno: () => lleno.estreno,
-        );
-        if (_episodios.text.isEmpty) {
-          _episodios.text = lleno.episodios?.toString() ?? '';
-        }
-        if (_a.estado == EstadoAnime.vista && _vistos.text.isEmpty) {
-          _vistos.text = _episodios.text;
-        }
-      });
-    } on ErrorTmdb {
-      // Se puede guardar igual con lo que ya había.
-    } finally {
-      tmdb.cerrar();
-    }
   }
 
   void _elegirEstado(EstadoAnime e) => setState(() {
@@ -98,7 +59,7 @@ class _EditarAnimeState extends State<EditarAnime> {
   Future<void> _guardar() async {
     if (!_formulario.currentState!.validate()) return;
     final serie = _a.tipo == TipoAnime.serie;
-    // TMDB puede haber traído algo nuevo con esta pantalla abierta.
+    // De internet puede haber traído algo nuevo con esta pantalla abierta.
     final ahora = widget.coleccion.animePorId(_a.id) ?? _a;
     await widget.coleccion.ponerAnime(
       _a.copia(
@@ -167,7 +128,7 @@ class _EditarAnimeState extends State<EditarAnime> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Cartel(anime: _a, ancho: 88),
+                  Portada(titulo: _a.titulo, cartel: _a.cartel, ancho: 104),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -186,7 +147,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                               : null,
                         ),
                         const SizedBox(height: 12),
-                        if (_a.tmdbId == null)
+                        if (!_a.deInternet)
                           SegmentedButton<TipoAnime>(
                             segments: [
                               for (final x in TipoAnime.values)

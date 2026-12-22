@@ -8,7 +8,8 @@ import '../modelo/fechas.dart';
 import '../modelo/fusion.dart';
 import '../modelo/serie.dart';
 import 'catalogo.dart';
-import 'tmdb.dart';
+import 'kitsu.dart' show FuenteAnime;
+import 'red.dart';
 
 class TomoEscaneado {
   const TomoEscaneado(this.serie, this.tomo);
@@ -139,6 +140,24 @@ class Coleccion extends ChangeNotifier {
     ),
   );
 
+  /// Si ya la tiene, la del catálogo o la de otra edición con el mismo nombre.
+  Serie? serieComo(String titulo, String editorial) => _series
+      .where(
+        (s) =>
+            normalizar(s.titulo) == normalizar(titulo) &&
+            mismaEditorial(s.editorial, editorial),
+      )
+      .firstOrNull;
+
+  Future<void> ponerCaratula(String id, String? cartel, int? mangaUpdatesId) =>
+      _cambiar(
+        id,
+        (s) => s.copia(
+          cartel: () => cartel,
+          mangaUpdatesId: () => mangaUpdatesId,
+        ),
+      );
+
   Future<void> recordarIsbn(String id, int tomo, String isbn) =>
       _cambiar(id, (s) => s.copia(isbns: {...s.isbns, isbn: tomo}));
 
@@ -172,9 +191,15 @@ class Coleccion extends ChangeNotifier {
 
   Anime? animePorId(String id) => _animes.where((a) => a.id == id).firstOrNull;
 
-  /// En TMDB las pelis y las series se numeran por separado.
-  Anime? animeConTmdb(TipoAnime tipo, int tmdbId) =>
-      _animes.where((a) => a.tipo == tipo && a.tmdbId == tmdbId).firstOrNull;
+  /// El que ya está guardado y es el mismo que [buscado].
+  Anime? animeComo(Anime buscado) => _animes
+      .where(
+        (a) =>
+            a.mismaFicha(buscado) ??
+            (a.tipo == buscado.tipo &&
+                normalizar(a.titulo) == normalizar(buscado.titulo)),
+      )
+      .firstOrNull;
 
   Future<void> ponerAnime(Anime anime) {
     final i = _animes.indexWhere((a) => a.id == anime.id);
@@ -191,13 +216,16 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
-  /// Pregunta a TMDB por episodios nuevos, como mucho una vez al día.
-  Future<void> actualizarAnimes(Tmdb tmdb) async {
+  /// Pregunta por episodios nuevos, como mucho una vez al día. [fuenteDe] dice
+  /// a quién preguntar por cada anime, o null si no se puede.
+  Future<void> actualizarAnimes(
+    FuenteAnime? Function(Anime) fuenteDe,
+  ) async {
     final dia = fechaIso(hoy);
     if (_prefs.getString('animesAlDia') == dia) return;
     final pendientes = [
       for (final a in _animes)
-        if (a.tmdbId != null &&
+        if (a.deInternet &&
             a.estado != EstadoAnime.dejada &&
             (a.tipo == TipoAnime.serie || a.estado != EstadoAnime.vista))
           a,
@@ -205,17 +233,19 @@ class Coleccion extends ChangeNotifier {
     var cambios = false;
     var sinRed = false;
     for (final a in pendientes) {
+      final fuente = fuenteDe(a);
+      if (fuente == null) continue;
       final Anime nuevo;
       try {
-        nuevo = await tmdb.completar(a);
+        nuevo = await fuente.completar(a);
       } catch (e) {
-        sinRed = e is ErrorTmdb && e.sinRed;
+        sinRed = e is ErrorBusqueda && e.sinRed;
         if (sinRed) break;
         continue; // Una ficha rota no frena a las demás.
       }
       final i = _animes.indexWhere((x) => x.id == a.id);
       if (i < 0) continue;
-      // Solo lo de TMDB: el usuario puede haber tocado el resto mientras.
+      // Solo lo de fuera: el usuario puede haber tocado el resto mientras.
       _animes[i] = _animes[i].copia(
         episodios: () => nuevo.episodios,
         cartel: () => nuevo.cartel,

@@ -5,8 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'datos/ajustes.dart';
 import 'datos/avisos.dart';
+import 'datos/caratulas.dart';
 import 'datos/catalogo.dart';
 import 'datos/coleccion.dart';
+import 'datos/kitsu.dart';
 import 'datos/nube.dart';
 import 'datos/programador_avisos.dart';
 import 'datos/sincronizador.dart';
@@ -24,10 +26,12 @@ Future<void> main() async {
   await coleccion.usarCatalogo(await Catalogo.local(prefs));
 
   final sincronizador = Sincronizador(coleccion, prefs);
+  final caratulas = Caratulas(coleccion, prefs);
 
   DateTime? ultimaVez;
   Future<void> ponerAlDia() async {
     unawaited(sincronizador.sincronizar());
+    unawaited(caratulas.revisar());
     final ahora = DateTime.now();
     if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
     final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
@@ -35,11 +39,11 @@ Future<void> main() async {
       ultimaVez = ahora; // Sin red, se vuelve a probar al abrir.
       await coleccion.usarCatalogo(nuevo);
     }
-    if (ajustes.claveTmdb.isNotEmpty) {
-      final tmdb = Tmdb(ajustes.claveTmdb);
-      await coleccion.actualizarAnimes(tmdb);
-      tmdb.cerrar();
-    }
+    final kitsu = Kitsu();
+    final tmdb = ajustes.claveTmdb.isEmpty ? null : Tmdb(ajustes.claveTmdb);
+    await coleccion.actualizarAnimes((a) => a.kitsuId != null ? kitsu : tmdb);
+    kitsu.cerrar();
+    tmdb?.cerrar();
     await programador.programar();
   }
 

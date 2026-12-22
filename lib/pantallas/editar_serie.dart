@@ -7,10 +7,11 @@ import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
 
 class EditarSerie extends StatefulWidget {
-  const EditarSerie({super.key, required this.coleccion, this.serie});
+  const EditarSerie({super.key, required this.coleccion, this.serie, this.tituloInicial = ''});
 
   final Coleccion coleccion;
   final Serie? serie;
+  final String tituloInicial;
 
   @override
   State<EditarSerie> createState() => _EditarSerieState();
@@ -19,7 +20,12 @@ class EditarSerie extends StatefulWidget {
 class _EditarSerieState extends State<EditarSerie> {
   final _formulario = GlobalKey<FormState>();
   final _focoTitulo = FocusNode();
-  late final _titulo = TextEditingController(text: widget.serie?.titulo);
+
+  /// Tras el primer intento, los errores se quitan según se corrigen.
+  var _repasar = AutovalidateMode.disabled;
+  late final _titulo = TextEditingController(
+    text: widget.serie?.titulo ?? widget.tituloInicial,
+  );
   late final _editorial = TextEditingController(text: widget.serie?.editorial);
   late final _tomos = TextEditingController(
     text: escribirTomos(widget.serie?.tengo ?? {}),
@@ -73,7 +79,10 @@ class _EditarSerieState extends State<EditarSerie> {
   }
 
   Future<void> _guardar() async {
-    if (!_formulario.currentState!.validate()) return;
+    if (!_formulario.currentState!.validate()) {
+      setState(() => _repasar = AutovalidateMode.always);
+      return;
+    }
     // Como está ahora, no como estaba al abrir: el catálogo o la nube pueden
     // haber cambiado cosas mientras.
     final antes = widget.serie;
@@ -104,6 +113,7 @@ class _EditarSerieState extends State<EditarSerie> {
       top: false,
       child: Form(
         key: _formulario,
+        autovalidateMode: _repasar,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -116,7 +126,8 @@ class _EditarSerieState extends State<EditarSerie> {
               fieldViewBuilder: (_, campo, foco, _) => TextFormField(
                 controller: campo,
                 focusNode: foco,
-                autofocus: widget.serie == null,
+                autofocus:
+                    widget.serie == null && widget.tituloInicial.isEmpty,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Título'),
                 validator: _validarTitulo,

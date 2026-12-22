@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'modelo/serie.dart';
+
 /// Las revistas de manga se imprimen en papel barato teñido por secciones.
 /// Cada serie lleva siempre el mismo papel, y eso ayuda a encontrarla.
 const _papeles = [
@@ -57,6 +59,31 @@ ThemeData tema(Brightness brillo) {
     ),
   );
 }
+
+/// Un aviso abajo. Con [deshacer] dura más: en la tienda, con las manos
+/// ocupadas, cuatro segundos no dan tiempo.
+void avisar(BuildContext context, String texto, {VoidCallback? deshacer}) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: Duration(seconds: deshacer == null ? 4 : 8),
+          content: Text(texto),
+          action: deshacer == null
+              ? null
+              : SnackBarAction(label: 'Deshacer', onPressed: deshacer),
+        ),
+      );
+
+/// «6 tomos», «5 de 14» o «14 de 14, completa».
+String cuantosTomos(Serie s) => [
+  if (s.total == null)
+    '${s.tengo.length} ${s.tengo.length == 1 ? 'tomo' : 'tomos'}'
+  else
+    '${s.tengo.length} de ${s.total}',
+  if (s.completa) 'completa',
+].join(', ');
 
 /// Texto centrado para cuando una pantalla no tiene nada que enseñar.
 class Vacio extends StatelessWidget {

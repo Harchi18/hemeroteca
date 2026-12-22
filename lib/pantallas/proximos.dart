@@ -7,6 +7,7 @@ import '../modelo/fechas.dart';
 import '../tema.dart';
 import 'detalle_serie.dart';
 import 'editar_anime.dart';
+import 'portada.dart';
 
 class Proximos extends StatelessWidget {
   const Proximos({
@@ -120,13 +121,10 @@ class Proximos extends StatelessWidget {
           subtitle: Text(
             '${s.detalle}, ${cuentaAtras(s.fecha, coleccion.hoy).toLowerCase()}',
           ),
-          trailing: ExcludeSemantics(
-            child: Icon(
-              s.serie != null
-                  ? Icons.menu_book_outlined
-                  : Icons.live_tv_outlined,
-              color: t.colorScheme.onSurfaceVariant,
-            ),
+          trailing: Portada(
+            titulo: s.titulo,
+            cartel: s.serie?.cartel ?? s.anime?.cartel,
+            ancho: 36,
           ),
           onTap: () => _abrir(context, s),
         ),

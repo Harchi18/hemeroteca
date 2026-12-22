@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/datos/catalogo.dart';
 import 'package:hemeroteca/datos/libros.dart';
 import 'package:hemeroteca/datos/programador_avisos.dart';
+import 'package:hemeroteca/datos/red.dart';
 import 'package:hemeroteca/datos/tmdb.dart';
 import 'package:hemeroteca/modelo/anime.dart';
 import 'package:hemeroteca/modelo/serie.dart';
@@ -235,7 +236,7 @@ void main() {
       expect(
         tmdb.buscar('algo'),
         throwsA(
-          isA<ErrorTmdb>().having((e) => e.mensaje, '', contains('clave')),
+          isA<ErrorBusqueda>().having((e) => e.mensaje, '', contains('clave')),
         ),
       );
     });
@@ -268,8 +269,8 @@ void main() {
           estado: EstadoAnime.vista,
         ),
       );
-      await c.actualizarAnimes(tmdb);
-      await c.actualizarAnimes(tmdb);
+      await c.actualizarAnimes((_) => tmdb);
+      await c.actualizarAnimes((_) => tmdb);
       expect(peticiones, 1);
       final a = c.animes.single;
       expect(
@@ -292,7 +293,7 @@ void main() {
     final c = (await Mundo.nuevo()).coleccion;
     await c.ponerAnime(const Anime(id: '1', titulo: 'A', tmdbId: 1));
     await c.ponerAnime(const Anime(id: '2', titulo: 'B', tmdbId: 2));
-    await c.actualizarAnimes(tmdb);
+    await c.actualizarAnimes((_) => tmdb);
     expect(c.animePorId('2')!.episodios, 24);
   });
 

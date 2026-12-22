@@ -6,6 +6,7 @@ import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
 import '../tema.dart';
 import 'detalle_serie.dart';
+import 'portada.dart';
 
 /// Lo que miras de pie delante de la estantería: el número, en grande.
 class Tienda extends StatelessWidget {
@@ -21,7 +22,8 @@ class Tienda extends StatelessWidget {
       return const Vacio(
         titulo: 'Aún no hay series',
         detalle:
-            'Añade una y di qué tomos tienes. Aquí verás cuál te toca comprar.',
+            'Busca tus mangas y di qué tomos tienes. Aquí verás cuál te toca '
+            'comprar.',
       );
     }
     final porComprar = <Serie>[];
@@ -65,6 +67,7 @@ class Tienda extends StatelessWidget {
           for (final s in enEspera)
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: Portada(titulo: s.titulo, cartel: s.cartel, ancho: 36),
               title: Text(
                 s.titulo,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -118,18 +121,11 @@ class _FilaState extends State<_Fila> {
     final c = widget.coleccion;
     final id = widget.serie.id;
     c.marcar(id, numero, tengo: true);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          persist: false,
-          content: Text('${widget.serie.titulo} $numero, comprado'),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () => c.marcar(id, numero, tengo: false),
-          ),
-        ),
-      );
+    avisar(
+      context,
+      '${widget.serie.titulo} $numero, comprado',
+      deshacer: () => c.marcar(id, numero, tengo: false),
+    );
   }
 
   @override
@@ -155,9 +151,14 @@ class _FilaState extends State<_Fila> {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
           child: Row(
             children: [
+              if (serie.cartel != null) ...[
+                Portada(titulo: serie.titulo, cartel: serie.cartel, ancho: 56),
+                const SizedBox(width: 12),
+              ] else
+                const SizedBox(width: 6),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
