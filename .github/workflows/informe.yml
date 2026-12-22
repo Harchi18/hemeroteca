@@ -1,0 +1,32 @@
+name: Informe
+on:
+  push:
+    branches: [nube]
+permissions:
+  contents: write
+concurrency:
+  group: informe
+  cancel-in-progress: true
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH" FLUTTER_ROOT="$RUNNER_TEMP/flutter"
+          mkdir -p informe
+          (flutter pub get; dart format lib test) > informe/preparar.txt 2>&1 || true
+          flutter analyze > informe/analyze.txt 2>&1 || true
+          flutter test --exclude-tags capturas --reporter expanded > informe/pruebas.txt 2>&1 || true
+          flutter test --tags capturas --update-goldens > informe/capturas.txt 2>&1 || true
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-x64 > informe/apk.txt 2>&1 || true
+          ls -la build/app/outputs/flutter-apk >> informe/apk.txt 2>&1 || true
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2" dump badging build/app/outputs/flutter-apk/app-arm64-v8a-release.apk > informe/ficha.txt 2>&1 || true
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk >> informe/ficha.txt 2>&1 || true
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk informe/hemeroteca.apk || true
+          cp -r docs/capturas informe/ || true
+          cp -r lib test pubspec.lock informe/
+          git config user.name ci; git config user.email ci@example.com
+          git checkout -q --orphan informe; git reset -q; git add -f informe; git commit -qm informe
+          git push -qf origin HEAD:informe
