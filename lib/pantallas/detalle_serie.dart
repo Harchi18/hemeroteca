@@ -8,6 +8,7 @@ import '../modelo/serie.dart';
 import '../tema.dart';
 import 'buscar_manga.dart';
 import 'editar_serie.dart';
+import 'efectos.dart';
 import 'portada.dart';
 import 'tomo.dart';
 
@@ -63,8 +64,16 @@ class DetalleSerie extends StatelessWidget {
         'Quitado el $tomo',
         deshacer: () => coleccion.marcar(id, tomo, tengo: true),
       );
-    } else {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return;
+    }
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (!serie.completa && (coleccion.porId(id)?.completa ?? false)) {
+      celebrar(
+        context,
+        lema: '¡COMPLETA!',
+        titulo: serie.titulo,
+        cartel: serie.cartel,
+      );
     }
   }
 
@@ -81,9 +90,9 @@ class DetalleSerie extends StatelessWidget {
       final salida = serie.lanzamientoDe(toca);
       // De uno que ya está en las tiendas no hay fecha que apuntar.
       final yaSalio = (serie.publicados ?? 0) >= toca;
-      return Scaffold(
-        appBar: AppBar(
-          actions: [
+      return PaginaConFondo(
+        cartel: serie.cartel,
+        acciones: [
             IconButton(
               tooltip: 'Editar serie',
               icon: const Icon(Icons.edit_outlined),
@@ -100,12 +109,7 @@ class DetalleSerie extends StatelessWidget {
               onPressed: () => _borrar(context, serie),
             ),
           ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-            children: [
+        children: [
               _Cabecera(
                 serie: serie,
                 alTocarPortada: () => Navigator.of(context).push(
@@ -191,9 +195,7 @@ class DetalleSerie extends StatelessWidget {
                     ),
                   ),
                 ),
-            ],
-          ),
-        ),
+        ],
       );
     },
   );
@@ -220,7 +222,8 @@ class _Cabecera extends StatelessWidget {
             child: Portada(
               titulo: serie.titulo,
               cartel: serie.cartel,
-              ancho: 104,
+              ancho: 112,
+              vuelo: 'serie-${serie.id}',
             ),
           ),
         ),
@@ -233,10 +236,10 @@ class _Cabecera extends StatelessWidget {
                 header: true,
                 child: Text(
                   serie.titulo,
-                  style: t.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.6,
-                    height: 1.15,
+                  style: const TextStyle(
+                    fontFamily: letraRotulo,
+                    fontSize: 21,
+                    height: 1.2,
                   ),
                 ),
               ),

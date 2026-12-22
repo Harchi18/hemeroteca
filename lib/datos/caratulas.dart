@@ -48,9 +48,7 @@ class Caratulas {
         final m = await _fuente.exacto(s.titulo);
         final ahora = _coleccion.porId(s.id);
         // Puede haberla borrado, renombrado o elegido otra mientras tanto.
-        if (ahora == null ||
-            ahora.cartel != null ||
-            ahora.titulo != s.titulo) {
+        if (ahora == null || ahora.cartel != null || ahora.titulo != s.titulo) {
           continue;
         }
         if (m?.cartel == null) {

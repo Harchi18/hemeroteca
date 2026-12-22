@@ -8,6 +8,7 @@ import '../modelo/anime.dart';
 import '../tema.dart';
 import 'busqueda.dart';
 import 'editar_anime.dart';
+import 'efectos.dart';
 import 'portada.dart';
 
 /// Buscar un anime y marcarlo con un toque, sin salir de la lista.
@@ -47,13 +48,12 @@ class _BuscarAnimeState extends State<BuscarAnime> {
   /// Guarda [a] con ese estado. Si ya estaba así, abre su ficha.
   Future<void> _marcar(Anime a, EstadoAnime estado) async {
     final antes = _c.animeComo(a);
-    if (antes?.estado == estado) return _abrir(antes!);
+    if (antes?.estado == estado) return _abrir(antes!, _vuelo(a));
     final id = antes?.id ?? '${DateTime.now().microsecondsSinceEpoch}';
     avisar(
       context,
       '${a.titulo}: ${estado.nombre.toLowerCase()}',
-      deshacer: () =>
-          antes == null ? _c.quitarAnime(id) : _c.ponerAnime(antes),
+      deshacer: () => antes == null ? _c.quitarAnime(id) : _c.ponerAnime(antes),
     );
     await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
     // TMDB no dice los episodios al buscar, y hacen falta para «vista».
@@ -81,9 +81,11 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     }
   }
 
-  void _abrir(Anime a) => Navigator.of(context).push(
+  String _vuelo(Anime a) => 'busca-${a.tipo.name}-${a.kitsuId ?? a.tmdbId}';
+
+  void _abrir(Anime a, String vuelo) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EditarAnime(coleccion: _c, anime: a),
+      builder: (_) => EditarAnime(coleccion: _c, anime: a, vuelo: vuelo),
     ),
   );
 
@@ -99,17 +101,23 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     pista: 'Series y pelis. Vale en español, en inglés o en japonés.',
     buscar: _fuente.buscar,
     alAnadirAMano: _aMano,
-    fila: (context, a) => ListenableBuilder(
-      listenable: _c,
-      builder: (context, _) => _fila(a),
-    ),
+    fila: (context, a) =>
+        ListenableBuilder(listenable: _c, builder: (context, _) => _fila(a)),
   );
 
   Widget _fila(Anime a) {
     final mio = _c.animeComo(a);
     final estado = mio?.estado;
     return FilaResultado(
-      portada: Portada(titulo: a.titulo, cartel: a.cartel, ancho: 60),
+      portada: SelloAlMarcar(
+        marcado: estado == EstadoAnime.vista,
+        child: Portada(
+          titulo: a.titulo,
+          cartel: a.cartel,
+          ancho: 60,
+          vuelo: _vuelo(a),
+        ),
+      ),
       titulo: a.titulo,
       detalle: [
         a.tipo.nombre,
@@ -117,21 +125,21 @@ class _BuscarAnimeState extends State<BuscarAnime> {
         if (a.episodios case final n? when n > 1) '$n episodios',
       ].join(', '),
       nota: estado?.nombre,
-      alTocar: () => _abrir(mio ?? a),
+      alTocar: () => _abrir(mio ?? a, _vuelo(a)),
       acciones: [
-        IconButton(
-          tooltip: 'Quiero verla: ${a.titulo}',
-          isSelected: estado == EstadoAnime.pendiente,
-          icon: const Icon(Icons.bookmark_add_outlined, size: 28),
-          selectedIcon: const Icon(Icons.bookmark_added, size: 28),
-          onPressed: () => _marcar(a, EstadoAnime.pendiente),
+        BotonMarca(
+          ayuda: 'Quiero verla: ${a.titulo}',
+          marcado: estado == EstadoAnime.pendiente,
+          icono: Icons.bookmark_add_outlined,
+          iconoMarcado: Icons.bookmark_added,
+          alPulsar: () => _marcar(a, EstadoAnime.pendiente),
         ),
-        IconButton(
-          tooltip: 'Ya la he visto: ${a.titulo}',
-          isSelected: estado == EstadoAnime.vista,
-          icon: const Icon(Icons.check_circle_outline, size: 28),
-          selectedIcon: const Icon(Icons.check_circle, size: 28),
-          onPressed: () => _marcar(a, EstadoAnime.vista),
+        BotonMarca(
+          ayuda: 'Ya la he visto: ${a.titulo}',
+          marcado: estado == EstadoAnime.vista,
+          icono: Icons.check_circle_outline,
+          iconoMarcado: Icons.check_circle,
+          alPulsar: () => _marcar(a, EstadoAnime.vista),
         ),
       ],
     );

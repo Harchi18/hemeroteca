@@ -45,9 +45,12 @@ class Kitsu implements FuenteAnime {
   @override
   Future<List<Anime>> buscar(String texto) async {
     final directos = await _buscar(texto);
-    if (directos.any((f) => f.cercania(texto) < 3)) {
-      return [for (final f in directos) f.anime(texto)];
-    }
+    final buenos = [
+      for (final f in directos)
+        if (f.cercania(texto) < 3) f.anime(texto),
+    ];
+    // Si alguno se llama así, los que solo se parecen estorban.
+    if (buenos.isNotEmpty) return buenos;
     // Nadie se llama así: puede ser el título español.
     final List<Traduccion> traducciones;
     try {
@@ -66,11 +69,8 @@ class Kitsu implements FuenteAnime {
         }
       }
     }
-    return [
-      ...encontrados.values,
-      for (final f in directos)
-        if (!encontrados.containsKey(f.id)) f.anime(texto),
-    ];
+    if (encontrados.isNotEmpty) return [...encontrados.values];
+    return [for (final f in directos) f.anime(texto)];
   }
 
   Future<List<_Ficha>> _buscar(String texto) async {

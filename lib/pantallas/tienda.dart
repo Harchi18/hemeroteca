@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/coleccion.dart';
@@ -6,18 +7,74 @@ import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
 import '../tema.dart';
 import 'detalle_serie.dart';
+import 'efectos.dart';
 import 'portada.dart';
 
 /// Lo que miras de pie delante de la estantería: el número, en grande.
-class Tienda extends StatelessWidget {
+class Tienda extends StatefulWidget {
   const Tienda({super.key, required this.coleccion});
 
   final Coleccion coleccion;
 
   @override
+  State<Tienda> createState() => _TiendaState();
+}
+
+class _TiendaState extends State<Tienda> {
+  /// Mientras cae el sello, la fila sigue enseñando la serie como estaba. Lo
+  /// comprado ya está guardado.
+  final _sellando = <String, Serie>{};
+  final _plegando = <String>{};
+
+  Coleccion get coleccion => widget.coleccion;
+
+  void _comprar(Serie s, int numero) {
+    if (!sinMovimiento(context)) setState(() => _sellando[s.id] = s);
+    coleccion.marcar(s.id, numero, tengo: true);
+    avisar(
+      context,
+      '${s.titulo} $numero, comprado',
+      deshacer: () {
+        coleccion.marcar(s.id, numero, tengo: false);
+        if (mounted) _soltar(s.id);
+      },
+    );
+    if (sinMovimiento(context)) _celebrarSiAcaba(s);
+  }
+
+  void _celebrarSiAcaba(Serie antes) {
+    final ahora = coleccion.porId(antes.id);
+    if (ahora == null || antes.completa || !ahora.completa) return;
+    celebrar(
+      context,
+      lema: '¡COMPLETA!',
+      titulo: ahora.titulo,
+      cartel: ahora.cartel,
+    );
+  }
+
+  /// El sello ya se ha secado: el número rueda al siguiente o, si no hay más
+  /// que comprar, la fila se pliega.
+  void _secado(Serie antes) {
+    if (!mounted || !_sellando.containsKey(antes.id)) return;
+    _celebrarSiAcaba(antes);
+    final ahora = coleccion.porId(antes.id);
+    if (ahora != null && !ahora.compra(coleccion.hoy).hayAlgo) {
+      setState(() => _plegando.add(antes.id));
+    } else {
+      _soltar(antes.id);
+    }
+  }
+
+  void _soltar(String id) => setState(() {
+    _sellando.remove(id);
+    _plegando.remove(id);
+  });
+
+  @override
   Widget build(BuildContext context) {
     final hoy = coleccion.hoy;
-    final todas = coleccion.series;
+    final todas = [for (final s in coleccion.series) _sellando[s.id] ?? s];
     if (todas.isEmpty) {
       return const Vacio(
         titulo: 'Aún no hay series',
@@ -46,10 +103,17 @@ class Tienda extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       children: [
         for (final s in porComprar)
-          Padding(
+          _Plegable(
             key: ValueKey(s.id),
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _Fila(serie: s, coleccion: coleccion),
+            plegar: _plegando.contains(s.id),
+            alAcabar: () => _soltar(s.id),
+            child: _Fila(
+              serie: s,
+              coleccion: coleccion,
+              sellando: _sellando.containsKey(s.id),
+              alComprar: (n) => _comprar(s, n),
+              alSecar: () => _secado(s),
+            ),
           ),
         if (enEspera.isNotEmpty) ...[
           Padding(
@@ -67,7 +131,12 @@ class Tienda extends StatelessWidget {
           for (final s in enEspera)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Portada(titulo: s.titulo, cartel: s.cartel, ancho: 36),
+              leading: Portada(
+                titulo: s.titulo,
+                cartel: s.cartel,
+                ancho: 36,
+                vuelo: 'serie-${s.id}',
+              ),
               title: Text(
                 s.titulo,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -97,35 +166,96 @@ class Tienda extends StatelessWidget {
   );
 }
 
+/// Recoge su hueco poco a poco en vez de desaparecer de golpe.
+class _Plegable extends StatelessWidget {
+  const _Plegable({
+    super.key,
+    required this.plegar,
+    required this.alAcabar,
+    required this.child,
+  });
+
+  final bool plegar;
+  final VoidCallback alAcabar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const dura = Duration(milliseconds: 300);
+    return ClipRect(
+      child: AnimatedAlign(
+        alignment: Alignment.topCenter,
+        heightFactor: plegar ? 0 : 1,
+        duration: dura,
+        curve: Curves.easeInOutCubic,
+        onEnd: () {
+          if (plegar) alAcabar();
+        },
+        child: AnimatedOpacity(
+          opacity: plegar ? 0 : 1,
+          duration: dura,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Fila extends StatefulWidget {
-  const _Fila({required this.serie, required this.coleccion});
+  const _Fila({
+    required this.serie,
+    required this.coleccion,
+    required this.sellando,
+    required this.alComprar,
+    required this.alSecar,
+  });
 
   final Serie serie;
   final Coleccion coleccion;
+  final bool sellando;
+  final ValueChanged<int> alComprar;
+  final VoidCallback alSecar;
 
   @override
   State<_Fila> createState() => _FilaState();
 }
 
-class _FilaState extends State<_Fila> {
+class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
+  late final _golpe =
+      AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 780),
+        )
+        ..addStatusListener((e) {
+          if (e == AnimationStatus.completed) widget.alSecar();
+        });
   DateTime? _ultimoToque;
+
+  @override
+  void didUpdateWidget(_Fila antes) {
+    super.didUpdateWidget(antes);
+    if (widget.sellando && !antes.sellando) _golpe.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _golpe.dispose();
+    super.dispose();
+  }
 
   /// Al marcar un tomo, el botón pasa a ser el del siguiente. Un doble toque
   /// daría por comprado un tomo que no tienes, así que se ignora.
   void _comprado(int numero) {
     final ahora = DateTime.now();
     final antes = _ultimoToque;
+    if (widget.sellando) return;
     if (antes != null && ahora.difference(antes).inMilliseconds < 800) return;
     _ultimoToque = ahora;
-
-    final c = widget.coleccion;
-    final id = widget.serie.id;
-    c.marcar(id, numero, tengo: true);
-    avisar(
-      context,
-      '${widget.serie.titulo} $numero, comprado',
-      deshacer: () => c.marcar(id, numero, tengo: false),
-    );
+    HapticFeedback.mediumImpact();
+    widget.alComprar(numero);
   }
 
   @override
@@ -139,7 +269,7 @@ class _FilaState extends State<_Fila> {
         if (h != numero) h,
     ];
     const cuerpo = TextStyle(color: tinta, fontSize: 14);
-    return Material(
+    final tarjeta = Material(
       color: papelDe(serie.titulo),
       borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
@@ -155,7 +285,12 @@ class _FilaState extends State<_Fila> {
           child: Row(
             children: [
               if (serie.cartel != null) ...[
-                Portada(titulo: serie.titulo, cartel: serie.cartel, ancho: 56),
+                Portada(
+                  titulo: serie.titulo,
+                  cartel: serie.cartel,
+                  ancho: 56,
+                  vuelo: 'serie-${serie.id}',
+                ),
                 const SizedBox(width: 12),
               ] else
                 const SizedBox(width: 6),
@@ -199,18 +334,22 @@ class _FilaState extends State<_Fila> {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                '$numero',
-                semanticsLabel: 'Compra el $numero',
+              Semantics(
+                label: 'Compra el $numero',
+                excludeSemantics: true,
                 // Ya es enorme: si creciera más, no dejaría sitio al título.
-                textScaler: MediaQuery.textScalerOf(context)
-                    .clamp(maxScaleFactor: 1.2),
-                style: const TextStyle(
-                  color: tinta,
-                  fontSize: 44,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -2,
-                  height: 1,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.2,
+                  child: NumeroRodante(
+                    numero,
+                    estilo: const TextStyle(
+                      color: tinta,
+                      fontFamily: letraRotulo,
+                      fontSize: 38,
+                      letterSpacing: -1,
+                      height: 1.15,
+                    ),
+                  ),
                 ),
               ),
               IconButton(
@@ -223,6 +362,17 @@ class _FilaState extends State<_Fila> {
           ),
         ),
       ),
+    );
+    return Stack(
+      children: [
+        tarjeta,
+        Positioned(
+          right: 22,
+          top: 0,
+          bottom: 0,
+          child: Center(child: Sello(golpe: _golpe, tamano: 78)),
+        ),
+      ],
     );
   }
 }

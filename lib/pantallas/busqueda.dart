@@ -156,7 +156,7 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
     final lista = _resultados;
     if (lista == null) {
       return _buscando
-          ? const SizedBox.shrink()
+          ? const _Esqueleto()
           : Vacio(titulo: 'Busca por título', detalle: widget.pista);
     }
     if (lista.isEmpty) {
@@ -165,10 +165,54 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
         detalle: 'Prueba con el título en inglés o en japonés.',
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 16),
-      itemCount: lista.length,
-      itemBuilder: (context, i) => widget.fila(context, lista[i]),
+    return AnimatedOpacity(
+      opacity: _buscando ? 0.45 : 1,
+      duration: const Duration(milliseconds: 180),
+      child: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 16),
+        itemCount: lista.length,
+        itemBuilder: (context, i) => widget.fila(context, lista[i]),
+      ),
+    );
+  }
+}
+
+/// Huecos con la forma de los resultados mientras llegan los primeros.
+class _Esqueleto extends StatelessWidget {
+  const _Esqueleto();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.outline.withValues(alpha: 0.18);
+    Widget hueco(double? ancho, double alto) => Container(
+      width: ancho,
+      height: alto,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+    return ExcludeSemantics(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (final ancho in const [190.0, 140.0, 220.0, 160.0, 200.0, 130.0])
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  hueco(60, 90),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [hueco(ancho, 16), hueco(ancho * 0.5, 12)],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

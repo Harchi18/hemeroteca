@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../modelo/parecido.dart';
 import 'catalogo.dart';
 import 'red.dart';
+import 'wikidata.dart';
 
 /// Un manga encontrado al buscar, todavía sin añadir.
 class MangaEncontrado {
@@ -28,6 +29,9 @@ class MangaEncontrado {
   final int? anio;
   final int? publicados;
   final int votos;
+
+  /// Para que la carátula viaje de la lista a la pantalla siguiente.
+  String get vuelo => 'busca-$id-$titulo-$editorial';
 }
 
 /// La búsqueda de MangaUpdates. No pide clave, solo decir quién pregunta,
@@ -40,12 +44,47 @@ class MangaUpdates {
 
   void cerrar() => _cliente.close();
 
-  static Uri pagina(int id) => Uri.https(
-    'www.mangaupdates.com',
-    '/series/${id.toRadixString(36)}',
-  );
+  static Uri pagina(int id) =>
+      Uri.https('www.mangaupdates.com', '/series/${id.toRadixString(36)}');
 
   Future<List<MangaEncontrado>> buscar(String texto) async {
+    final directos = await _buscar(texto);
+    final buenos = [
+      for (final m in directos)
+        if (parecido(texto, m.titulo) < 3) m,
+    ];
+    // Si alguno se llama así, los que solo se parecen estorban.
+    if (buenos.isNotEmpty) return buenos;
+    final List<Traduccion> traducciones;
+    try {
+      traducciones = await traducir(texto, _cliente);
+    } on ErrorBusqueda {
+      return directos;
+    }
+    final encontrados = <int, MangaEncontrado>{};
+    for (final t in traducciones.take(3)) {
+      for (final m in await _buscar(t.original)) {
+        if (t.nombres.any(
+          (n) => parecido(n, m.titulo) == 0 || parecido(n, m.original) == 0,
+        )) {
+          encontrados.putIfAbsent(
+            m.id!,
+            () => MangaEncontrado(
+              id: m.id,
+              titulo: t.espanol,
+              original: m.titulo,
+              cartel: m.cartel,
+              anio: m.anio,
+              votos: m.votos,
+            ),
+          );
+        }
+      }
+    }
+    return encontrados.isEmpty ? directos : [...encontrados.values];
+  }
+
+  Future<List<MangaEncontrado>> _buscar(String texto) async {
     final json = await pedirJson(
       _cliente,
       Uri.https('api.mangaupdates.com', '/v1/series/search'),
@@ -64,7 +103,7 @@ class MangaUpdates {
         final principal = _limpio(f['title']);
         if (id is! int || principal.isEmpty) continue;
         final titulo = mejorTitulo(texto, principal, [
-          _limpio((r as Map)['hit_title']),
+          _limpio(r['hit_title']),
         ]);
         final imagen = f['image'];
         final url = imagen is Map ? imagen['url'] : null;
@@ -80,12 +119,7 @@ class MangaUpdates {
         );
       }
     }
-    return ordenar(
-      texto,
-      lista,
-      titulo: (m) => m.titulo,
-      fama: (m) => m.votos,
-    );
+    return ordenar(texto, lista, titulo: (m) => m.titulo, fama: (m) => m.votos);
   }
 
   /// El manga que se llama exactamente así, o null.
@@ -161,11 +195,16 @@ List<MangaEncontrado> juntarConCatalogo(
   );
 }
 
-/// Algunos títulos llegan con símbolos de HTML dentro.
+/// Algunos títulos llegan con símbolos de HTML, con el autor detrás para
+/// distinguirlos, «Look Back (FUJIMOTO Tatsuki)», o con el idioma.
 String _limpio(Object? texto) => texto is! String
     ? ''
     : texto
           .replaceAll('&quot;', '"')
           .replaceAll(RegExp('&#0?39;'), "'")
           .replaceAll('&amp;', '&')
+          .replaceFirst(
+            RegExp(r"\s+\((?:[A-Z][A-Z'-]+(?: [^)]*)?|Spanish)\)$"),
+            '',
+          )
           .trim();

@@ -85,6 +85,7 @@ void main() {
     expect(parecido('千と千尋', '千と千尋の神隠し'), 1);
     expect(parecido('千と千尋の神隠し', '君の名は。'), 3);
     expect(parecido('Bokutachi', 'Bōkutachi'), 0);
+    expect(parecido('shingeki kyojin', 'Shingeki no Kyojin'), 2);
   });
 
   test('quita las coletillas de las ediciones españolas', () {
@@ -188,7 +189,7 @@ void main() {
     );
     final r = await kitsu.buscar('el viaje de chihiro');
     expect(pedidos, ['el viaje de chihiro', 'Spirited Away']);
-    expect(r.map((a) => a.kitsuId), [7, 5]);
+    expect(r.map((a) => a.kitsuId), [7]);
     expect(r.first.titulo, 'El viaje de Chihiro');
     expect((r.first.tipo, r.first.episodios), (TipoAnime.peli, null));
   });
@@ -256,7 +257,10 @@ void main() {
         home: BuscarManga(
           coleccion: c,
           fuente: _mangas(
-            (_) => [_manga(1, 'Prueba', imagen: false), _manga(2, 'Prueba dos', imagen: false)],
+            (_) => [
+              _manga(1, 'Prueba', imagen: false),
+              _manga(2, 'Prueba dos', imagen: false),
+            ],
           ),
         ),
       ),

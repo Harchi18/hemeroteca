@@ -16,6 +16,9 @@ const _papeles = [
 const tinta = Color(0xFF17171C);
 const bermellon = Color(0xFFD8321F);
 
+/// Para títulos y números: gruesa y ancha, como los rótulos de las portadas.
+const letraRotulo = 'Rotulo';
+
 Color papelDe(String titulo) =>
     _papeles[titulo.codeUnits.fold(0, (a, b) => a + b) % _papeles.length];
 
@@ -47,10 +50,8 @@ ThemeData tema(Brightness brillo) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        fontFamily: 'Roboto',
-        fontSize: 26,
-        fontWeight: FontWeight.w900,
-        letterSpacing: -0.6,
+        fontFamily: letraRotulo,
+        fontSize: 22,
         color: texto,
       ),
     ),
@@ -110,8 +111,10 @@ class Vacio extends StatelessWidget {
             Text(
               titulo,
               textAlign: TextAlign.center,
-              style: t.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+              style: t.textTheme.titleMedium?.copyWith(
+                fontFamily: letraRotulo,
+                fontSize: 19,
+                height: 1.25,
               ),
             ),
             const SizedBox(height: 8),

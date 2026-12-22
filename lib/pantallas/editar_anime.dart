@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../datos/coleccion.dart';
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import 'efectos.dart';
 import 'portada.dart';
 
 class EditarAnime extends StatefulWidget {
@@ -12,6 +13,7 @@ class EditarAnime extends StatefulWidget {
     required this.coleccion,
     this.anime,
     this.tituloInicial = '',
+    this.vuelo,
   });
 
   final Coleccion coleccion;
@@ -19,6 +21,7 @@ class EditarAnime extends StatefulWidget {
   /// Uno guardado, uno recién encontrado (sin `id`) o nada.
   final Anime? anime;
   final String tituloInicial;
+  final String? vuelo;
 
   @override
   State<EditarAnime> createState() => _EditarAnimeState();
@@ -106,10 +109,12 @@ class _EditarAnimeState extends State<EditarAnime> {
       FilteringTextInputFormatter.digitsOnly,
       LengthLimitingTextInputFormatter(4),
     ];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_nuevo ? 'Añadir anime' : 'Editar anime'),
-        actions: [
+    return Form(
+      key: _formulario,
+      child: PaginaConFondo(
+        cartel: _a.cartel,
+        titulo: Text(_nuevo ? 'Añadir anime' : 'Editar anime'),
+        acciones: [
           if (!_nuevo)
             IconButton(
               tooltip: 'Borrar anime',
@@ -117,18 +122,16 @@ class _EditarAnimeState extends State<EditarAnime> {
               onPressed: _borrar,
             ),
         ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: _formulario,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+        children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Portada(titulo: _a.titulo, cartel: _a.cartel, ancho: 104),
+                  Portada(
+                titulo: _a.titulo,
+                cartel: _a.cartel,
+                ancho: 112,
+                vuelo: widget.vuelo,
+              ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -243,9 +246,7 @@ class _EditarAnimeState extends State<EditarAnime> {
               ],
               const SizedBox(height: 28),
               FilledButton(onPressed: _guardar, child: const Text('Guardar')),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

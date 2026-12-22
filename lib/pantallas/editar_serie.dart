@@ -7,7 +7,12 @@ import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
 
 class EditarSerie extends StatefulWidget {
-  const EditarSerie({super.key, required this.coleccion, this.serie, this.tituloInicial = ''});
+  const EditarSerie({
+    super.key,
+    required this.coleccion,
+    this.serie,
+    this.tituloInicial = '',
+  });
 
   final Coleccion coleccion;
   final Serie? serie;
@@ -126,8 +131,7 @@ class _EditarSerieState extends State<EditarSerie> {
               fieldViewBuilder: (_, campo, foco, _) => TextFormField(
                 controller: campo,
                 focusNode: foco,
-                autofocus:
-                    widget.serie == null && widget.tituloInicial.isEmpty,
+                autofocus: widget.serie == null && widget.tituloInicial.isEmpty,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Título'),
                 validator: _validarTitulo,

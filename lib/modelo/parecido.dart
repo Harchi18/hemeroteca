@@ -7,7 +7,10 @@ int parecido(String buscado, String titulo) {
   if (b.isEmpty || t.isEmpty) return 3;
   if (t == b) return 0;
   if (t.startsWith(b)) return 1;
-  return t.contains(b) ? 2 : 3;
+  if (t.contains(b)) return 2;
+  // Sin una palabra de enmedio también vale: «shingeki kyojin».
+  final palabras = buscado.split(RegExp(r'\s+')).map(normalizar);
+  return palabras.every(t.contains) ? 2 : 3;
 }
 
 /// De todos los nombres de una obra, el que ha escrito el usuario. Si no es

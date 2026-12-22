@@ -152,10 +152,8 @@ class Coleccion extends ChangeNotifier {
   Future<void> ponerCaratula(String id, String? cartel, int? mangaUpdatesId) =>
       _cambiar(
         id,
-        (s) => s.copia(
-          cartel: () => cartel,
-          mangaUpdatesId: () => mangaUpdatesId,
-        ),
+        (s) =>
+            s.copia(cartel: () => cartel, mangaUpdatesId: () => mangaUpdatesId),
       );
 
   Future<void> recordarIsbn(String id, int tomo, String isbn) =>
@@ -218,9 +216,7 @@ class Coleccion extends ChangeNotifier {
 
   /// Pregunta por episodios nuevos, como mucho una vez al día. [fuenteDe] dice
   /// a quién preguntar por cada anime, o null si no se puede.
-  Future<void> actualizarAnimes(
-    FuenteAnime? Function(Anime) fuenteDe,
-  ) async {
+  Future<void> actualizarAnimes(FuenteAnime? Function(Anime) fuenteDe) async {
     final dia = fechaIso(hoy);
     if (_prefs.getString('animesAlDia') == dia) return;
     final pendientes = [

@@ -17,6 +17,10 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
 
   final String url;
 
+  /// En las pruebas no hay red: aquí se ponen las imágenes a mano.
+  @visibleForTesting
+  static final deMentira = <String, Uint8List>{};
+
   static Future<Directory?>? _carpeta;
 
   static Future<Directory?> _abrirCarpeta() async {
@@ -46,6 +50,10 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
     ImagenGuardada clave,
     ImageDecoderCallback decode,
   ) async {
+    final falsa = deMentira[clave.url];
+    if (falsa != null) {
+      return decode(await ui.ImmutableBuffer.fromUint8List(falsa));
+    }
     File? archivo;
     try {
       final carpeta = await (_carpeta ??= _abrirCarpeta());
@@ -82,8 +90,7 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is ImagenGuardada && other.url == url;
+  bool operator ==(Object other) => other is ImagenGuardada && other.url == url;
 
   @override
   int get hashCode => url.hashCode;

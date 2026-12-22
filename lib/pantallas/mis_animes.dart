@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
@@ -5,6 +6,7 @@ import '../datos/coleccion.dart';
 import '../modelo/anime.dart';
 import '../tema.dart';
 import 'editar_anime.dart';
+import 'efectos.dart';
 import 'portada.dart';
 
 class MisAnimes extends StatefulWidget {
@@ -98,6 +100,29 @@ class _Fila extends StatelessWidget {
   final Anime anime;
   final Coleccion coleccion;
 
+  void _unoMas(BuildContext context) {
+    HapticFeedback.selectionClick();
+    final nuevo = anime.conUnoMas(coleccion.hoy);
+    if (nuevo.estado == EstadoAnime.vista) return _acabar(context, nuevo);
+    coleccion.ponerAnime(nuevo);
+  }
+
+  void _acabar(BuildContext context, Anime nuevo) {
+    final antes = anime;
+    celebrar(
+      context,
+      lema: '¡TERMINADA!',
+      titulo: antes.titulo,
+      cartel: antes.cartel,
+    );
+    avisar(
+      context,
+      '${antes.titulo}, vista',
+      deshacer: () => coleccion.ponerAnime(antes),
+    );
+    coleccion.ponerAnime(nuevo);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -107,14 +132,23 @@ class _Fila extends StatelessWidget {
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EditarAnime(coleccion: coleccion, anime: a),
+          builder: (_) => EditarAnime(
+            coleccion: coleccion,
+            anime: a,
+            vuelo: 'anime-${a.id}',
+          ),
         ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            Portada(titulo: a.titulo, cartel: a.cartel, ancho: 60),
+            Portada(
+              titulo: a.titulo,
+              cartel: a.cartel,
+              ancho: 60,
+              vuelo: 'anime-${a.id}',
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -150,15 +184,13 @@ class _Fila extends StatelessWidget {
               IconButton(
                 tooltip: 'He visto el episodio ${a.vistos + 1}',
                 icon: const Icon(Icons.exposure_plus_1),
-                onPressed: () =>
-                    coleccion.ponerAnime(a.conUnoMas(coleccion.hoy)),
+                onPressed: () => _unoMas(context),
               )
             else if (a.tipo == TipoAnime.peli && a.estado != EstadoAnime.vista)
               IconButton(
                 tooltip: 'Marcar como vista',
                 icon: const Icon(Icons.check_circle_outline),
-                onPressed: () =>
-                    coleccion.ponerAnime(a.conEstado(EstadoAnime.vista)),
+                onPressed: () => _acabar(context, a.conEstado(EstadoAnime.vista)),
               ),
           ],
         ),
@@ -183,10 +215,19 @@ class _Progreso extends StatelessWidget {
         children: [
           if (total != null && total > 0)
             ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: (anime.vistos / total).clamp(0, 1).toDouble(),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
+              child: TweenAnimationBuilder(
+                tween: Tween<double>(
+                  end: (anime.vistos / total).clamp(0, 1).toDouble(),
+                ),
+                duration: Duration(
+                  milliseconds: sinMovimiento(context) ? 0 : 420,
+                ),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
             ),
           Text(

@@ -1,13 +1,51 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/imagen_guardada.dart';
 import '../tema.dart';
 
+final desenfoque = ImageFilter.blur(sigmaX: 22, sigmaY: 22);
+
+/// La imagen de una carátula, descodificada al ancho en que se va a ver.
+ImageProvider? imagenDePortada(String? cartel, int pixeles) {
+  final url = direccionCaratula(cartel);
+  return url == null
+      ? null
+      : ResizeImage(ImagenGuardada(url), width: pixeles);
+}
+
 /// La carátula o, si no hay (o no hay red), un papel de su color con la
-/// inicial.
+/// inicial. Con el mismo [vuelo] en dos pantallas, viaja de una a otra.
 class Portada extends StatelessWidget {
   const Portada({
     super.key,
+    required this.titulo,
+    required this.cartel,
+    required this.ancho,
+    this.vuelo,
+  });
+
+  final String titulo;
+  final String? cartel;
+  final double ancho;
+  final String? vuelo;
+
+  @override
+  Widget build(BuildContext context) {
+    final cuadro = SizedBox(
+      width: ancho,
+      height: ancho * 1.5,
+      child: _Lamina(titulo: titulo, cartel: cartel, ancho: ancho),
+    );
+    return ExcludeSemantics(
+      child: vuelo == null ? cuadro : Hero(tag: vuelo!, child: cuadro),
+    );
+  }
+}
+
+class _Lamina extends StatelessWidget {
+  const _Lamina({
     required this.titulo,
     required this.cartel,
     required this.ancho,
@@ -19,43 +57,53 @@ class Portada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // En pleno vuelo el tamaño cambia: todo se mide en proporción.
     final papel = ColoredBox(
       color: papelDe(titulo),
-      child: Center(
-        child: Text(
-          titulo.isEmpty ? '' : titulo.characters.first.toUpperCase(),
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            color: tinta,
-            fontSize: ancho * 0.5,
-            fontWeight: FontWeight.w900,
+      child: FractionallySizedBox(
+        widthFactor: 0.55,
+        heightFactor: 0.5,
+        child: FittedBox(
+          child: Text(
+            titulo.isEmpty ? '' : titulo.characters.first.toUpperCase(),
+            textScaler: TextScaler.noScaling,
+            style: const TextStyle(
+              color: tinta,
+              fontFamily: letraRotulo,
+              decoration: TextDecoration.none,
+            ),
           ),
         ),
       ),
     );
-    final url = direccionCaratula(cartel);
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: ancho,
-          height: ancho * 1.5,
-          child: url == null
-              ? papel
-              : Image(
-                  image: ResizeImage(
-                    ImagenGuardada(url),
-                    width: (ancho * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                  ),
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => papel,
-                  frameBuilder: (_, imagen, cuadro, yaEstaba) =>
-                      yaEstaba || cuadro != null ? imagen : papel,
-                ),
-        ),
-      ),
+    final imagen = imagenDePortada(
+      cartel,
+      (ancho * MediaQuery.devicePixelRatioOf(context)).round(),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: imagen == null
+          ? papel
+          : Image(
+              image: imagen,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => papel,
+              frameBuilder: (_, hija, cuadro, yaEstaba) => yaEstaba
+                  ? hija
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        papel,
+                        AnimatedOpacity(
+                          opacity: cuadro == null ? 0 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOut,
+                          child: hija,
+                        ),
+                      ],
+                    ),
+            ),
     );
   }
 }

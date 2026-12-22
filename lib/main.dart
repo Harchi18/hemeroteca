@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +20,11 @@ import 'tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Dela Gothic One',
+    ], await rootBundle.loadString('recursos/DelaGothicOne-OFL.txt'));
+  });
   final prefs = await SharedPreferences.getInstance();
   final coleccion = Coleccion(prefs);
   final ajustes = Ajustes(prefs);

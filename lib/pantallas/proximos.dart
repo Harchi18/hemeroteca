@@ -108,8 +108,8 @@ class Proximos extends StatelessWidget {
                 '${s.fecha.day}',
                 style: const TextStyle(
                   color: tinta,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
+                  fontFamily: letraRotulo,
+                  fontSize: 21,
                 ),
               ),
             ),

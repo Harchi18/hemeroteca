@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/manga_updates.dart';
+import '../tema.dart';
 import 'portada.dart';
 import 'tomo.dart';
 
@@ -23,7 +26,11 @@ class _ElegirTomosState extends State<ElegirTomos> {
 
   static int _alMenos(int n) => n > _tanda ? n : _tanda;
 
+  /// El primer toque rellena muchos: uno detrás de otro.
+  bool _cascada = false;
+
   void _tocar(int n) => setState(() {
+    _cascada = _tengo.isEmpty;
     if (_tengo.isEmpty) {
       _tengo.addAll([for (var i = 1; i <= n; i++) i]);
     } else if (!_tengo.remove(n)) {
@@ -50,7 +57,12 @@ class _ElegirTomosState extends State<ElegirTomos> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Portada(titulo: m.titulo, cartel: m.cartel, ancho: 104),
+              Portada(
+                titulo: m.titulo,
+                cartel: m.cartel,
+                ancho: 112,
+                vuelo: m.vuelo,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -60,10 +72,10 @@ class _ElegirTomosState extends State<ElegirTomos> {
                       header: true,
                       child: Text(
                         m.titulo,
-                        style: t.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.6,
-                          height: 1.15,
+                        style: const TextStyle(
+                          fontFamily: letraRotulo,
+                          fontSize: 21,
+                          height: 1.2,
                         ),
                       ),
                     ),
@@ -99,6 +111,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
                   numero: n,
                   titulo: m.titulo,
                   tengo: _tengo.contains(n),
+                  retraso: _cascada
+                      ? Duration(milliseconds: min((n - 1) * 24, 480))
+                      : Duration.zero,
                   alTocar: () => _tocar(n),
                 ),
             ],

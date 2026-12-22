@@ -9,6 +9,7 @@ import '../tema.dart';
 import 'busqueda.dart';
 import 'detalle_serie.dart';
 import 'editar_serie.dart';
+import 'efectos.dart';
 import 'elegir_tomos.dart';
 import 'portada.dart';
 
@@ -71,9 +72,9 @@ class _BuscarMangaState extends State<BuscarManga> {
       );
       return;
     }
-    final tengo = await Navigator.of(context).push(
-      MaterialPageRoute<Set<int>>(builder: (_) => ElegirTomos(manga: m)),
-    );
+    final tengo = await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<Set<int>>(builder: (_) => ElegirTomos(manga: m)));
     if (tengo == null || !mounted) return;
     final id = '${DateTime.now().microsecondsSinceEpoch}';
     avisar(
@@ -108,10 +109,8 @@ class _BuscarMangaState extends State<BuscarManga> {
       pista: 'Vale en español, en inglés o en japonés.',
       buscar: _buscar,
       alAnadirAMano: serie == null ? _aMano : null,
-      fila: (context, m) => ListenableBuilder(
-        listenable: _c,
-        builder: (context, _) => _fila(m),
-      ),
+      fila: (context, m) =>
+          ListenableBuilder(listenable: _c, builder: (context, _) => _fila(m)),
     );
   }
 
@@ -120,7 +119,15 @@ class _BuscarMangaState extends State<BuscarManga> {
         ? _c.serieComo(m.titulo, m.editorial)
         : null;
     return FilaResultado(
-      portada: Portada(titulo: m.titulo, cartel: m.cartel, ancho: 60),
+      portada: SelloAlMarcar(
+        marcado: mia != null,
+        child: Portada(
+          titulo: m.titulo,
+          cartel: m.cartel,
+          ancho: 60,
+          vuelo: m.vuelo,
+        ),
+      ),
       titulo: m.titulo,
       detalle: [
         if (m.original.isNotEmpty && parecido(m.titulo, m.original) != 0)

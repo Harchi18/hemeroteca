@@ -35,8 +35,7 @@ Datos fusionar({
     id: (a) => a.id,
     gemelas: (a, b) =>
         a.tipo == b.tipo &&
-        (a.mismaFicha(b) ??
-            normalizar(a.titulo) == normalizar(b.titulo)),
+        (a.mismaFicha(b) ?? normalizar(a.titulo) == normalizar(b.titulo)),
     json: (a) => a.aJson(),
     ajeno: const ['cartel', 'estreno', 'anio', 'episodios'],
     mezclar: _mezclarAnime,
@@ -167,11 +166,7 @@ Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
         mia.cartel ??
         otra.cartel,
     mangaUpdatesId:
-        _elegir(
-          base.mangaUpdatesId,
-          mia.mangaUpdatesId,
-          otra.mangaUpdatesId,
-        ) ??
+        _elegir(base.mangaUpdatesId, mia.mangaUpdatesId, otra.mangaUpdatesId) ??
         mia.mangaUpdatesId ??
         otra.mangaUpdatesId,
   );
