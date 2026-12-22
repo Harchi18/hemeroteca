@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart' show debugDisableShadows;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/main.dart';
@@ -38,6 +39,8 @@ void main() {
 
   for (final brillo in Brightness.values) {
     testWidgets('capturas ${brillo.name}', (t) async {
+      // Las pruebas cambian las sombras por bordes negros; aquí las queremos.
+      debugDisableShadows = false;
       t.view.physicalSize = const Size(1080, 2160);
       t.view.devicePixelRatio = 2.625;
       t.platformDispatcher.platformBrightnessTestValue = brillo;
@@ -92,6 +95,7 @@ void main() {
       await t.tap(find.text('El faro de tinta'));
       await t.pumpAndSettle();
       await foto('serie');
+      debugDisableShadows = true;
     });
   }
 }
