@@ -25,6 +25,11 @@ jobs:
           "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2" dump badging build/app/outputs/flutter-apk/app-x86_64-release.apk > informe/ficha.txt 2>&1 || true
           "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-x86_64-release.apk >> informe/ficha.txt 2>&1 || true
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk informe/hemeroteca.apk || true
+          cp lib/datos/avisos.dart /tmp/avisos.dart
+          sed -i 's/tz.TZDateTime.from(a.cuando, tz.UTC)/tz.TZDateTime.now(tz.UTC).add(const Duration(seconds: 40))/' lib/datos/avisos.dart
+          flutter build apk --release --split-per-abi --target-platform android-x64 > informe/apk2.txt 2>&1 || true
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk informe/aviso.apk || true
+          cp /tmp/avisos.dart lib/datos/avisos.dart
           cp -r docs/capturas informe/ || true
           cp -r test/tiras informe/ || true
           rm -rf test/tiras test/failures

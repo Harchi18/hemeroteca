@@ -102,9 +102,7 @@ class MangaUpdates {
         final id = f['series_id'];
         final principal = _limpio(f['title']);
         if (id is! int || principal.isEmpty) continue;
-        final titulo = mejorTitulo(texto, principal, [
-          _limpio(r['hit_title']),
-        ]);
+        final titulo = mejorTitulo(texto, principal, [_limpio(r['hit_title'])]);
         final imagen = f['image'];
         final url = imagen is Map ? imagen['url'] : null;
         lista.add(

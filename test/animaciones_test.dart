@@ -67,7 +67,7 @@ void main() {
     await conSeries(t);
     await t.tap(find.byTooltip('Ya he comprado el 8').first);
     await t.pump();
-    await tira(t, 'comprar', [100, 200, 260, 400, 700, 800, 900, 1000, 1200]);
+    await tira(t, 'comprar', [80, 160, 230, 320, 560, 660, 720, 780, 860, 1200]);
   });
 
   for (final brillo in Brightness.values) {
@@ -96,6 +96,8 @@ void main() {
     pantalla(t);
     await conSeries(t);
     await t.tap(find.text('Manga'));
+    await t.pumpAndSettle();
+    await verPortadas(t);
     await t.pumpAndSettle();
     await t.tap(find.text('El faro de tinta'));
     await t.pump();

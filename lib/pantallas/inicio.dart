@@ -162,18 +162,18 @@ class _InicioState extends State<Inicio> {
                 child: KeyedSubtree(
                   key: ValueKey(_pestana),
                   child: switch (_pestana) {
-                _Pestana.comprar => Tienda(coleccion: _c),
-                _Pestana.manga => MiColeccion(coleccion: _c),
-                _Pestana.anime => MisAnimes(
-                  coleccion: _c,
-                  ajustes: widget.ajustes,
-                ),
-                _Pestana.proximos => Proximos(
-                  coleccion: _c,
-                  ajustes: widget.ajustes,
-                  avisador: widget.avisador,
-                ),
-              },
+                    _Pestana.comprar => Tienda(coleccion: _c),
+                    _Pestana.manga => MiColeccion(coleccion: _c),
+                    _Pestana.anime => MisAnimes(
+                      coleccion: _c,
+                      ajustes: widget.ajustes,
+                    ),
+                    _Pestana.proximos => Proximos(
+                      coleccion: _c,
+                      ajustes: widget.ajustes,
+                      avisador: widget.avisador,
+                    ),
+                  },
                 ),
               ),
             ),

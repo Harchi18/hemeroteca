@@ -93,108 +93,107 @@ class DetalleSerie extends StatelessWidget {
       return PaginaConFondo(
         cartel: serie.cartel,
         acciones: [
-            IconButton(
-              tooltip: 'Editar serie',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      EditarSerie(coleccion: coleccion, serie: serie),
-                ),
+          IconButton(
+            tooltip: 'Editar serie',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
               ),
             ),
-            IconButton(
-              tooltip: 'Borrar serie',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _borrar(context, serie),
+          ),
+          IconButton(
+            tooltip: 'Borrar serie',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _borrar(context, serie),
+          ),
+        ],
+        children: [
+          _Cabecera(
+            serie: serie,
+            alTocarPortada: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (
+                var n = serie.tengo.contains(0) ? 0 : 1;
+                n <= serie.tomosVisibles;
+                n++
+              )
+                Tomo(
+                  numero: n,
+                  titulo: serie.titulo,
+                  tengo: serie.tengo.contains(n),
+                  leido: serie.leidos.contains(n),
+                  alTocar: () => _tocar(context, serie, n),
+                  alMantener: () => coleccion.marcarLeido(
+                    id,
+                    n,
+                    leido: !serie.leidos.contains(n),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
+            style: t.textTheme.bodyMedium?.copyWith(color: gris),
+          ),
+          if (puedeSalirOtro && !yaSalio) ...[
+            const SizedBox(height: 24),
+            if (salida != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Tomo $toca: ${diaYMes(salida.fecha)} de '
+                  '${salida.fecha.year}. '
+                  '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
+                  style: t.textTheme.bodyLarge,
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _apuntarFecha(context, toca),
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text(
+                    salida == null
+                        ? 'Apuntar cuándo sale el $toca'
+                        : 'Cambiar fecha',
+                  ),
+                ),
+                if (salida?.manual ?? false)
+                  TextButton(
+                    onPressed: () => coleccion.apuntarFecha(id, toca, null),
+                    child: const Text('Quitar fecha'),
+                  ),
+              ],
             ),
           ],
-        children: [
-              _Cabecera(
-                serie: serie,
-                alTocarPortada: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        BuscarManga(coleccion: coleccion, paraCaratula: serie),
+          if (serie.mangaUpdatesId case final ficha?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: TextButton.icon(
+                  onPressed: () => launchUrl(
+                    MangaUpdates.pagina(ficha),
+                    mode: LaunchMode.externalApplication,
                   ),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Ver en MangaUpdates'),
                 ),
               ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (
-                    var n = serie.tengo.contains(0) ? 0 : 1;
-                    n <= serie.tomosVisibles;
-                    n++
-                  )
-                    Tomo(
-                      numero: n,
-                      titulo: serie.titulo,
-                      tengo: serie.tengo.contains(n),
-                      leido: serie.leidos.contains(n),
-                      alTocar: () => _tocar(context, serie, n),
-                      alMantener: () => coleccion.marcarLeido(
-                        id,
-                        n,
-                        leido: !serie.leidos.contains(n),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
-                style: t.textTheme.bodyMedium?.copyWith(color: gris),
-              ),
-              if (puedeSalirOtro && !yaSalio) ...[
-                const SizedBox(height: 24),
-                if (salida != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Tomo $toca: ${diaYMes(salida.fecha)} de '
-                      '${salida.fecha.year}. '
-                      '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
-                      style: t.textTheme.bodyLarge,
-                    ),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _apuntarFecha(context, toca),
-                      icon: const Icon(Icons.event_outlined),
-                      label: Text(
-                        salida == null
-                            ? 'Apuntar cuándo sale el $toca'
-                            : 'Cambiar fecha',
-                      ),
-                    ),
-                    if (salida?.manual ?? false)
-                      TextButton(
-                        onPressed: () => coleccion.apuntarFecha(id, toca, null),
-                        child: const Text('Quitar fecha'),
-                      ),
-                  ],
-                ),
-              ],
-              if (serie.mangaUpdatesId case final ficha?)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: TextButton.icon(
-                      onPressed: () => launchUrl(
-                        MangaUpdates.pagina(ficha),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Ver en MangaUpdates'),
-                    ),
-                  ),
-                ),
+            ),
         ],
       );
     },

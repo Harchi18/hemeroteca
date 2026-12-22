@@ -7,12 +7,11 @@ import '../tema.dart';
 
 final desenfoque = ImageFilter.blur(sigmaX: 22, sigmaY: 22);
 
-/// La imagen de una carátula, descodificada al ancho en que se va a ver.
-ImageProvider? imagenDePortada(String? cartel, int pixeles) {
+/// La imagen de una carátula. Todas se descodifican al mismo ancho: así, al
+/// viajar de una pantalla a otra, ya está lista y no parpadea.
+ImageProvider? imagenDePortada(String? cartel, {int ancho = 420}) {
   final url = direccionCaratula(cartel);
-  return url == null
-      ? null
-      : ResizeImage(ImagenGuardada(url), width: pixeles);
+  return url == null ? null : ResizeImage(ImagenGuardada(url), width: ancho);
 }
 
 /// La carátula o, si no hay (o no hay red), un papel de su color con la
@@ -36,7 +35,7 @@ class Portada extends StatelessWidget {
     final cuadro = SizedBox(
       width: ancho,
       height: ancho * 1.5,
-      child: _Lamina(titulo: titulo, cartel: cartel, ancho: ancho),
+      child: _Lamina(titulo: titulo, cartel: cartel),
     );
     return ExcludeSemantics(
       child: vuelo == null ? cuadro : Hero(tag: vuelo!, child: cuadro),
@@ -45,15 +44,10 @@ class Portada extends StatelessWidget {
 }
 
 class _Lamina extends StatelessWidget {
-  const _Lamina({
-    required this.titulo,
-    required this.cartel,
-    required this.ancho,
-  });
+  const _Lamina({required this.titulo, required this.cartel});
 
   final String titulo;
   final String? cartel;
-  final double ancho;
 
   @override
   Widget build(BuildContext context) {
@@ -76,10 +70,7 @@ class _Lamina extends StatelessWidget {
         ),
       ),
     );
-    final imagen = imagenDePortada(
-      cartel,
-      (ancho * MediaQuery.devicePixelRatioOf(context)).round(),
-    );
+    final imagen = imagenDePortada(cartel);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: imagen == null

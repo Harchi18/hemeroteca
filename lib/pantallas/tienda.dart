@@ -183,6 +183,8 @@ class _Plegable extends StatelessWidget {
   Widget build(BuildContext context) {
     const dura = Duration(milliseconds: 300);
     return ClipRect(
+      // El sello, al caer, se sale de la fila.
+      clipBehavior: plegar ? Clip.hardEdge : Clip.none,
       child: AnimatedAlign(
         alignment: Alignment.topCenter,
         heightFactor: plegar ? 0 : 1,
@@ -226,18 +228,25 @@ class _Fila extends StatefulWidget {
 class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
   late final _golpe =
       AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 780),
-        )
-        ..addStatusListener((e) {
-          if (e == AnimationStatus.completed) widget.alSecar();
+        vsync: this,
+        duration: const Duration(milliseconds: 840),
+      )..addListener(() {
+          // Con el sello aún puesto, para que al irse se vea ya el siguiente.
+          if (_golpe.value > 0.72 && !_secado) {
+            _secado = true;
+            widget.alSecar();
+          }
         });
+  bool _secado = false;
   DateTime? _ultimoToque;
 
   @override
   void didUpdateWidget(_Fila antes) {
     super.didUpdateWidget(antes);
-    if (widget.sellando && !antes.sellando) _golpe.forward(from: 0);
+    if (widget.sellando && !antes.sellando) {
+      _secado = false;
+      _golpe.forward(from: 0);
+    }
   }
 
   @override

@@ -190,7 +190,8 @@ class _Fila extends StatelessWidget {
               IconButton(
                 tooltip: 'Marcar como vista',
                 icon: const Icon(Icons.check_circle_outline),
-                onPressed: () => _acabar(context, a.conEstado(EstadoAnime.vista)),
+                onPressed: () =>
+                    _acabar(context, a.conEstado(EstadoAnime.vista)),
               ),
           ],
         ),

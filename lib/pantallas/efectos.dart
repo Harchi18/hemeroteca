@@ -90,7 +90,7 @@ class _PinturaSello extends CustomPainter {
     final r = size.width / 2;
     final cae = (t / contacto).clamp(0.0, 1.0);
     final posado = ((t - contacto) / (1 - contacto)).clamp(0.0, 1.0);
-    final seVa = ((t - 0.86) / 0.14).clamp(0.0, 1.0);
+    final seVa = ((t - 0.78) / 0.22).clamp(0.0, 1.0);
 
     // Salpicaduras de tinta al chocar.
     if (posado > 0) {
@@ -111,8 +111,8 @@ class _PinturaSello extends CustomPainter {
 
     // Cae desde arriba y, al tocar, rebota un pelo.
     final escala = cae < 1
-        ? 2.3 - 1.3 * Curves.easeInCubic.transform(cae)
-        : 1 - 0.12 * sin(min(posado * 4, 1) * pi);
+        ? 1.7 - 0.7 * Curves.easeInCubic.transform(cae)
+        : 1 - 0.12 * sin(min(posado * 4, 1) * pi) + 0.25 * seVa;
     canvas
       ..save()
       ..translate(centro.dx, centro.dy)
@@ -271,10 +271,7 @@ class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
       onTap: _saltar,
       child: LayoutBuilder(
         builder: (context, medidas) {
-          final ancho = min(
-            medidas.maxWidth * 0.5,
-            medidas.maxHeight * 0.26,
-          );
+          final ancho = min(medidas.maxWidth * 0.5, medidas.maxHeight * 0.26);
           final portada = RepaintBoundary(
             child: Portada(
               titulo: widget.titulo,
@@ -310,7 +307,7 @@ class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
         fit: StackFit.expand,
         children: [
           ColoredBox(
-            color: (oscuro ? tinta : Colors.white).withValues(alpha: 0.95),
+            color: oscuro ? tinta : Colors.white,
           ),
           CustomPaint(
             painter: LineasDeVelocidad(
@@ -328,8 +325,11 @@ class _VinetaState extends State<_Vineta> with SingleTickerProviderStateMixin {
                   scale: max(0.0, 0.35 + 0.65 * golpe) + sale * 0.12,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: tinta, width: 5),
+                      color: oscuro ? tinta : Colors.white,
+                      border: Border.all(
+                        color: oscuro ? const Color(0xFFE9E9EE) : tinta,
+                        width: 5,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Padding(
@@ -409,7 +409,7 @@ class FondoPortada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imagen = imagenDePortada(cartel, 48);
+    final imagen = imagenDePortada(cartel, ancho: 48);
     if (imagen == null) return const SizedBox.shrink();
     final fondo = Theme.of(context).colorScheme.surface;
     return ExcludeSemantics(

@@ -91,10 +91,7 @@ Future<String> dibujarPortada(WidgetTester t, String titulo) async {
       maxLines: 4,
     )..layout(maxWidth: w - 48);
     letras.paint(c, const Offset(24, 26));
-    final imagen = await grabador.endRecording().toImage(
-      w.toInt(),
-      h.toInt(),
-    );
+    final imagen = await grabador.endRecording().toImage(w.toInt(), h.toInt());
     final datos = await imagen.toByteData(format: ui.ImageByteFormat.png);
     ImagenGuardada.deMentira[url] = datos!.buffer.asUint8List();
   });

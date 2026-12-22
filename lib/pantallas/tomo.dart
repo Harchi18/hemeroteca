@@ -148,11 +148,7 @@ class _TomoState extends State<Tomo> with SingleTickerProviderStateMixin {
                               milliseconds: sinMovimiento(context) ? 0 : 220,
                             ),
                             curve: Curves.easeOutBack,
-                            child: Icon(
-                              Icons.done_all,
-                              size: 16,
-                              color: color,
-                            ),
+                            child: Icon(Icons.done_all, size: 16, color: color),
                           ),
                         ),
                       ],
