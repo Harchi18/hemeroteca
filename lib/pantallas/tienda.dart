@@ -226,7 +226,7 @@ class _Fila extends StatefulWidget {
 }
 
 class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
-  late final _golpe =
+  late final AnimationController _golpe =
       AnimationController(
         vsync: this,
         duration: const Duration(milliseconds: 840),
