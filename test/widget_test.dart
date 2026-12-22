@@ -122,7 +122,7 @@ void main() {
     await t.ensureVisible(find.text('Guardar'));
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
-    expect(find.text('11 de 12'), findsOneWidget);
+    expect(find.text('11 de 12 episodios'), findsOneWidget);
 
     await t.tap(find.byTooltip('He visto el episodio 12'));
     await t.pumpAndSettle();

@@ -67,7 +67,7 @@ class MiColeccion extends StatelessWidget {
     return [
       if (s.editorial.isNotEmpty) s.editorial,
       tomos,
-      if (s.completa) 'Completa',
+      if (s.completa) 'completa',
     ].join(', ');
   }
 }

@@ -132,7 +132,7 @@ class _Fila extends StatelessWidget {
                     [
                       a.tipo.nombre,
                       if (a.anio != null) '${a.anio}',
-                      a.estado.nombre,
+                      a.estado.nombre.toLowerCase(),
                       if (a.nota != null) '${a.nota}/10',
                     ].join(', '),
                     style: t.textTheme.bodyMedium?.copyWith(color: gris),
@@ -175,26 +175,26 @@ class _Progreso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = anime.episodios;
-    final texto = total == null
-        ? '${anime.vistos} episodios'
-        : '${anime.vistos} de $total';
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
         children: [
-          if (total != null && total > 0) ...[
-            Expanded(
-              child: ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: (anime.vistos / total).clamp(0, 1).toDouble(),
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+          if (total != null && total > 0)
+            ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: (anime.vistos / total).clamp(0, 1).toDouble(),
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
-            const SizedBox(width: 10),
-          ],
-          Text(texto, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            total == null
+                ? 'Visto hasta el ${anime.vistos}'
+                : '${anime.vistos} de $total episodios',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ],
       ),
     );

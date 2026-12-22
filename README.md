@@ -47,7 +47,6 @@ Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://w
 
 Flutter y Material 3, sin gestor de estado externo: con `ChangeNotifier` basta para una app de este tamaño.
 
-
 - `lib/modelo`: las reglas (qué comprar, huecos, episodios, fechas), sin nada de interfaz.
 - `lib/datos`: guardar la colección, el catálogo, TMDB y los avisos.
 - `lib/pantallas`: la interfaz.
@@ -58,5 +57,7 @@ flutter pub get
 flutter test --exclude-tags capturas
 flutter run
 ```
+
+Por qué está hecha así: [decisiones](docs/decisiones.md).
 
 Cada cambio en `main` pasa las pruebas y genera el APK en GitHub Actions.
