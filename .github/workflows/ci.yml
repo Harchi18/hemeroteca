@@ -55,7 +55,7 @@ jobs:
           git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: hemeroteca-apk
           path: build/app/outputs/flutter-apk/*-release.apk
