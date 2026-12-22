@@ -1,23 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemeroteca/datos/coleccion.dart';
-import 'package:hemeroteca/main.dart';
+import 'package:hemeroteca/datos/libros.dart';
+import 'package:hemeroteca/modelo/anime.dart';
 import 'package:hemeroteca/modelo/serie.dart';
 import 'package:hemeroteca/pantallas/escaner.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:material_ui/material_ui.dart';
 
-Future<Coleccion> nueva() async {
-  SharedPreferences.setMockInitialValues({});
-  return Coleccion(
-    await SharedPreferences.getInstance(),
-    ahora: () => DateTime(2026, 12, 22),
-  );
-}
+import 'apoyo.dart';
 
 void main() {
   testWidgets('añadir una serie y comprar el siguiente tomo', (t) async {
-    final c = await nueva();
-    await t.pumpWidget(HemerotecaApp(coleccion: c));
+    final m = await Mundo.nuevo();
+    await t.pumpWidget(m.app);
     expect(find.text('Aún no hay series'), findsOneWidget);
 
     await t.tap(find.text('Añadir serie'));
@@ -27,7 +20,7 @@ void main() {
     await t.enterText(tomos, 'x');
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
-    expect(c.series, isEmpty);
+    expect(m.coleccion.series, isEmpty);
 
     await t.enterText(tomos, '1-14');
     await t.tap(find.text('Guardar'));
@@ -42,10 +35,23 @@ void main() {
     expect(find.text('15'), findsOneWidget);
   });
 
+  testWidgets('un doble toque no compra dos tomos', (t) async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1}));
+    await t.pumpWidget(m.app);
+    final boton = find.byIcon(Icons.check_circle_outline);
+    await t.tap(boton);
+    await t.pump();
+    await t.tap(boton);
+    await t.pumpAndSettle();
+    expect(m.coleccion.porId('1')!.tengo, {1, 2});
+  });
+
   testWidgets('marcar tomos en la cuadrícula', (t) async {
-    final c = await nueva();
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
     await c.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1}));
-    await t.pumpWidget(HemerotecaApp(coleccion: c));
+    await t.pumpWidget(m.app);
     await t.tap(find.text('Prueba'));
     await t.pumpAndSettle();
     await t.tap(find.text('2'));
@@ -53,39 +59,128 @@ void main() {
     await t.pumpAndSettle();
     expect(c.porId('1')!.tengo, {1, 2});
     expect(c.porId('1')!.leidos, {1});
+
+    await t.tap(find.text('1'));
+    await t.pumpAndSettle();
+    expect(c.porId('1')!.tengo, {2});
+    await t.tap(find.text('Deshacer'));
+    await t.pumpAndSettle();
+    expect(c.porId('1')!.tengo, {1, 2});
   });
 
-  testWidgets('el escáner aprende y luego reconoce', (t) async {
-    final c = await nueva();
+  testWidgets('el escáner propone, aprende y se deja corregir', (t) async {
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
     await c.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1}));
-    Widget hoja() => MaterialApp(
-      home: Scaffold(
-        body: ResultadoEscaneo(
-          key: UniqueKey(),
-          coleccion: c,
-          isbn: '9780000000002',
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ResultadoEscaneo(
+            coleccion: c,
+            isbn: '9780000000002',
+            buscar: (_, series) async => interpretar('Prueba nº 1', series),
+          ),
         ),
       ),
     );
-    await t.pumpWidget(hoja());
-    expect(find.text('Tomo nuevo para la app'), findsOneWidget);
-    await c.recordarIsbn('1', 1, '9780000000002');
-    await t.pumpWidget(hoja());
+    await t.pumpAndSettle();
+    expect(find.text('Parece «Prueba nº 1».'), findsOneWidget);
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
     expect(find.text('Ya lo tienes'), findsOneWidget);
+
+    await t.tap(find.text('No es este tomo'));
+    await t.pumpAndSettle();
+    expect(find.text('No conozco este tomo'), findsOneWidget);
+    expect(c.buscarIsbn('9780000000002'), isNull);
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(find.text('Elige la serie'), findsOneWidget);
   });
 
-  test('la colección se guarda, se exporta y se restaura', () async {
-    final c = await nueva();
-    await c.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1, 2}));
-    final otra = Coleccion(await SharedPreferences.getInstance());
-    expect(otra.totalTomos, 2);
+  test('el escáner solo hace caso a los ISBN', () {
+    expect(isbnDe(['2000000000001', '9788467900000']), '9788467900000');
+    expect(isbnDe(['9771234567003', '8432715025221']), isNull);
+  });
 
-    final copia = c.exportar();
-    await c.quitar('1');
-    expect(await c.importar(copia), 1);
-    for (final mala in ['hola', '{}', '{"version":1,"series":[{}]}']) {
-      await expectLater(c.importar(mala), throwsFormatException);
+  testWidgets('añadir un anime a mano y contar episodios', (t) async {
+    final m = await Mundo.nuevo();
+    await t.pumpWidget(m.app);
+    await t.tap(find.text('Anime'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Añadir anime'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Añadirlo a mano'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextFormField, 'Título'), 'Prueba');
+    await t.tap(find.text('Viendo'));
+    await t.enterText(
+      find.widgetWithText(TextFormField, 'Episodios vistos'),
+      '11',
+    );
+    await t.enterText(find.widgetWithText(TextFormField, 'Total'), '12');
+    await t.ensureVisible(find.text('Guardar'));
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(find.text('11 de 12'), findsOneWidget);
+
+    await t.tap(find.byTooltip('He visto el episodio 12'));
+    await t.pumpAndSettle();
+    expect(m.coleccion.animes.single.estado, EstadoAnime.vista);
+
+    await t.tap(find.text('Pelis'));
+    await t.pumpAndSettle();
+    expect(find.text('Nada con estos filtros'), findsOneWidget);
+  });
+
+  testWidgets('los avisos se encienden solo con permiso', (t) async {
+    for (final permitir in [false, true]) {
+      final m = await Mundo.nuevo(avisador: AvisadorFalso(permitir: permitir));
+      await t.pumpWidget(KeyedSubtree(key: UniqueKey(), child: m.app));
+      await t.tap(find.text('Próximos'));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      expect(m.ajustes.avisos, permitir);
     }
-    expect(c.totalTomos, 2);
+  });
+
+  testWidgets('cabe en un móvil estrecho con la letra al doble', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final m = await Mundo.nuevo();
+    await m.coleccion.poner(
+      Serie(
+        id: '1',
+        titulo: 'Una serie con un título larguísimo que no cabe',
+        editorial: 'Una editorial',
+        tengo: {for (var i = 1; i < 105; i++) i}..remove(100),
+        lanzamientos: [
+          Lanzamiento(tomo: 105, fecha: DateTime(2027, 1, 15), manual: true),
+        ],
+      ),
+    );
+    await m.coleccion.ponerAnime(
+      const Anime(
+        id: '1',
+        titulo: 'Otro título larguísimo para el anime',
+        estado: EstadoAnime.viendo,
+        vistos: 1000,
+        episodios: 1100,
+        nota: 10,
+      ),
+    );
+    await t.pumpWidget(m.app);
+    for (final p in ['Manga', 'Anime', 'Próximos', 'Comprar']) {
+      await t.tap(find.text(p));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: p);
+    }
+    await t.tap(find.textContaining('Una serie'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   });
 }

@@ -1,15 +1,21 @@
-/// Convierte «1-14, 16» en {1, ..., 14, 16}. Lanza [FormatException] si no se
+const maximoTomo = 999;
+
+/// Convierte «1-14, 16» en {1, ..., 14, 16}. Vale el 0, que alguna serie lo
+/// tiene. Lanza [FormatException] si no se
 /// entiende, para que la pantalla pueda avisar en vez de guardar algo raro.
 Set<int> leerTomos(String texto) {
   final resultado = <int>{};
   for (final trozo in texto.split(',')) {
     final limpio = trozo.trim();
     if (limpio.isEmpty) continue;
-    final partes = RegExp(r'^(\d{1,3})(?:\s*-\s*(\d{1,3}))?$').firstMatch(limpio);
+    final partes = RegExp(r'^(\d{1,6})(?:\s*-\s*(\d{1,6}))?$').firstMatch(limpio);
     if (partes == null) throw FormatException('No entiendo «$limpio»');
     final desde = int.parse(partes.group(1)!);
     final hasta = int.parse(partes.group(2) ?? partes.group(1)!);
-    if (desde < 1 || hasta < desde) {
+    if (hasta > maximoTomo) {
+      throw const FormatException('El máximo es $maximoTomo');
+    }
+    if (hasta < desde) {
       throw FormatException('«$limpio» no es un rango válido');
     }
     for (var n = desde; n <= hasta; n++) {
@@ -33,4 +39,16 @@ String escribirTomos(Iterable<int> tomos) {
     i = j + 1;
   }
   return trozos.join(', ');
+}
+
+/// Para leer en voz alta: «1 al 3, 5» en vez de «1 guion 3, 5».
+String tomosHablados(Iterable<int> tomos) =>
+    escribirTomos(tomos).replaceAll('-', ' al ');
+
+/// «el 7», «el 7 y el 9»... y si son muchos, por rangos.
+String enumerarTomos(List<int> tomos) {
+  if (tomos.length > 3) return 'los tomos ${escribirTomos(tomos)}';
+  final partes = [for (final n in tomos) 'el $n'];
+  if (partes.length == 1) return partes.single;
+  return '${partes.sublist(0, partes.length - 1).join(', ')} y ${partes.last}';
 }

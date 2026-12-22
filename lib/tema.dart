@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Las revistas de manga se imprimen en papel barato teñido por secciones.
 /// Cada serie lleva siempre el mismo papel, y eso ayuda a encontrarla.

@@ -1,19 +1,21 @@
 name: hemeroteca
-description: Tu colección de manga, para no comprar dos veces el mismo tomo.
+description: Tu colección de manga y los animes que has visto.
 publish_to: none
-version: 0.1.0+1
+version: 1.0.0+2
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: "^3.13.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
+  flutter_local_notifications: ^23.0.0
+  flutter_svg: ^2.2.0
   http: ^1.2.0
+  material_ui: ^1.8.0
   mobile_scanner: ^7.0.0
   shared_preferences: ^2.3.0
+  timezone: ^0.11.0
 
 dev_dependencies:
   flutter_test:

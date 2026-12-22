@@ -3,14 +3,13 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/painting.dart' show debugDisableShadows;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemeroteca/main.dart';
+import 'package:hemeroteca/modelo/anime.dart';
 import 'package:hemeroteca/modelo/serie.dart';
 
-import 'widget_test.dart' show nueva;
+import 'apoyo.dart';
 
 /// Genera las imágenes del README con series inventadas:
 /// `flutter test --tags capturas --update-goldens`
@@ -47,7 +46,8 @@ void main() {
       addTearDown(t.view.reset);
       addTearDown(t.platformDispatcher.clearAllTestValues);
 
-      final c = await nueva();
+      final m = await Mundo.nuevo();
+      final c = m.coleccion;
       Set<int> hasta(int n) => {for (var i = 1; i <= n; i++) i};
       final ene = DateTime(2027, 1, 15);
       await c.poner(
@@ -76,17 +76,57 @@ void main() {
         Serie(id: '5', titulo: 'Última parada: Osaka', tengo: hasta(8), total: 8),
       );
 
+      for (final a in [
+        const Anime(
+          id: '1',
+          titulo: 'Los cartógrafos del cielo',
+          estado: EstadoAnime.viendo,
+          vistos: 9,
+          episodios: 24,
+          anio: 2025,
+        ),
+        const Anime(
+          id: '2',
+          titulo: 'Ramen a las tres',
+          estado: EstadoAnime.vista,
+          vistos: 12,
+          episodios: 12,
+          nota: 9,
+          anio: 2023,
+        ),
+        const Anime(
+          id: '3',
+          titulo: 'Bajo la nieve de Sapporo',
+          tipo: TipoAnime.peli,
+          anio: 2024,
+        ),
+      ]) {
+        await c.ponerAnime(
+          a.id != '1'
+              ? a
+              : a.copia(
+                  estreno: () => Estreno(
+                    fecha: DateTime(2027, 1, 4),
+                    etiqueta: 'T1 E10',
+                  ),
+                ),
+        );
+      }
+
       Future<void> foto(String nombre) => expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('../docs/capturas/${nombre}_${brillo.name}.png'),
       );
 
-      await t.pumpWidget(HemerotecaApp(coleccion: c));
+      await t.pumpWidget(m.app);
       await t.pumpAndSettle();
       await foto('comprar');
-      await t.tap(find.text('Colección'));
+      await t.tap(find.text('Manga'));
       await t.pumpAndSettle();
-      await foto('coleccion');
+      await foto('manga');
+      await t.tap(find.text('Anime'));
+      await t.pumpAndSettle();
+      await foto('anime');
       await t.tap(find.text('Próximos'));
       await t.pumpAndSettle();
       await foto('proximos');

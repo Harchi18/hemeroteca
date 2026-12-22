@@ -1,24 +1,31 @@
 # Hemeroteca
 
-App de Android para llevar tu colección de manga y saber, delante de la estantería, **qué tomo te toca comprar**.
+App de Android para llevar tu colección de manga y los animes que has visto. Nació de un problema concreto: estar delante de la estantería de la tienda y no saber **qué tomo te toca comprar**.
 
-| Qué comprar | Una serie | Próximos |
-|---|---|---|
-| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Tomos de una serie](docs/capturas/serie_light.png) | ![Próximas salidas](docs/capturas/proximos_light.png) |
+| Qué comprar | Una serie | Anime | Próximos |
+|---|---|---|---|
+| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Tomos de una serie](docs/capturas/serie_light.png) | ![Series y pelis de anime](docs/capturas/anime_light.png) | ![Próximas salidas](docs/capturas/proximos_light.png) |
 
-Las series de las capturas son inventadas.
+Los títulos de las capturas son inventados. También hay [tema oscuro](docs/capturas/comprar_dark.png).
 
 ## Qué hace
 
-- **Qué comprar:** el siguiente tomo de cada serie y los huecos que te faltan.
-- **Colección:** marca los tomos que tienes y los leídos. Añade muchos de golpe con «1-14, 16».
-- **Próximos:** las fechas de salida de tus series.
-- **Escáner:** lee el código de barras y te dice si ya tienes el tomo. La primera vez le dices cuál es y lo recuerda.
-- **Sin cuenta:** todo se guarda en el móvil, funciona sin conexión y puedes hacer copia de seguridad.
+- **Comprar:** el siguiente tomo de cada serie, los huecos que te faltan y lo que aún no ha salido.
+- **Manga:** marca los tomos que tienes y los leídos. Añade muchos de golpe con «1-14, 16».
+- **Anime:** series y pelis pendientes, viendo o vistas, con episodios y nota.
+- **Próximos:** qué día sale cada tomo y cada episodio, con aviso en el móvil.
+- **Escáner:** lee el código de barras y te dice si ya tienes el tomo.
+- **Sin cuenta:** todo se guarda en el móvil y funciona sin conexión. Hay copia de seguridad.
 
-## De dónde salen las fechas
+## Instalarla
 
-De [`catalogo/catalogo.json`](catalogo/catalogo.json), que se mantiene a mano a partir de los anuncios de las editoriales. La app lo descarga al abrirse y, sin conexión, usa la copia que lleva dentro. Una fecha apuntada por ti manda sobre la del catálogo.
+Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e instala `app-arm64-v8a-release.apk`, el que sirve para casi cualquier móvil actual.
+
+Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://www.themoviedb.org/settings/api), que se pega en Ajustes. Sin ella puedes añadirlo a mano.
+
+## De dónde salen los datos
+
+**Fechas de los tomos:** de [`catalogo/catalogo.json`](catalogo/catalogo.json), que se mantiene a mano a partir de los anuncios de cada editorial; cada fecha lleva su fuente. La app se queda siempre con la versión más nueva que haya visto, así que sin cobertura no da datos viejos. Una fecha apuntada por ti manda sobre la del catálogo.
 
 ```json
 {
@@ -26,18 +33,25 @@ De [`catalogo/catalogo.json`](catalogo/catalogo.json), que se mantiene a mano a 
   "editorial": "Editorial",
   "publicados": 4,
   "total": null,
-  "lanzamientos": [{ "tomo": 5, "fecha": "2027-01-15", "isbn": "978..." }]
+  "lanzamientos": [
+    { "tomo": 5, "fecha": "2027-01-15", "fuente": "https://..." }
+  ]
 }
 ```
 
+**Anime:** de TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+**Códigos de barras desconocidos:** la app pregunta a Google Books qué libro es y tú confirmas.
+
 ## Cómo está hecha
 
-Flutter, con pocas dependencias:
+Flutter y Material 3, sin gestor de estado externo: con `ChangeNotifier` basta para una app de este tamaño.
 
-- `lib/modelo`: las reglas (qué comprar, huecos, fechas), sin nada de interfaz.
-- `lib/datos`: guardar la colección y leer el catálogo.
+
+- `lib/modelo`: las reglas (qué comprar, huecos, episodios, fechas), sin nada de interfaz.
+- `lib/datos`: guardar la colección, el catálogo, TMDB y los avisos.
 - `lib/pantallas`: la interfaz.
-- `test`: pruebas de las reglas, de las pantallas y del catálogo.
+- `test`: pruebas de las reglas, los datos, las pantallas (también con la letra al doble) y el catálogo.
 
 ```sh
 flutter pub get
@@ -46,8 +60,3 @@ flutter run
 ```
 
 Cada cambio en `main` pasa las pruebas y genera el APK en GitHub Actions.
-
-## Lo siguiente
-
-- Sección de anime: pelis y series, vistas y pendientes.
-- Aviso en el móvil el día que sale un tomo.

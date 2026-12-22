@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../datos/coleccion.dart';
 import '../modelo/fechas.dart';
@@ -20,43 +20,126 @@ class Tienda extends StatelessWidget {
     if (todas.isEmpty) {
       return const Vacio(
         titulo: 'Aún no hay series',
-        detalle: 'Añade una y di qué tomos tienes. Aquí verás cuál te toca comprar.',
+        detalle:
+            'Añade una y di qué tomos tienes. Aquí verás cuál te toca comprar.',
       );
     }
-    final pendientes = [
-      for (final s in todas)
-        if (s.compra(hoy).hayAlgo) s,
-    ];
-    if (pendientes.isEmpty) {
+    final porComprar = <Serie>[];
+    final enEspera = <Serie>[];
+    for (final s in todas) {
+      if (s.compra(hoy).hayAlgo) {
+        porComprar.add(s);
+      } else if (!s.completa) {
+        enEspera.add(s);
+      }
+    }
+    if (porComprar.isEmpty && enEspera.isEmpty) {
       return const Vacio(
-        titulo: 'Estás al día',
-        detalle: 'No te falta ningún tomo de los que han salido.',
+        titulo: 'Las tienes todas completas',
+        detalle: 'No falta ningún tomo en tus series.',
       );
     }
-    return ListView.separated(
+    final t = Theme.of(context);
+    return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: pendientes.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, i) => _Fila(serie: pendientes[i], coleccion: coleccion),
+      children: [
+        for (final s in porComprar)
+          Padding(
+            key: ValueKey(s.id),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _Fila(serie: s, coleccion: coleccion),
+          ),
+        if (enEspera.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Esperando el siguiente',
+                style: t.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          for (final s in enEspera)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                s.titulo,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(_espera(s, hoy)),
+              onTap: () => _abrir(context, s),
+            ),
+        ],
+      ],
     );
   }
+
+  String _espera(Serie s, DateTime hoy) {
+    final l = s.compra(hoy).enEspera;
+    final hasta = 'Tienes hasta el ${s.ultimoMio}';
+    return l == null
+        ? '$hasta. El ${s.ultimoMio + 1} no tiene fecha.'
+        : '$hasta. El ${l.tomo} sale el ${diaYMes(l.fecha)}.';
+  }
+
+  void _abrir(BuildContext context, Serie s) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DetalleSerie(coleccion: coleccion, id: s.id),
+    ),
+  );
 }
 
-class _Fila extends StatelessWidget {
+class _Fila extends StatefulWidget {
   const _Fila({required this.serie, required this.coleccion});
 
   final Serie serie;
   final Coleccion coleccion;
 
   @override
+  State<_Fila> createState() => _FilaState();
+}
+
+class _FilaState extends State<_Fila> {
+  DateTime? _ultimoToque;
+
+  /// Al marcar un tomo, el botón pasa a ser el del siguiente. Un doble toque
+  /// daría por comprado un tomo que no tienes, así que se ignora.
+  void _comprado(int numero) {
+    final ahora = DateTime.now();
+    final antes = _ultimoToque;
+    if (antes != null && ahora.difference(antes).inMilliseconds < 800) return;
+    _ultimoToque = ahora;
+
+    final c = widget.coleccion;
+    final id = widget.serie.id;
+    c.marcar(id, numero, tengo: true);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${widget.serie.titulo} $numero, comprado'),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () => c.marcar(id, numero, tengo: false),
+          ),
+        ),
+      );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final compra = serie.compra(coleccion.hoy);
+    final serie = widget.serie;
+    final compra = serie.compra(widget.coleccion.hoy);
     final numero = compra.siguiente ?? compra.huecos.first;
     final espera = compra.enEspera;
     final resto = [
       for (final h in compra.huecos)
         if (h != numero) h,
     ];
+    const cuerpo = TextStyle(color: tinta, fontSize: 14);
     return Material(
       color: papelDe(serie.titulo),
       borderRadius: BorderRadius.circular(6),
@@ -64,7 +147,8 @@ class _Fila extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => DetalleSerie(coleccion: coleccion, id: serie.id),
+            builder: (_) =>
+                DetalleSerie(coleccion: widget.coleccion, id: serie.id),
           ),
         ),
         child: Padding(
@@ -89,21 +173,21 @@ class _Fila extends StatelessWidget {
                       serie.tengo.isEmpty
                           ? 'No tienes ninguno'
                           : 'Tienes ${escribirTomos(serie.tengo)}',
-                      style: const TextStyle(color: tinta, fontSize: 14),
+                      semanticsLabel: serie.tengo.isEmpty
+                          ? null
+                          : 'Tienes ${tomosHablados(serie.tengo)}',
+                      style: cuerpo,
                     ),
                     if (resto.isNotEmpty)
                       Text(
-                        'También te falta ${escribirTomos(resto)}',
-                        style: const TextStyle(
-                          color: tinta,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        'También te ${resto.length == 1 ? 'falta' : 'faltan'} '
+                        '${enumerarTomos(resto)}',
+                        style: cuerpo.copyWith(fontWeight: FontWeight.w700),
                       ),
                     if (espera != null)
                       Text(
                         'El ${espera.tomo} sale el ${diaYMes(espera.fecha)}',
-                        style: const TextStyle(color: tinta, fontSize: 14),
+                        style: cuerpo,
                       ),
                   ],
                 ),
@@ -112,6 +196,10 @@ class _Fila extends StatelessWidget {
               Text(
                 '$numero',
                 semanticsLabel: 'Compra el $numero',
+                // Ya es enorme: si creciera más, no dejaría sitio al título.
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.2),
                 style: const TextStyle(
                   color: tinta,
                   fontSize: 44,
@@ -124,21 +212,7 @@ class _Fila extends StatelessWidget {
                 tooltip: 'Ya he comprado el $numero',
                 color: tinta,
                 icon: const Icon(Icons.check_circle_outline, size: 28),
-                onPressed: () {
-                  coleccion.cambiarTengo(serie.id, numero);
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text('${serie.titulo} $numero, comprado'),
-                        action: SnackBarAction(
-                          label: 'Deshacer',
-                          onPressed: () =>
-                              coleccion.cambiarTengo(serie.id, numero),
-                        ),
-                      ),
-                    );
-                },
+                onPressed: () => _comprado(numero),
               ),
             ],
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../datos/coleccion.dart';
 import '../modelo/fechas.dart';
@@ -35,24 +35,32 @@ class DetalleSerie extends StatelessWidget {
     await coleccion.quitar(serie.id);
   }
 
-  Future<void> _apuntarFecha(BuildContext context, Serie serie) async {
+  Future<void> _apuntarFecha(BuildContext context, int tomo) async {
     final hoy = soloDia(coleccion.hoy);
-    final tomo = serie.ultimoMio + 1;
+    final apuntada = coleccion.porId(id)?.lanzamientoDe(tomo)?.fecha;
     final fecha = await showDatePicker(
       context: context,
-      helpText: 'Fecha de salida del tomo $tomo',
-      initialDate: hoy,
+      helpText: 'Cuándo sale el tomo $tomo',
+      initialDate: apuntada != null && apuntada.isAfter(hoy) ? apuntada : hoy,
       firstDate: hoy,
       lastDate: DateTime(hoy.year + 3, 12, 31),
     );
-    if (fecha == null) return;
-    await coleccion.poner(
-      serie.copia(
-        lanzamientos: [
-          for (final l in serie.lanzamientos)
-            if (l.tomo != tomo) l,
-          Lanzamiento(tomo: tomo, fecha: fecha, manual: true),
-        ],
+    if (fecha != null) await coleccion.apuntarFecha(id, tomo, fecha);
+  }
+
+  /// Quitar un tomo por error se nota tarde, en la tienda: se puede deshacer.
+  void _tocar(BuildContext context, Serie serie, int tomo) {
+    final loTenia = serie.tengo.contains(tomo);
+    coleccion.marcar(id, tomo, tengo: !loTenia);
+    final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (!loTenia) return;
+    avisos.showSnackBar(
+      SnackBar(
+        content: Text('Quitado el $tomo'),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () => coleccion.marcar(id, tomo, tengo: true),
+        ),
       ),
     );
   }
@@ -91,11 +99,14 @@ class DetalleSerie extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
-            Text(
-              serie.titulo,
-              style: t.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.8,
+            Semantics(
+              header: true,
+              child: Text(
+                serie.titulo,
+                style: t.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.8,
+                ),
               ),
             ),
             if (serie.editorial.isNotEmpty)
@@ -108,14 +119,22 @@ class DetalleSerie extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (var n = 1; n <= serie.tomosVisibles; n++)
+                for (
+                  var n = serie.tengo.contains(0) ? 0 : 1;
+                  n <= serie.tomosVisibles;
+                  n++
+                )
                   _Tomo(
                     numero: n,
                     papel: papelDe(serie.titulo),
                     tengo: serie.tengo.contains(n),
                     leido: serie.leidos.contains(n),
-                    alTocar: () => coleccion.cambiarTengo(id, n),
-                    alMantener: () => coleccion.cambiarLeido(id, n),
+                    alTocar: () => _tocar(context, serie, n),
+                    alMantener: () => coleccion.marcarLeido(
+                      id,
+                      n,
+                      leido: !serie.leidos.contains(n),
+                    ),
                   ),
               ],
             ),
@@ -136,17 +155,24 @@ class DetalleSerie extends StatelessWidget {
                     style: t.textTheme.bodyLarge,
                   ),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => _apuntarFecha(context, serie),
-                  icon: const Icon(Icons.event_outlined),
-                  label: Text(
-                    salida == null
-                        ? 'Apuntar cuándo sale el $toca'
-                        : 'Cambiar fecha',
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _apuntarFecha(context, toca),
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text(
+                      salida == null
+                          ? 'Apuntar cuándo sale el $toca'
+                          : 'Cambiar fecha',
+                    ),
                   ),
-                ),
+                  if (salida?.manual ?? false)
+                    TextButton(
+                      onPressed: () => coleccion.apuntarFecha(id, toca, null),
+                      child: const Text('Quitar fecha'),
+                    ),
+                ],
               ),
             ],
           ],
@@ -200,12 +226,17 @@ class _Tomo extends StatelessWidget {
             child: Stack(
               children: [
                 Center(
-                  child: Text(
-                    '$numero',
-                    style: TextStyle(
+                  // Con la letra muy grande, «100» se partiría en dos líneas y
+                  // se leería otro tomo.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$numero',
+                      style: TextStyle(
                       fontSize: 20,
                       fontWeight: tengo ? FontWeight.w900 : FontWeight.w400,
                       color: tengo ? tinta : esquema.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

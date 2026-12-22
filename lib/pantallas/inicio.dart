@@ -1,130 +1,161 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../datos/ajustes.dart';
+import '../datos/avisos.dart';
 import '../datos/coleccion.dart';
+import 'buscar_anime.dart';
 import 'editar_serie.dart';
 import 'escaner.dart';
 import 'mi_coleccion.dart';
+import 'mis_animes.dart';
+import 'pantalla_ajustes.dart';
 import 'proximos.dart';
 import 'tienda.dart';
 
+enum _Pestana {
+  comprar('Qué comprar', 'Comprar', Icons.shopping_bag_outlined, Icons.shopping_bag),
+  manga('Mi manga', 'Manga', Icons.collections_bookmark_outlined, Icons.collections_bookmark),
+  anime('Mi anime', 'Anime', Icons.live_tv_outlined, Icons.live_tv),
+  proximos('Próximos', 'Próximos', Icons.event_outlined, Icons.event);
+
+  const _Pestana(this.titulo, this.nombre, this.icono, this.iconoActivo);
+  final String titulo;
+  final String nombre;
+  final IconData icono;
+  final IconData iconoActivo;
+}
+
 class Inicio extends StatefulWidget {
-  const Inicio({super.key, required this.coleccion});
+  const Inicio({
+    super.key,
+    required this.coleccion,
+    required this.ajustes,
+    required this.avisador,
+    this.alVolver,
+  });
 
   final Coleccion coleccion;
+  final Ajustes ajustes;
+  final Avisador avisador;
+  final VoidCallback? alVolver;
 
   @override
   State<Inicio> createState() => _InicioState();
 }
 
 class _InicioState extends State<Inicio> {
-  int _pestana = 0;
+  _Pestana _pestana = _Pestana.comprar;
+  late final AppLifecycleListener _ciclo;
 
   Coleccion get _c => widget.coleccion;
 
-  void _avisar(String texto) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(texto)));
-
-  void _abrir(Widget pantalla) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => pantalla));
-
-  Future<void> _copiar() async {
-    await Clipboard.setData(ClipboardData(text: _c.exportar()));
-    if (mounted) _avisar('Copia en el portapapeles. Pégala en un sitio seguro.');
-  }
-
-  Future<void> _restaurar() async {
-    final campo = TextEditingController();
-    final texto = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restaurar copia'),
-        content: TextField(
-          controller: campo,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            hintText: 'Pega aquí la copia',
-            helperText: 'Sustituye la colección que tienes ahora',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, campo.text),
-            child: const Text('Restaurar'),
-          ),
-        ],
-      ),
+  @override
+  void initState() {
+    super.initState();
+    _ciclo = AppLifecycleListener(
+      onResume: () {
+        // Puede ser otro día: lo que ayer no había salido hoy sí.
+        setState(() {});
+        widget.alVolver?.call();
+      },
     );
-    if (texto == null) return;
-    try {
-      final n = await _c.importar(texto);
-      if (mounted) _avisar('Restauradas $n series');
-    } on FormatException catch (e) {
-      if (mounted) _avisar('${e.message}. No se ha cambiado nada.');
-    }
   }
 
   @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
+  void _abrir(Widget pantalla) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => pantalla));
+
+  Widget _avisoIlegibles(String datos) => MaterialBanner(
+    content: const Text(
+      'No he podido leer tu colección. Los datos están guardados aparte: '
+      'cópialos antes de seguir.',
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Clipboard.setData(ClipboardData(text: datos)),
+        child: const Text('Copiar datos'),
+      ),
+      TextButton(
+        onPressed: _c.descartarIlegibles,
+        child: const Text('Ya los tengo'),
+      ),
+    ],
+  );
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _c,
+    listenable: Listenable.merge([_c, widget.ajustes]),
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text(const ['Qué comprar', 'Mi colección', 'Próximos'][_pestana]),
+        title: Text(_pestana.titulo),
         actions: [
           IconButton(
             tooltip: 'Escanear un tomo',
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () => _abrir(Escaner(coleccion: _c)),
           ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'Más opciones',
-            onSelected: (accion) => accion(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: _copiar, child: const Text('Hacer copia')),
-              PopupMenuItem(
-                value: _restaurar,
-                child: const Text('Restaurar copia'),
-              ),
-            ],
+          IconButton(
+            tooltip: 'Ajustes',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _abrir(
+              PantallaAjustes(coleccion: _c, ajustes: widget.ajustes),
+            ),
           ),
         ],
       ),
-      body: switch (_pestana) {
-        0 => Tienda(coleccion: _c),
-        1 => MiColeccion(coleccion: _c),
-        _ => Proximos(coleccion: _c),
+      body: Column(
+        children: [
+          if (_c.datosIlegibles case final datos?) _avisoIlegibles(datos),
+          Expanded(
+            child: switch (_pestana) {
+              _Pestana.comprar => Tienda(coleccion: _c),
+              _Pestana.manga => MiColeccion(coleccion: _c),
+              _Pestana.anime => MisAnimes(
+                coleccion: _c,
+                ajustes: widget.ajustes,
+              ),
+              _Pestana.proximos => Proximos(
+                coleccion: _c,
+                ajustes: widget.ajustes,
+                avisador: widget.avisador,
+              ),
+            },
+          ),
+        ],
+      ),
+      floatingActionButton: switch (_pestana) {
+        _Pestana.proximos => null,
+        _Pestana.anime => FloatingActionButton.extended(
+          onPressed: () => _abrir(
+            BuscarAnime(coleccion: _c, ajustes: widget.ajustes),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text('Añadir anime'),
+        ),
+        _ => FloatingActionButton.extended(
+          onPressed: () => _abrir(EditarSerie(coleccion: _c)),
+          icon: const Icon(Icons.add),
+          label: const Text('Añadir serie'),
+        ),
       },
-      floatingActionButton: _pestana == 2
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _abrir(EditarSerie(coleccion: _c)),
-              icon: const Icon(Icons.add),
-              label: const Text('Añadir serie'),
-            ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana,
-        onDestinationSelected: (i) => setState(() => _pestana = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.shopping_bag_outlined),
-            selectedIcon: Icon(Icons.shopping_bag),
-            label: 'Comprar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.collections_bookmark_outlined),
-            selectedIcon: Icon(Icons.collections_bookmark),
-            label: 'Colección',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.event_outlined),
-            selectedIcon: Icon(Icons.event),
-            label: 'Próximos',
-          ),
+        selectedIndex: _pestana.index,
+        onDestinationSelected: (i) =>
+            setState(() => _pestana = _Pestana.values[i]),
+        destinations: [
+          for (final p in _Pestana.values)
+            NavigationDestination(
+              icon: Icon(p.icono),
+              selectedIcon: Icon(p.iconoActivo),
+              label: p.nombre,
+            ),
         ],
       ),
     ),

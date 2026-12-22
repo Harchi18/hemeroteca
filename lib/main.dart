@@ -1,26 +1,68 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'datos/ajustes.dart';
+import 'datos/avisos.dart';
 import 'datos/catalogo.dart';
 import 'datos/coleccion.dart';
+import 'datos/programador_avisos.dart';
+import 'datos/tmdb.dart';
 import 'pantallas/inicio.dart';
 import 'tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final coleccion = Coleccion(await SharedPreferences.getInstance());
-  runApp(HemerotecaApp(coleccion: coleccion));
+  final prefs = await SharedPreferences.getInstance();
+  final coleccion = Coleccion(prefs);
+  final ajustes = Ajustes(prefs);
+  final avisador = AvisadorAndroid();
+  final programador = ProgramadorAvisos(coleccion, ajustes, avisador);
+  await coleccion.usarCatalogo(await Catalogo.local(prefs));
+
+  DateTime? ultimaVez;
+  Future<void> ponerAlDia() async {
+    final ahora = DateTime.now();
+    if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
+    ultimaVez = ahora;
+    final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
+    if (nuevo != null) await coleccion.usarCatalogo(nuevo);
+    if (ajustes.claveTmdb.isNotEmpty) {
+      final tmdb = Tmdb(ajustes.claveTmdb);
+      await coleccion.actualizarAnimes(tmdb);
+      tmdb.cerrar();
+    }
+    await programador.programar();
+  }
+
+  runApp(
+    HemerotecaApp(
+      coleccion: coleccion,
+      ajustes: ajustes,
+      avisador: avisador,
+      alVolver: ponerAlDia,
+    ),
+  );
   // Después de pintar: sin cobertura la app tiene que abrir igual de rápido.
-  unawaited(Catalogo.cargar().then(coleccion.aplicarCatalogo));
+  unawaited(ponerAlDia());
 }
 
 class HemerotecaApp extends StatelessWidget {
-  const HemerotecaApp({super.key, required this.coleccion});
+  const HemerotecaApp({
+    super.key,
+    required this.coleccion,
+    required this.ajustes,
+    required this.avisador,
+    this.alVolver,
+  });
 
   final Coleccion coleccion;
+  final Ajustes ajustes;
+  final Avisador avisador;
+
+  /// Se llama cada vez que la app vuelve a primer plano.
+  final VoidCallback? alVolver;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -31,6 +73,11 @@ class HemerotecaApp extends StatelessWidget {
     locale: const Locale('es'),
     supportedLocales: const [Locale('es')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: Inicio(coleccion: coleccion),
+    home: Inicio(
+      coleccion: coleccion,
+      ajustes: ajustes,
+      avisador: avisador,
+      alVolver: alVolver,
+    ),
   );
 }

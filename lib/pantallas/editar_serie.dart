@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../datos/catalogo.dart';
 import '../datos/coleccion.dart';
 import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
@@ -16,6 +17,7 @@ class EditarSerie extends StatefulWidget {
 
 class _EditarSerieState extends State<EditarSerie> {
   final _formulario = GlobalKey<FormState>();
+  final _focoTitulo = FocusNode();
   late final _titulo = TextEditingController(text: widget.serie?.titulo);
   late final _editorial = TextEditingController(text: widget.serie?.editorial);
   late final _tomos = TextEditingController(
@@ -30,7 +32,28 @@ class _EditarSerieState extends State<EditarSerie> {
     for (final c in [_titulo, _editorial, _tomos, _total]) {
       c.dispose();
     }
+    _focoTitulo.dispose();
     super.dispose();
+  }
+
+  Iterable<FichaCatalogo> _sugerencias(TextEditingValue v) {
+    final texto = normalizar(v.text);
+    if (texto.length < 2) return const [];
+    return widget.coleccion.catalogo.fichas
+        .where((f) => normalizar(f.titulo).contains(texto))
+        .take(6);
+  }
+
+  String? _validarTitulo(String? texto) {
+    final titulo = normalizar(texto ?? '');
+    if ((texto ?? '').trim().isEmpty) return 'Escribe el título';
+    final repetida = widget.coleccion.series.any(
+      (s) =>
+          s.id != widget.serie?.id &&
+          normalizar(s.titulo) == titulo &&
+          normalizar(s.editorial) == normalizar(_editorial.text),
+    );
+    return repetida ? 'Ya tienes esta serie' : null;
   }
 
   String? _validarTomos(String? texto) {
@@ -50,9 +73,11 @@ class _EditarSerieState extends State<EditarSerie> {
 
   Future<void> _guardar() async {
     if (!_formulario.currentState!.validate()) return;
-    final base =
-        widget.serie ??
-        Serie(id: '${DateTime.now().microsecondsSinceEpoch}', titulo: '');
+    // Como está ahora, no como estaba al abrir: el catálogo pudo llegar después.
+    final antes = widget.serie;
+    final base = antes == null
+        ? Serie(id: '${DateTime.now().microsecondsSinceEpoch}', titulo: '')
+        : widget.coleccion.porId(antes.id) ?? antes;
     await widget.coleccion.poner(
       base.copia(
         titulo: _titulo.text.trim(),
@@ -74,13 +99,20 @@ class _EditarSerieState extends State<EditarSerie> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextFormField(
-            controller: _titulo,
-            autofocus: widget.serie == null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Título'),
-            validator: (v) =>
-                v == null || v.trim().isEmpty ? 'Escribe el título' : null,
+          Autocomplete<FichaCatalogo>(
+            textEditingController: _titulo,
+            focusNode: _focoTitulo,
+            displayStringForOption: (f) => f.titulo,
+            optionsBuilder: _sugerencias,
+            onSelected: (f) => _editorial.text = f.editorial,
+            fieldViewBuilder: (_, campo, foco, _) => TextFormField(
+              controller: campo,
+              focusNode: foco,
+              autofocus: widget.serie == null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Título'),
+              validator: _validarTitulo,
+            ),
           ),
           const SizedBox(height: 16),
           TextFormField(
