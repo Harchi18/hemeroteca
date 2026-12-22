@@ -189,7 +189,8 @@ class Serie {
     'publicados': publicados,
     'tengo': tengo.toList()..sort(),
     'leidos': leidos.toList()..sort(),
-    'isbns': isbns,
+    // En orden, para que dos series iguales den siempre el mismo texto.
+    'isbns': {for (final c in isbns.keys.toList()..sort()) c: isbns[c]},
     'lanzamientos': [for (final l in lanzamientos) l.aJson()],
   };
 }

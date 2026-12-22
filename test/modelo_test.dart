@@ -148,4 +148,17 @@ void main() {
       expect(a.conEstado(EstadoAnime.vista).vistos, 12);
     });
   });
+
+  test('una editorial con el nombre corto o largo es la misma', () {
+    const f = FichaCatalogo(titulo: 'X', editorial: 'Milky Way', publicados: 3);
+    Serie serie(String editorial, {int? publicados}) => Serie(
+      id: '1',
+      titulo: 'X',
+      editorial: editorial,
+      publicados: publicados,
+    );
+    expect(f.es(serie('Milky Way Ediciones')), isTrue);
+    expect(f.es(serie('Norma')), isFalse);
+    expect(f.aplicar(serie('Milky Way', publicados: 5)).publicados, 5);
+  });
 }

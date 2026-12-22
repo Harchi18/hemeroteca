@@ -15,7 +15,8 @@ Los títulos de las capturas son inventados. También hay [tema oscuro](docs/cap
 - **Anime:** series y pelis pendientes, viendo o vistas, con episodios y nota.
 - **Próximos:** qué día sale cada tomo y cada episodio, con aviso en el móvil.
 - **Escáner:** lee el código de barras y te dice si ya tienes el tomo.
-- **Sin cuenta:** todo se guarda en el móvil y funciona sin conexión. Hay copia de seguridad.
+- **Sin cuenta:** todo se guarda en el móvil y funciona sin conexión.
+- **Copia en la nube, si quieres:** entras con un enlace al correo y tu colección se mantiene igual en todos tus móviles.
 
 ## Instalarla
 
@@ -42,6 +43,15 @@ Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://w
 **Anime:** de TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 **Códigos de barras desconocidos:** la app pregunta a Google Books qué libro es y tú confirmas.
+
+## La copia en la nube
+
+Usa [Supabase](https://supabase.com) y es opcional. Solo guarda tu correo y tu colección, en la Unión Europea, y se borra todo desde Ajustes.
+
+- **Dos móviles a la vez no se pisan.** Cada uno recuerda lo último que tenían igual y mezcla los cambios de ambos tomo a tomo ([`fusion.dart`](lib/modelo/fusion.dart)). Si alguien guarda entre medias, el número de revisión no coincide y se vuelve a mezclar.
+- **Cada uno ve solo lo suyo.** Lo garantiza la base de datos con seguridad por filas ([migración](supabase/migrations/0001_copias.sql) y [prueba](supabase/tests/permisos.sql)), no la app. Por eso la clave que lleva el código puede ser pública.
+
+Para usar tu propio proyecto: ejecuta la migración, pon `io.github.harchi18.hemeroteca://entrar` en *Authentication > URL Configuration* y cambia la dirección y la clave en [`nube.dart`](lib/datos/nube.dart).
 
 ## Cómo está hecha
 

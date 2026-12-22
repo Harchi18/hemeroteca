@@ -81,7 +81,7 @@ class Tienda extends StatelessWidget {
     final l = s.compra(hoy).enEspera;
     final hasta = s.tengo.isEmpty
         ? 'Aún no tienes ninguno'
-        : 'Tienes hasta el ${s.ultimoMio}';
+        : 'Tienes ${s.tengo.length == 1 ? '' : 'hasta '}el ${s.ultimoMio}';
     return l == null
         ? '$hasta. El ${s.ultimoMio + 1} no tiene fecha.'
         : '$hasta. El ${l.tomo} sale el ${diaYMes(l.fecha)}.';
@@ -177,7 +177,7 @@ class _FilaState extends State<_Fila> {
                     Text(
                       serie.tengo.isEmpty
                           ? 'No tienes ninguno'
-                          : 'Tienes ${escribirTomos(serie.tengo)}',
+                          : 'Tienes ${serie.tengo.length == 1 ? 'el ' : ''}${escribirTomos(serie.tengo)}',
                       semanticsLabel: serie.tengo.isEmpty
                           ? null
                           : 'Tienes ${tomosHablados(serie.tengo)}',

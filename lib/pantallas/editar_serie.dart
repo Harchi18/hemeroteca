@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/catalogo.dart';
@@ -73,19 +74,24 @@ class _EditarSerieState extends State<EditarSerie> {
 
   Future<void> _guardar() async {
     if (!_formulario.currentState!.validate()) return;
-    // Como está ahora, no como estaba al abrir: el catálogo pudo llegar después.
+    // Como está ahora, no como estaba al abrir: el catálogo o la nube pueden
+    // haber cambiado cosas mientras.
     final antes = widget.serie;
     final base = antes == null
         ? Serie(id: '${DateTime.now().microsecondsSinceEpoch}', titulo: '')
-        : widget.coleccion.porId(antes.id) ?? antes;
-    await widget.coleccion.poner(
-      base.copia(
-        titulo: _titulo.text.trim(),
-        editorial: _editorial.text.trim(),
-        tengo: leerTomos(_tomos.text),
-        total: () => int.tryParse(_total.text.trim()),
-      ),
-    );
+        : widget.coleccion.porId(antes.id);
+    if (base != null) {
+      final tengo = leerTomos(_tomos.text);
+      await widget.coleccion.poner(
+        base.copia(
+          titulo: _titulo.text.trim(),
+          editorial: _editorial.text.trim(),
+          // Si no los ha tocado, valen los de ahora.
+          tengo: setEquals(tengo, antes?.tengo) ? base.tengo : tengo,
+          total: () => int.tryParse(_total.text.trim()),
+        ),
+      );
+    }
     if (mounted) Navigator.pop(context);
   }
 

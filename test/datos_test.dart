@@ -66,12 +66,26 @@ void main() {
         '{}',
         '{"version":2,"series":[]}',
         '{"version":1,"series":[{}]}',
+        '{"version":1,"series":[{"id":"1","titulo":"X"},{"id":"1","titulo":"Y"}]}',
         '{"version":1,"series":[{"id":"1","titulo":"X","tengo":[100000000]}]}',
         '{"version":1,"series":[{"id":"1","titulo":"X","isbns":{"9":"3"}}]}',
       ]) {
         expect(() => c.importar(mala), throwsFormatException, reason: mala);
         expect(c.exportar(), antes, reason: mala);
       }
+    });
+
+    test('juntar una copia no borra nada', () async {
+      final c = (await Mundo.nuevo()).coleccion;
+      await c.poner(const Serie(id: '1', titulo: 'Prueba', tengo: {1}));
+      await c.ponerAnime(const Anime(id: '1', titulo: 'Peli'));
+      await c.juntar(
+        '{"version":1,"series":[{"id":"x","titulo":"prueba","tengo":[2]},'
+        '{"id":"y","titulo":"Otra","tengo":[0]}]}',
+      );
+      expect(c.series, hasLength(2));
+      expect(c.porId('x')!.tengo, {1, 2});
+      expect(c.animes, hasLength(1));
     });
 
     test('unos datos ilegibles no se pierden al guardar encima', () async {

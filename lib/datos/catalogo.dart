@@ -4,7 +4,10 @@ import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../modelo/fusion.dart' show mismaEditorial, normalizar;
 import '../modelo/serie.dart';
+
+export '../modelo/fusion.dart' show normalizar;
 
 /// Fechas de salida mantenidas en `catalogo/catalogo.json` de este repositorio.
 class Catalogo {
@@ -115,16 +118,16 @@ class FichaCatalogo {
     ],
   );
 
-  /// Si la serie no tiene editorial apuntada, basta con el título.
   bool es(Serie s) =>
       normalizar(s.titulo) == normalizar(titulo) &&
-      (s.editorial.isEmpty || normalizar(s.editorial) == normalizar(editorial));
+      mismaEditorial(s.editorial, editorial);
 
   Serie aplicar(Serie s) {
     final manuales = s.lanzamientos.where((l) => l.manual).toList();
     final mios = {for (final l in manuales) l.tomo};
     return s.copia(
-      publicados: () => publicados ?? s.publicados,
+      // Nunca hacia atrás: un tomo publicado no se despublica.
+      publicados: () => _mayor(publicados, s.publicados),
       total: () => total ?? s.total,
       lanzamientos: [
         ...manuales,
@@ -135,13 +138,7 @@ class FichaCatalogo {
   }
 }
 
-String normalizar(String texto) {
-  const con = 'áàäâéèëêíìïîóòöôúùüûñç';
-  const sin = 'aaaaeeeeiiiioooouuuunc';
-  final b = StringBuffer();
-  for (final c in texto.toLowerCase().split('')) {
-    final i = con.indexOf(c);
-    b.write(i < 0 ? c : sin[i]);
-  }
-  return b.toString().replaceAll(RegExp(r'[^a-z0-9]'), '');
+int? _mayor(int? a, int? b) {
+  if (a == null || b == null) return a ?? b;
+  return a > b ? a : b;
 }

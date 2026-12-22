@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../datos/ajustes.dart';
 import '../datos/avisos.dart';
 import '../datos/coleccion.dart';
+import '../datos/sincronizador.dart';
 import 'buscar_anime.dart';
 import 'editar_serie.dart';
 import 'escaner.dart';
@@ -42,12 +43,14 @@ class Inicio extends StatefulWidget {
     required this.coleccion,
     required this.ajustes,
     required this.avisador,
+    required this.sincronizador,
     this.alVolver,
   });
 
   final Coleccion coleccion;
   final Ajustes ajustes;
   final Avisador avisador;
+  final Sincronizador sincronizador;
   final VoidCallback? alVolver;
 
   @override
@@ -114,8 +117,13 @@ class _InicioState extends State<Inicio> {
           IconButton(
             tooltip: 'Ajustes',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () =>
-                _abrir(PantallaAjustes(coleccion: _c, ajustes: widget.ajustes)),
+            onPressed: () => _abrir(
+              PantallaAjustes(
+                coleccion: _c,
+                ajustes: widget.ajustes,
+                sincronizador: widget.sincronizador,
+              ),
+            ),
           ),
         ],
       ),
@@ -142,8 +150,13 @@ class _InicioState extends State<Inicio> {
       floatingActionButton: switch (_pestana) {
         _Pestana.proximos => null,
         _Pestana.anime => FloatingActionButton.extended(
-          onPressed: () =>
-              _abrir(BuscarAnime(coleccion: _c, ajustes: widget.ajustes)),
+          onPressed: () => _abrir(
+            BuscarAnime(
+              coleccion: _c,
+              ajustes: widget.ajustes,
+              sincronizador: widget.sincronizador,
+            ),
+          ),
           icon: const Icon(Icons.add),
           label: const Text('Añadir anime'),
         ),

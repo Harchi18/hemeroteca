@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
+import '../datos/sincronizador.dart';
 import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
 import '../tema.dart';
@@ -17,11 +18,13 @@ class BuscarAnime extends StatefulWidget {
     super.key,
     required this.coleccion,
     required this.ajustes,
+    required this.sincronizador,
     this.tmdb,
   });
 
   final Coleccion coleccion;
   final Ajustes ajustes;
+  final Sincronizador sincronizador;
 
   /// Solo para las pruebas.
   final Tmdb? tmdb;
@@ -151,6 +154,7 @@ class _BuscarAnimeState extends State<BuscarAnime> {
           builder: (_) => PantallaAjustes(
             coleccion: widget.coleccion,
             ajustes: widget.ajustes,
+            sincronizador: widget.sincronizador,
           ),
         ),
       ),

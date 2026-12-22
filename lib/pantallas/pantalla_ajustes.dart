@@ -4,17 +4,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
+import '../datos/sincronizador.dart';
 import '../modelo/fechas.dart';
+import 'seccion_nube.dart';
 
 class PantallaAjustes extends StatefulWidget {
   const PantallaAjustes({
     super.key,
     required this.coleccion,
     required this.ajustes,
+    required this.sincronizador,
   });
 
   final Coleccion coleccion;
   final Ajustes ajustes;
+  final Sincronizador sincronizador;
 
   @override
   State<PantallaAjustes> createState() => _PantallaAjustesState();
@@ -60,28 +64,38 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     try {
       final c = widget.coleccion;
       final (series, animes) = c.revisarCopia(texto);
-      final si = await showDialog<bool>(
+      final conNube = widget.sincronizador.correo != null;
+      final sustituir = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('¿Sustituir lo que tienes?'),
+          scrollable: true,
+          title: const Text('¿Qué hago con la copia?'),
           content: Text(
             'En la copia: manga $series, anime $animes.\n'
-            'Ahora tienes: manga ${c.numeroDeSeries}, anime ${c.numeroDeAnimes}.',
+            'Ahora tienes: manga ${c.numeroDeSeries}, anime '
+            '${c.numeroDeAnimes}.\n\n'
+            'Juntar añade lo de la copia sin borrar nada. Sustituir quita lo '
+            'que no esté en ella'
+            '${conNube ? ', también en la nube y en tus otros móviles' : ''}.',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar'),
             ),
-            FilledButton(
+            TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Sustituir'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Juntar'),
             ),
           ],
         ),
       );
-      if (si != true) return;
-      await c.importar(texto);
+      if (sustituir == null) return;
+      await (sustituir ? c.importar(texto) : c.juntar(texto));
       if (mounted) _avisar('Copia restaurada');
     } on FormatException catch (e) {
       if (mounted) _avisar('${e.message}. No se ha cambiado nada.');
@@ -99,11 +113,14 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Text('Copia de seguridad', style: titulo),
+            Text('Copia en la nube', style: titulo),
+            const SizedBox(height: 4),
+            SeccionNube(sincronizador: widget.sincronizador),
+            const SizedBox(height: 32),
+            Text('Copia a mano', style: titulo),
             const SizedBox(height: 4),
             const Text(
-              'Tu colección solo está en este móvil. Haz una copia de vez en '
-              'cuando y antes de cambiar de teléfono.',
+              'Copia todo como texto, para pegarlo en una nota o en otro móvil.',
             ),
             const SizedBox(height: 8),
             ListenableBuilder(

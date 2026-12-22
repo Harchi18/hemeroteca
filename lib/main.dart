@@ -7,7 +7,9 @@ import 'datos/ajustes.dart';
 import 'datos/avisos.dart';
 import 'datos/catalogo.dart';
 import 'datos/coleccion.dart';
+import 'datos/nube.dart';
 import 'datos/programador_avisos.dart';
+import 'datos/sincronizador.dart';
 import 'datos/tmdb.dart';
 import 'pantallas/inicio.dart';
 import 'tema.dart';
@@ -21,8 +23,11 @@ Future<void> main() async {
   final programador = ProgramadorAvisos(coleccion, ajustes, avisador);
   await coleccion.usarCatalogo(await Catalogo.local(prefs));
 
+  final sincronizador = Sincronizador(coleccion, prefs);
+
   DateTime? ultimaVez;
   Future<void> ponerAlDia() async {
+    unawaited(sincronizador.sincronizar());
     final ahora = DateTime.now();
     if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
     final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
@@ -43,11 +48,17 @@ Future<void> main() async {
       coleccion: coleccion,
       ajustes: ajustes,
       avisador: avisador,
+      sincronizador: sincronizador,
       alVolver: ponerAlDia,
     ),
   );
   // Después de pintar: sin cobertura la app tiene que abrir igual de rápido.
   unawaited(ponerAlDia());
+  try {
+    sincronizador.conectar(await NubeSupabase.abrir());
+  } catch (_) {
+    // Sin nube la app funciona igual.
+  }
 }
 
 class HemerotecaApp extends StatelessWidget {
@@ -56,12 +67,14 @@ class HemerotecaApp extends StatelessWidget {
     required this.coleccion,
     required this.ajustes,
     required this.avisador,
+    required this.sincronizador,
     this.alVolver,
   });
 
   final Coleccion coleccion;
   final Ajustes ajustes;
   final Avisador avisador;
+  final Sincronizador sincronizador;
 
   /// Se llama cada vez que la app vuelve a primer plano.
   final VoidCallback? alVolver;
@@ -79,6 +92,7 @@ class HemerotecaApp extends StatelessWidget {
       coleccion: coleccion,
       ajustes: ajustes,
       avisador: avisador,
+      sincronizador: sincronizador,
       alVolver: alVolver,
     ),
   );

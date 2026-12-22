@@ -1,0 +1,205 @@
+import 'dart:convert';
+
+import 'anime.dart';
+import 'serie.dart';
+
+/// Todo lo que guarda el usuario.
+typedef Datos = (List<Serie>, List<Anime>);
+
+const Datos sinDatos = ([], []);
+
+/// Junta los cambios de dos móviles a partir de [base], lo último que ambos
+/// tenían igual. Lo que solo ha cambiado en un lado se toma de ese lado; si ha
+/// cambiado en los dos, se mezcla tomo a tomo. Ante la duda no se borra nada.
+Datos fusionar({
+  required Datos base,
+  required Datos mia,
+  required Datos otra,
+}) => (
+  _fusionar(
+    base.$1,
+    mia.$1,
+    otra.$1,
+    id: (s) => s.id,
+    gemelas: (a, b) =>
+        normalizar(a.titulo) == normalizar(b.titulo) &&
+        mismaEditorial(a.editorial, b.editorial),
+    json: (s) => s.aJson(),
+    ajeno: const ['publicados'],
+    mezclar: _mezclarSerie,
+  ),
+  _fusionar(
+    base.$2,
+    mia.$2,
+    otra.$2,
+    id: (a) => a.id,
+    gemelas: (a, b) =>
+        a.tipo == b.tipo &&
+        (a.tmdbId != null && b.tmdbId != null
+            ? a.tmdbId == b.tmdbId
+            : normalizar(a.titulo) == normalizar(b.titulo)),
+    json: (a) => a.aJson(),
+    ajeno: const ['cartel', 'estreno', 'anio', 'episodios'],
+    mezclar: _mezclarAnime,
+  ),
+);
+
+/// Solo lo del usuario. Las fechas del catálogo no se sincronizan: cada móvil
+/// se las pone, y así no parecen cambios suyos.
+Datos sinCatalogo(Datos d) => (
+  [
+    for (final s in d.$1)
+      s.copia(lanzamientos: s.lanzamientos.where((l) => l.manual).toList()),
+  ],
+  d.$2,
+);
+
+bool mismosDatos(Datos a, Datos b) => _huella(a) == _huella(b);
+
+String _huella(Datos d) {
+  final series = [for (final s in d.$1) s.aJson()]
+    ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  final animes = [for (final a in d.$2) a.aJson()]
+    ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  return jsonEncode([series, animes]);
+}
+
+List<T> _fusionar<T extends Object>(
+  List<T> base,
+  List<T> mia,
+  List<T> otra, {
+  required String Function(T) id,
+  required bool Function(T, T) gemelas,
+  required Map<String, dynamic> Function(T) json,
+
+  /// Campos que cambian solos y no cuentan como que alguien la haya tocado.
+  required List<String> ajeno,
+  required T Function(T? base, T mia, T otra) mezclar,
+}) {
+  bool iguales(T? a, T b) =>
+      a != null && jsonEncode(json(a)) == jsonEncode(json(b));
+  String propio(T x) =>
+      jsonEncode(json(x)..removeWhere((campo, _) => ajeno.contains(campo)));
+  bool tocada(T? antes, T ahora) =>
+      antes == null || propio(antes) != propio(ahora);
+
+  final b = {for (final x in base) id(x): x};
+  final m = {for (final x in mia) id(x): x};
+  final deLaOtra = {for (final x in otra) id(x)};
+  final resultado = <T>[];
+
+  for (final suya in otra) {
+    final antes = b[id(suya)];
+    var mio = m.remove(id(suya));
+    if (mio == null && antes == null) {
+      // La misma serie añadida por separado en cada móvil tiene dos ids.
+      final gemela = m.values
+          .where(
+            (x) =>
+                !b.containsKey(id(x)) &&
+                !deLaOtra.contains(id(x)) &&
+                gemelas(x, suya),
+          )
+          .firstOrNull;
+      if (gemela != null) mio = m.remove(id(gemela));
+    }
+    if (mio == null) {
+      // La borré yo y nadie la ha tocado desde entonces: sigue borrada.
+      if (tocada(antes, suya)) resultado.add(suya);
+    } else if (iguales(antes, mio)) {
+      resultado.add(suya);
+    } else if (iguales(antes, suya)) {
+      resultado.add(mio);
+    } else {
+      resultado.add(mezclar(antes, mio, suya));
+    }
+  }
+  // Lo que queda solo está en este móvil: nuevo, o borrado en el otro.
+  for (final mio in m.values) {
+    if (tocada(b[id(mio)], mio)) resultado.add(mio);
+  }
+  return resultado;
+}
+
+/// Lo mío si lo he cambiado; si no, lo del otro.
+T _elegir<T>(T base, T mia, T otra) => mia == base ? otra : mia;
+
+Set<int> _tomos(Set<int> base, Set<int> mia, Set<int> otra) => {
+  for (final n in {...mia, ...otra})
+    if (_elegir(base.contains(n), mia.contains(n), otra.contains(n))) n,
+};
+
+/// Tomo a tomo: cada móvil puede haber apuntado la fecha de uno distinto.
+List<Lanzamiento> _salidas(Serie base, Serie mia, Serie otra) {
+  Lanzamiento? elegir(int tomo) {
+    String? texto(Serie s) {
+      final l = s.lanzamientoDe(tomo);
+      return l == null ? null : jsonEncode(l.aJson());
+    }
+
+    return texto(mia) == texto(base)
+        ? otra.lanzamientoDe(tomo)
+        : mia.lanzamientoDe(tomo);
+  }
+
+  final tomos = {
+    for (final l in [...mia.lanzamientos, ...otra.lanzamientos]) l.tomo,
+  }.toList()..sort();
+  return [for (final n in tomos) ?elegir(n)];
+}
+
+Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
+  final base = antes ?? Serie(id: otra.id, titulo: '');
+  return Serie(
+    id: otra.id,
+    titulo: _elegir(base.titulo, mia.titulo, otra.titulo),
+    editorial: _elegir(base.editorial, mia.editorial, otra.editorial),
+    total: _elegir(base.total, mia.total, otra.total),
+    publicados: _elegir(base.publicados, mia.publicados, otra.publicados),
+    tengo: _tomos(base.tengo, mia.tengo, otra.tengo),
+    leidos: _tomos(base.leidos, mia.leidos, otra.leidos),
+    isbns: {
+      for (final c in {...mia.isbns.keys, ...otra.isbns.keys})
+        c: ?_elegir(base.isbns[c], mia.isbns[c], otra.isbns[c]),
+    },
+    lanzamientos: _salidas(base, mia, otra),
+  );
+}
+
+Anime _mezclarAnime(Anime? antes, Anime mia, Anime otra) {
+  final base = antes ?? Anime(id: otra.id, titulo: '');
+  final cambianLosDos = mia.vistos != base.vistos && otra.vistos != base.vistos;
+  return Anime(
+    id: otra.id,
+    tmdbId: otra.tmdbId ?? mia.tmdbId,
+    titulo: _elegir(base.titulo, mia.titulo, otra.titulo),
+    tipo: _elegir(base.tipo, mia.tipo, otra.tipo),
+    estado: _elegir(base.estado, mia.estado, otra.estado),
+    vistos: cambianLosDos
+        ? (mia.vistos > otra.vistos ? mia.vistos : otra.vistos)
+        : _elegir(base.vistos, mia.vistos, otra.vistos),
+    episodios: _elegir(base.episodios, mia.episodios, otra.episodios),
+    nota: _elegir(base.nota, mia.nota, otra.nota),
+    anio: mia.anio ?? otra.anio,
+    cartel: mia.cartel ?? otra.cartel,
+    estreno: mia.estreno ?? otra.estreno,
+  );
+}
+
+/// «Milky Way» es la misma que «Milky Way Ediciones», y si falta no estorba.
+bool mismaEditorial(String a, String b) {
+  final x = normalizar(a);
+  final y = normalizar(b);
+  return x.startsWith(y) || y.startsWith(x);
+}
+
+String normalizar(String texto) {
+  const con = 'áàäâéèëêíìïîóòöôúùüûñç';
+  const sin = 'aaaaeeeeiiiioooouuuunc';
+  final b = StringBuffer();
+  for (final c in texto.toLowerCase().split('')) {
+    final i = con.indexOf(c);
+    b.write(i < 0 ? c : sin[i]);
+  }
+  return b.toString().replaceAll(RegExp(r'[^a-z0-9]'), '');
+}

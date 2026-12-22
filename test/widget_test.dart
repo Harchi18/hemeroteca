@@ -98,6 +98,41 @@ void main() {
     expect(find.text('Elige la serie'), findsOneWidget);
   });
 
+  testWidgets('entrar en la nube y salir', (t) async {
+    final m = await Mundo.nuevo();
+    final nube = NubeFalsa(correo: null);
+    m.sincronizador.conectar(nube);
+    addTearDown(m.sincronizador.dispose);
+    await t.pumpWidget(m.app);
+    await t.tap(find.byTooltip('Ajustes'));
+    await t.pumpAndSettle();
+    final boton = find.text('Enviarme el enlace');
+    await t.enterText(find.widgetWithText(TextField, 'Tu correo'), 'mal');
+    await t.tap(boton);
+    await t.pumpAndSettle();
+    expect(find.text('Escribe un correo válido'), findsOneWidget);
+    expect(nube.enlaceA, isNull);
+
+    await t.enterText(
+      find.widgetWithText(TextField, 'Tu correo'),
+      'yo@example.com',
+    );
+    await t.pumpAndSettle();
+    await t.tap(boton);
+    await t.pumpAndSettle();
+    expect(nube.enlaceA, 'yo@example.com');
+    expect(find.textContaining('Ábrelo en este móvil'), findsOneWidget);
+
+    nube.correo = 'yo@example.com';
+    await m.sincronizador.sincronizar();
+    await t.pumpAndSettle();
+    expect(find.text('Conectado como yo@example.com'), findsOneWidget);
+    expect(find.textContaining('Al día'), findsOneWidget);
+    await t.tap(find.text('Cerrar sesión'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Conectado como'), findsNothing);
+  });
+
   test('el escáner solo hace caso a los ISBN', () {
     expect(isbnDe(['2000000000001', '9788467900000']), '9788467900000');
     expect(isbnDe(['9771234567003', '8432715025221']), isNull);

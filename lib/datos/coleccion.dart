@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import '../modelo/fusion.dart';
 import '../modelo/serie.dart';
 import 'catalogo.dart';
 import 'tmdb.dart';
@@ -43,10 +44,11 @@ class Coleccion extends ChangeNotifier {
     final guardado = _prefs.getString(_clave);
     if (guardado == null) return;
     try {
-      _poner(_leer(guardado));
+      _poner(leer(guardado));
     } on FormatException {
       // Se aparta antes de que el siguiente guardado lo pise.
       _ilegibles = guardado;
+      lecturaFallida = true;
       _prefs.setString(_claveIlegible, guardado);
     }
   }
@@ -64,6 +66,9 @@ class Coleccion extends ChangeNotifier {
   /// Una colección que no se pudo leer al arrancar, guardada aparte.
   String? get datosIlegibles => _ilegibles;
   String? _ilegibles;
+
+  /// Ha fallado justo en este arranque: estar vacía no significa haber borrado.
+  bool lecturaFallida = false;
 
   Future<void> descartarIlegibles() async {
     _ilegibles = null;
@@ -256,7 +261,8 @@ class Coleccion extends ChangeNotifier {
 
   // Guardar, copiar y restaurar
 
-  static (List<Serie>, List<Anime>) _leer(String texto) {
+  /// Lanza [FormatException], con un mensaje para el usuario, si no vale.
+  static Datos leer(String texto) {
     final Object? json;
     try {
       json = jsonDecode(texto.trim());
@@ -271,8 +277,9 @@ class Coleccion extends ChangeNotifier {
         'La copia es de una versión más nueva de la app',
       );
     }
+    final Datos datos;
     try {
-      return (
+      datos = (
         [
           for (final s in json['series'] as List)
             Serie.desdeJson(s as Map<String, dynamic>),
@@ -285,31 +292,50 @@ class Coleccion extends ChangeNotifier {
     } catch (_) {
       throw const FormatException('La copia está incompleta o dañada');
     }
+    if (datos.$1.map((s) => s.id).toSet().length != datos.$1.length ||
+        datos.$2.map((a) => a.id).toSet().length != datos.$2.length) {
+      throw const FormatException('La copia tiene fichas repetidas');
+    }
+    return datos;
   }
 
-  void _poner((List<Serie>, List<Anime>) datos) {
-    _series = datos.$1;
-    _animes = datos.$2;
+  void _poner(Datos datos) {
+    _series = [...datos.$1];
+    _animes = [...datos.$2];
   }
 
-  String exportar() => jsonEncode({
+  static Map<String, dynamic> escribir(Datos d) => {
     'version': _version,
-    'series': [for (final s in _series) s.aJson()],
-    'animes': [for (final a in _animes) a.aJson()],
-  });
+    'series': [for (final s in d.$1) s.aJson()],
+    'animes': [for (final a in d.$2) a.aJson()],
+  };
+
+  Datos get datos => ([..._series], [..._animes]);
+
+  String exportar() => jsonEncode(escribir(datos));
+
+  /// Cambia todo de una vez, con datos ya comprobados.
+  Future<void> sustituir(Datos nuevos) {
+    _poner(nuevos);
+    return usarCatalogo(catalogo);
+  }
 
   /// Cuántas series y animes trae una copia, sin restaurarla todavía.
   (int, int) revisarCopia(String texto) {
-    final (series, animes) = _leer(texto);
+    final (series, animes) = leer(texto);
     return (series.length, animes.length);
   }
 
   /// Sustituye todo. Si el texto no vale, lanza [FormatException] y no toca
   /// nada.
   Future<void> importar(String texto) {
-    _poner(_leer(texto));
+    _poner(leer(texto));
     return usarCatalogo(catalogo);
   }
+
+  /// Añade lo de una copia a lo que ya hay, sin borrar nada.
+  Future<void> juntar(String texto) =>
+      sustituir(fusionar(base: sinDatos, mia: datos, otra: leer(texto)));
 
   int get numeroDeSeries => _series.length;
   int get numeroDeAnimes => _animes.length;
