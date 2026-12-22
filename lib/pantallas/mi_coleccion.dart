@@ -26,7 +26,7 @@ class MiColeccion extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
-            '${series.length} ${series.length == 1 ? 'serie' : 'series'} · '
+            '${series.length} ${series.length == 1 ? 'serie' : 'series'}, '
             '${coleccion.totalTomos} '
             '${coleccion.totalTomos == 1 ? 'tomo' : 'tomos'}',
             style: t.textTheme.bodyLarge?.copyWith(
@@ -68,6 +68,6 @@ class MiColeccion extends StatelessWidget {
       if (s.editorial.isNotEmpty) s.editorial,
       tomos,
       if (s.completa) 'Completa',
-    ].join(' · ');
+    ].join(', ');
   }
 }

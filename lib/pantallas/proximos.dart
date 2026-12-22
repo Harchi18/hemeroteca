@@ -118,7 +118,7 @@ class Proximos extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            '${s.detalle} · ${cuentaAtras(s.fecha, coleccion.hoy)}',
+            '${s.detalle}, ${cuentaAtras(s.fecha, coleccion.hoy)}',
           ),
           trailing: ExcludeSemantics(
             child: Icon(

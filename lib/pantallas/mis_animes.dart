@@ -134,7 +134,7 @@ class _Fila extends StatelessWidget {
                       if (a.anio != null) '${a.anio}',
                       a.estado.nombre,
                       if (a.nota != null) '${a.nota}/10',
-                    ].join(' · '),
+                    ].join(', '),
                     style: t.textTheme.bodyMedium?.copyWith(color: gris),
                   ),
                   if (a.tipo == TipoAnime.serie &&

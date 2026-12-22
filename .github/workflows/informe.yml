@@ -1,0 +1,27 @@
+name: Informe
+on:
+  push:
+    branches: [v1]
+permissions:
+  contents: write
+concurrency:
+  group: informe
+  cancel-in-progress: true
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH" FLUTTER_ROOT="$RUNNER_TEMP/flutter"
+          mkdir -p informe
+          (flutter pub get; dart format lib test) > informe/preparar.txt 2>&1 || true
+          flutter analyze > informe/analyze.txt 2>&1 || true
+          flutter test --exclude-tags capturas --reporter expanded > informe/pruebas.txt 2>&1 || true
+          flutter test --tags capturas --update-goldens > informe/capturas.txt 2>&1 || true
+          cp -r docs/capturas informe/ || true
+          cp -r lib test pubspec.lock informe/
+          git config user.name ci; git config user.email ci@example.com
+          git checkout -q --orphan informe; git reset -q; git add -f informe; git commit -qm informe
+          git push -qf origin HEAD:informe

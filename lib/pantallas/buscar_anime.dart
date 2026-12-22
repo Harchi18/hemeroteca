@@ -197,7 +197,7 @@ class _BuscarAnimeState extends State<BuscarAnime> {
               a.tipo.nombre,
               if (a.anio != null) '${a.anio}',
               if (ya != null) 'Ya la tienes: ${ya.estado.nombre.toLowerCase()}',
-            ].join(' · '),
+            ].join(', '),
           ),
           onTap: () => _editar(ya ?? a),
         );

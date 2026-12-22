@@ -196,7 +196,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                           [
                             _a.tipo.nombre,
                             if (_a.anio != null) '${_a.anio}',
-                          ].join(' · '),
+                          ].join(', '),
                         ),
                     ],
                   ),
