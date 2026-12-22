@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Las revistas de manga se imprimen en papel barato teñido por secciones.
 /// Cada serie lleva siempre el mismo papel, y eso ayuda a encontrarla.
@@ -21,8 +21,8 @@ ThemeData tema(Brightness brillo) {
   final oscuro = brillo == Brightness.dark;
   final fondo = oscuro ? const Color(0xFF121216) : const Color(0xFFFAFAFB);
   final texto = oscuro ? const Color(0xFFF1F1F4) : tinta;
-  final esquema =
-      ColorScheme.fromSeed(seedColor: bermellon, brightness: brillo).copyWith(
+  final esquema = ColorScheme.fromSeed(seedColor: bermellon, brightness: brillo)
+      .copyWith(
         primary: oscuro ? const Color(0xFFFF8A75) : bermellon,
         onPrimary: oscuro ? tinta : Colors.white,
         surface: fondo,
@@ -75,7 +75,7 @@ class Vacio extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

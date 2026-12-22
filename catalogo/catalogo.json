@@ -1,5 +1,976 @@
 {
-  "version": 1,
-  "actualizado": "2026-12-22",
-  "series": []
+ "version": 1,
+ "actualizado": "2026-12-22",
+ "series": [
+  {
+   "titulo": "Akame Ga Kill! Edición Coleccionista",
+   "editorial": "Norma Editorial",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Albus cambia el mundo",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495557",
+     "fuente": "https://www.milkywayediciones.com/products/albus-cambia-el-mundo-vol-5"
+    }
+   ]
+  },
+  {
+   "titulo": "Aquella vez que me convertí en slime",
+   "editorial": "Norma Editorial",
+   "publicados": 25,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 26,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Asesinatos en el harem imperial",
+   "editorial": "Ivrea",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Atom: The Beginning",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 19,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 20,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495564",
+     "fuente": "https://www.milkywayediciones.com/products/atom-the-beginning-vol-20"
+    }
+   ]
+  },
+  {
+   "titulo": "Baki the Grappler Edición Kanzenban",
+   "editorial": "Ivrea",
+   "publicados": 19,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 20,
+     "fecha": "2027-01-07",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Bakuman.",
+   "editorial": "Norma Editorial",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Blue Period",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 18,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 19,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495458",
+     "fuente": "https://www.milkywayediciones.com/products/blue-period-vol-19"
+    }
+   ]
+  },
+  {
+   "titulo": "Bocchi the Rock!: Las borracheras de Kikuri Hiroi",
+   "editorial": "Ivrea",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 4,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Cásate con mi esposo",
+   "editorial": "Norma Editorial",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Cosmos",
+   "editorial": "Ivrea",
+   "publicados": 5,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Dandadan",
+   "editorial": "Norma Editorial",
+   "publicados": 22,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 23,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Dark Souls Redemption",
+   "editorial": "Norma Editorial",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Demon Slave",
+   "editorial": "Norma Editorial",
+   "publicados": 17,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 18,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Digimon Adventure V-Tamer 01",
+   "editorial": "Norma Editorial",
+   "publicados": 8,
+   "total": 9,
+   "lanzamientos": [
+    {
+     "tomo": 9,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Dogsred",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495472",
+     "fuente": "https://www.milkywayediciones.com/products/dogsred-vol-3"
+    }
+   ]
+  },
+  {
+   "titulo": "Dorohedoro",
+   "editorial": "Norma Editorial",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 4,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Dragon Ball Z Anime Androides",
+   "editorial": "Planeta Cómic",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103636",
+     "fuente": "https://www.planetadelibros.com/libro-dragon-ball-z-anime-androides-n-03/465584"
+    }
+   ]
+  },
+  {
+   "titulo": "Dragon Quest: The Adventure of Dai",
+   "editorial": "Planeta Cómic",
+   "publicados": 11,
+   "total": 25,
+   "lanzamientos": [
+    {
+     "tomo": 12,
+     "fecha": "2027-01-27",
+     "isbn": "9791387920852",
+     "fuente": "https://www.planetadelibros.com/libro-dragon-quest-the-adventure-of-dai-n-1225/434094"
+    }
+   ]
+  },
+  {
+   "titulo": "Drama Queen",
+   "editorial": "Ivrea",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "El juego de la muerte",
+   "editorial": "Norma Editorial",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Fairy Tail. Las aventuras de Happy",
+   "editorial": "Norma Editorial",
+   "publicados": 7,
+   "total": 8,
+   "lanzamientos": [
+    {
+     "tomo": 8,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Fantasmas sin imagen",
+   "editorial": "Ivrea",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 4,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Fool Night",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 10,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 11,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495526",
+     "fuente": "https://www.milkywayediciones.com/products/fool-night-vol-11"
+    }
+   ]
+  },
+  {
+   "titulo": "Girlfriend & Girlfriend",
+   "editorial": "Ivrea",
+   "publicados": 10,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 11,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    },
+    {
+     "tomo": 12,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Gokushufudo: Yakuza amo de casa",
+   "editorial": "Ivrea",
+   "publicados": 16,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 17,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Haikyû!!",
+   "editorial": "Planeta Cómic",
+   "publicados": 43,
+   "total": 45,
+   "lanzamientos": [
+    {
+     "tomo": 44,
+     "fecha": "2027-01-20",
+     "isbn": "9791388103667",
+     "fuente": "https://www.planetadelibros.com/libro-haikyu-n-4445/465587"
+    }
+   ]
+  },
+  {
+   "titulo": "Hima-ten!",
+   "editorial": "Ivrea",
+   "publicados": 5,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Hitorijime My Hero",
+   "editorial": "Ivrea",
+   "publicados": 12,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 13,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Hokkaido Gals Are Super Adorable",
+   "editorial": "Ivrea",
+   "publicados": 10,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 11,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    },
+    {
+     "tomo": 12,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Inuyasha",
+   "editorial": "Planeta Cómic",
+   "publicados": 25,
+   "total": 30,
+   "lanzamientos": [
+    {
+     "tomo": 26,
+     "fecha": "2027-01-13",
+     "isbn": "9791388103728",
+     "fuente": "https://www.planetadelibros.com/libro-inuyasha-n-2630/465607"
+    }
+   ]
+  },
+  {
+   "titulo": "Iruma-kun en el Instituto Demoníaco",
+   "editorial": "Ivrea",
+   "publicados": 20,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 21,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Isekai Samurai",
+   "editorial": "Ivrea",
+   "publicados": 5,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Kagurabachi",
+   "editorial": "Planeta Cómic",
+   "publicados": 7,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 8,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103575",
+     "fuente": "https://www.planetadelibros.com/libro-kagurabachi-n-08/465576"
+    }
+   ]
+  },
+  {
+   "titulo": "Kill Blue",
+   "editorial": "Ivrea",
+   "publicados": 7,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 8,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    },
+    {
+     "tomo": 9,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Kindergarten Wars",
+   "editorial": "Norma Editorial",
+   "publicados": 13,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 14,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Kingdom",
+   "editorial": "Ivrea",
+   "publicados": 42,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 43,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "La cenicienta reencarnada no quiere usar zapatos de cristal",
+   "editorial": "Ivrea",
+   "publicados": 0,
+   "total": 1,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "La leyenda de las flores de nieve",
+   "editorial": "Planeta Cómic",
+   "publicados": 0,
+   "total": 5,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103810",
+     "fuente": "https://www.planetadelibros.com/libro-la-leyenda-de-las-flores-de-nieve-n-0105/465623"
+    }
+   ]
+  },
+  {
+   "titulo": "La nobleza de las flores",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 21,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 22,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495519",
+     "fuente": "https://www.milkywayediciones.com/products/la-nobleza-de-las-flores-vol-22"
+    }
+   ]
+  },
+  {
+   "titulo": "¿Las gals no soportan a los otakus?",
+   "editorial": "Ivrea",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Lector Omnisciente",
+   "editorial": "Planeta Cómic",
+   "publicados": 6,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 7,
+     "fecha": "2027-01-13",
+     "isbn": "9791388103650",
+     "fuente": "https://www.planetadelibros.com/libro-lector-omnisciente-n-07/465586"
+    }
+   ]
+  },
+  {
+   "titulo": "Llegando a ti",
+   "editorial": "Planeta Cómic",
+   "publicados": 25,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 26,
+     "fecha": "2027-01-27",
+     "isbn": "9791388103735",
+     "fuente": "https://www.planetadelibros.com/libro-llegando-a-ti-n-26/465608"
+    }
+   ]
+  },
+  {
+   "titulo": "Los extraños hábitos de Tsumiki Ogami",
+   "editorial": "Ivrea",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Los gatos del Louvre",
+   "editorial": "Planeta Cómic",
+   "publicados": 0,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2027-01-13",
+     "isbn": "9791388100963",
+     "fuente": "https://www.planetadelibros.com/libro-los-gatos-del-louvre-n-01/454101"
+    }
+   ]
+  },
+  {
+   "titulo": "Made in Abyss",
+   "editorial": "Ivrea",
+   "publicados": 14,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 15,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Magic Knight Rayearth (Segunda parte)",
+   "editorial": "Norma Editorial",
+   "publicados": 1,
+   "total": 2,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Medalist",
+   "editorial": "Ivrea",
+   "publicados": 10,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 11,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Mieruko-chan Slice of Horror",
+   "editorial": "Ivrea",
+   "publicados": 13,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 14,
+     "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Mirándote de perfil",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 5,
+   "total": 6,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495434",
+     "fuente": "https://www.milkywayediciones.com/products/mirandote-de-perfil-vol-6"
+    }
+   ]
+  },
+  {
+   "titulo": "Mis 100 novias que me quieren mogollón mogollón",
+   "editorial": "Ivrea",
+   "publicados": 16,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 17,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Misión: Familia Yozakura",
+   "editorial": "Norma Editorial",
+   "publicados": 20,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 21,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "My secretly hot husband",
+   "editorial": "Norma Editorial",
+   "publicados": 5,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Naruto Jump Remix",
+   "editorial": "Planeta Cómic",
+   "publicados": 16,
+   "total": 24,
+   "lanzamientos": [
+    {
+     "tomo": 17,
+     "fecha": "2027-01-13",
+     "isbn": "9788411614627",
+     "fuente": "https://www.planetadelibros.com/libro-naruto-jump-remix-n-1724/394156"
+    }
+   ]
+  },
+  {
+   "titulo": "One Piece Academia",
+   "editorial": "Planeta Cómic",
+   "publicados": 6,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 7,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103827",
+     "fuente": "https://www.planetadelibros.com/libro-one-piece-academia-n-07/465624"
+    }
+   ]
+  },
+  {
+   "titulo": "PPPPPP",
+   "editorial": "Ivrea",
+   "publicados": 5,
+   "total": 8,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2027-01-07",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    },
+    {
+     "tomo": 7,
+     "fecha": "2027-01-07",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    },
+    {
+     "tomo": 8,
+     "fecha": "2027-01-07",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Psyren",
+   "editorial": "Ivrea",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Rompiendo el hielo",
+   "editorial": "Norma Editorial",
+   "publicados": 12,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 13,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Saint Seiya. Los caballeros del Zodíaco (Final Edition)",
+   "editorial": "Planeta Cómic",
+   "publicados": 8,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 9,
+     "fecha": "2027-01-20",
+     "isbn": "9791388103803",
+     "fuente": "https://www.planetadelibros.com/libro-saint-seiya-los-caballeros-del-zodiaco-final-edition-n-9/465615"
+    }
+   ]
+  },
+  {
+   "titulo": "Saint Seiya: The Lost Canvas",
+   "editorial": "Ivrea",
+   "publicados": 9,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 10,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Sakamoto Days",
+   "editorial": "Ivrea",
+   "publicados": 26,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 27,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Shadow House",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 19,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 20,
+     "fecha": "2026-12-28",
+     "isbn": "9791388495397",
+     "fuente": "https://www.milkywayediciones.com/products/shadow-house-vol-20"
+    }
+   ]
+  },
+  {
+   "titulo": "Show-Ha Shoten!",
+   "editorial": "Norma Editorial",
+   "publicados": 10,
+   "total": 11,
+   "lanzamientos": [
+    {
+     "tomo": 11,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Shuumatsu no Valkyrie",
+   "editorial": "Ivrea",
+   "publicados": 27,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 28,
+     "fecha": "2027-01-21",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Splatoon Tintelia!",
+   "editorial": "Norma Editorial",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Star Wars Thrawn",
+   "editorial": "Planeta Cómic",
+   "publicados": 0,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103216",
+     "fuente": "https://www.planetadelibros.com/libro-star-wars-thrawn-n-01-manga/461204"
+    }
+   ]
+  },
+  {
+   "titulo": "¿Sueño o realidad?",
+   "editorial": "Ivrea",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Super Mario",
+   "editorial": "Planeta Cómic",
+   "publicados": 34,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 35,
+     "fecha": "2027-01-08",
+     "isbn": "9791388103551",
+     "fuente": "https://www.planetadelibros.com/libro-super-mario-n-35/465574"
+    }
+   ]
+  },
+  {
+   "titulo": "Sweet Home",
+   "editorial": "Norma Editorial",
+   "publicados": 7,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 8,
+     "fecha": "2027-01-15",
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "The JoJoLands",
+   "editorial": "Ivrea",
+   "publicados": 8,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 9,
+     "fecha": "2027-01-07",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "War of the Adults",
+   "editorial": "Ivrea",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 4,
+     "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  }
+ ]
 }

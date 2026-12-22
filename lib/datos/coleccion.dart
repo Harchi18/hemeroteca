@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../modelo/anime.dart';
+import '../modelo/fechas.dart';
 import '../modelo/serie.dart';
 import 'catalogo.dart';
+import 'tmdb.dart';
 
 class TomoEscaneado {
   const TomoEscaneado(this.serie, this.tomo);
@@ -13,79 +16,89 @@ class TomoEscaneado {
   bool get loTengo => serie.tengo.contains(tomo);
 }
 
-/// La colección entera: vive en memoria y se guarda en el móvil en cada cambio.
+/// Algo que está por salir: un tomo, un episodio o una peli.
+class Salida {
+  const Salida({
+    required this.fecha,
+    required this.titulo,
+    required this.detalle,
+    this.serie,
+    this.anime,
+  });
+
+  final DateTime fecha;
+  final String titulo;
+
+  /// «Tomo 5», «T2 E3», «Estreno».
+  final String detalle;
+  final Serie? serie;
+  final Anime? anime;
+}
+
+/// Todo lo del usuario: vive en memoria y se guarda en el móvil en cada cambio.
 class Coleccion extends ChangeNotifier {
   Coleccion(this._prefs, {DateTime Function()? ahora})
     : _ahora = ahora ?? DateTime.now {
+    _ilegibles = _prefs.getString(_claveIlegible);
     final guardado = _prefs.getString(_clave);
-    if (guardado != null) _series = _leer(guardado);
+    if (guardado == null) return;
+    try {
+      _poner(_leer(guardado));
+    } on FormatException {
+      // Se aparta antes de que el siguiente guardado lo pise.
+      _ilegibles = guardado;
+      _prefs.setString(_claveIlegible, guardado);
+    }
   }
 
   static const _clave = 'coleccion';
+  static const _claveIlegible = 'coleccion_ilegible';
   static const _version = 1;
 
   final SharedPreferences _prefs;
   final DateTime Function() _ahora;
   List<Serie> _series = [];
+  List<Anime> _animes = [];
+  Catalogo catalogo = const Catalogo([]);
+
+  /// Una colección que no se pudo leer al arrancar, guardada aparte.
+  String? get datosIlegibles => _ilegibles;
+  String? _ilegibles;
+
+  Future<void> descartarIlegibles() async {
+    _ilegibles = null;
+    notifyListeners();
+    await _prefs.remove(_claveIlegible);
+  }
 
   DateTime get hoy => _ahora();
 
-  List<Serie> get series => [..._series]
-    ..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
+  // Series
+
+  List<Serie> get series =>
+      [..._series]
+        ..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
 
   int get totalTomos => _series.fold(0, (n, s) => n + s.tengo.length);
 
-  Serie? porId(String id) {
-    for (final s in _series) {
-      if (s.id == id) return s;
-    }
-    return null;
-  }
-
-  static List<Serie> _leer(String texto) {
-    final json = jsonDecode(texto);
-    if (json is! Map<String, dynamic> || json['version'] != _version) {
-      throw const FormatException('No es una copia de Hemeroteca');
-    }
-    return [
-      for (final s in json['series'] as List)
-        Serie.desdeJson(s as Map<String, dynamic>),
-    ];
-  }
-
-  String exportar() => jsonEncode({
-    'version': _version,
-    'series': [for (final s in _series) s.aJson()],
-  });
-
-  /// Sustituye la colección. Si el texto no vale, lanza y no toca nada.
-  Future<int> importar(String texto) async {
-    final List<Serie> nuevas;
-    try {
-      nuevas = _leer(texto);
-    } on FormatException {
-      rethrow;
-    } catch (_) {
-      throw const FormatException('La copia está incompleta o dañada');
-    }
-    _series = nuevas;
-    await _guardar();
-    return nuevas.length;
-  }
-
-  Future<void> _guardar() async {
-    notifyListeners();
-    await _prefs.setString(_clave, exportar());
-  }
+  Serie? porId(String id) => _series.where((s) => s.id == id).firstOrNull;
 
   Future<void> poner(Serie serie) {
+    final completa = catalogo.aplicar(serie);
     final i = _series.indexWhere((s) => s.id == serie.id);
     if (i < 0) {
-      _series.add(serie);
+      _series.add(completa);
     } else {
-      _series[i] = serie;
+      _series[i] = completa;
     }
     return _guardar();
+  }
+
+  /// Cambia una serie partiendo siempre de como está ahora mismo, no de la
+  /// copia que tuviera la pantalla. Si ya no existe, no hace nada.
+  Future<void> _cambiar(String id, Serie Function(Serie) cambio) async {
+    final s = porId(id);
+    if (s != null) await poner(cambio(s));
   }
 
   Future<void> quitar(String id) {
@@ -93,25 +106,39 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
-  Future<void> cambiarTengo(String id, int tomo) {
-    final s = porId(id)!;
-    final tengo = {...s.tengo};
-    if (!tengo.remove(tomo)) tengo.add(tomo);
-    return poner(s.copia(tengo: tengo));
-  }
+  Future<void> marcar(String id, int tomo, {required bool tengo}) => _cambiar(
+    id,
+    (s) => s.copia(
+      tengo: tengo ? {...s.tengo, tomo} : ({...s.tengo}..remove(tomo)),
+    ),
+  );
 
-  Future<void> cambiarLeido(String id, int tomo) {
-    final s = porId(id)!;
-    final leidos = {...s.leidos};
-    if (!leidos.remove(tomo)) leidos.add(tomo);
-    return poner(s.copia(leidos: leidos));
-  }
+  Future<void> marcarLeido(String id, int tomo, {required bool leido}) =>
+      _cambiar(
+        id,
+        (s) => s.copia(
+          leidos: leido ? {...s.leidos, tomo} : ({...s.leidos}..remove(tomo)),
+        ),
+      );
 
-  /// Asocia el código a un tomo para reconocerlo la próxima vez.
-  Future<void> recordarIsbn(String id, int tomo, String isbn) {
-    final s = porId(id)!;
-    return poner(s.copia(isbns: {...s.isbns, isbn: tomo}));
-  }
+  /// Apunta a mano cuándo sale un tomo o, con [fecha] a null, lo quita y deja
+  /// que mande el catálogo.
+  Future<void> apuntarFecha(String id, int tomo, DateTime? fecha) => _cambiar(
+    id,
+    (s) => s.copia(
+      lanzamientos: [
+        for (final l in s.lanzamientos)
+          if (l.tomo != tomo) l,
+        if (fecha != null) Lanzamiento(tomo: tomo, fecha: fecha, manual: true),
+      ],
+    ),
+  );
+
+  Future<void> recordarIsbn(String id, int tomo, String isbn) =>
+      _cambiar(id, (s) => s.copia(isbns: {...s.isbns, isbn: tomo}));
+
+  Future<void> olvidarIsbn(String id, String isbn) =>
+      _cambiar(id, (s) => s.sinIsbn(isbn));
 
   TomoEscaneado? buscarIsbn(String isbn) {
     for (final s in _series) {
@@ -121,15 +148,175 @@ class Coleccion extends ChangeNotifier {
     return null;
   }
 
-  Future<void> aplicarCatalogo(Catalogo catalogo) {
-    _series = [for (final s in _series) catalogo.aplicar(s)];
+  Future<void> usarCatalogo(Catalogo nuevo) {
+    catalogo = nuevo;
+    _series = [for (final s in _series) nuevo.aplicar(s)];
     return _guardar();
   }
 
-  /// Lo que falta por salir de tus series, por fecha.
-  List<(Serie, Lanzamiento)> get proximos => [
-    for (final s in _series)
-      for (final l in s.lanzamientos)
-        if (!s.tengo.contains(l.tomo) && !l.haSalido(hoy)) (s, l),
-  ]..sort((a, b) => a.$2.fecha.compareTo(b.$2.fecha));
+  // Anime
+
+  /// Lo que estás viendo primero, luego por título.
+  List<Anime> get animes => [..._animes]
+    ..sort((a, b) {
+      final porEstado = a.estado.index.compareTo(b.estado.index);
+      return porEstado != 0
+          ? porEstado
+          : normalizar(a.titulo).compareTo(normalizar(b.titulo));
+    });
+
+  Anime? animePorId(String id) => _animes.where((a) => a.id == id).firstOrNull;
+
+  /// En TMDB las pelis y las series se numeran por separado.
+  Anime? animeConTmdb(TipoAnime tipo, int tmdbId) =>
+      _animes.where((a) => a.tipo == tipo && a.tmdbId == tmdbId).firstOrNull;
+
+  Future<void> ponerAnime(Anime anime) {
+    final i = _animes.indexWhere((a) => a.id == anime.id);
+    if (i < 0) {
+      _animes.add(anime);
+    } else {
+      _animes[i] = anime;
+    }
+    return _guardar();
+  }
+
+  Future<void> quitarAnime(String id) {
+    _animes.removeWhere((a) => a.id == id);
+    return _guardar();
+  }
+
+  /// Pregunta a TMDB por episodios nuevos, como mucho una vez al día.
+  Future<void> actualizarAnimes(Tmdb tmdb) async {
+    final dia = fechaIso(hoy);
+    if (_prefs.getString('animesAlDia') == dia) return;
+    final pendientes = [
+      for (final a in _animes)
+        if (a.tmdbId != null &&
+            a.estado != EstadoAnime.dejada &&
+            (a.tipo == TipoAnime.serie || a.estado != EstadoAnime.vista))
+          a,
+    ];
+    var cambios = false;
+    var sinRed = false;
+    for (final a in pendientes) {
+      final Anime nuevo;
+      try {
+        nuevo = await tmdb.completar(a);
+      } catch (e) {
+        sinRed = e is ErrorTmdb && e.sinRed;
+        if (sinRed) break;
+        continue; // Una ficha rota no frena a las demás.
+      }
+      final i = _animes.indexWhere((x) => x.id == a.id);
+      if (i < 0) continue;
+      // Solo lo de TMDB: el usuario puede haber tocado el resto mientras.
+      _animes[i] = _animes[i].copia(
+        episodios: () => nuevo.episodios,
+        cartel: () => nuevo.cartel,
+        estreno: () => nuevo.estreno,
+      );
+      cambios = true;
+    }
+    // Sin red se reintenta la próxima vez que se abra la app.
+    if (!sinRed) await _prefs.setString('animesAlDia', dia);
+    if (cambios) await _guardar();
+  }
+
+  // Lo que viene
+
+  List<Salida> get proximas {
+    final ahora = hoy;
+    return [
+      for (final s in _series)
+        for (final l in s.lanzamientos)
+          if (!s.tengo.contains(l.tomo) && diasHasta(l.fecha, ahora) >= 0)
+            Salida(
+              fecha: l.fecha,
+              titulo: s.titulo,
+              detalle: s.total == 1 ? 'Tomo único' : 'Tomo ${l.tomo}',
+              serie: s,
+            ),
+      for (final a in _animes)
+        if (a.estreno case final e?
+            when a.estado != EstadoAnime.dejada &&
+                (a.tipo == TipoAnime.serie || a.estado != EstadoAnime.vista) &&
+                diasHasta(e.fecha, ahora) >= 0)
+          Salida(
+            fecha: e.fecha,
+            titulo: a.titulo,
+            detalle: e.etiqueta,
+            anime: a,
+          ),
+    ]..sort((a, b) {
+      final porFecha = a.fecha.compareTo(b.fecha);
+      return porFecha != 0 ? porFecha : a.titulo.compareTo(b.titulo);
+    });
+  }
+
+  // Guardar, copiar y restaurar
+
+  static (List<Serie>, List<Anime>) _leer(String texto) {
+    final Object? json;
+    try {
+      json = jsonDecode(texto.trim());
+    } on FormatException {
+      throw const FormatException('Esto no es una copia de Hemeroteca');
+    }
+    if (json is! Map<String, dynamic> || json['version'] is! int) {
+      throw const FormatException('Esto no es una copia de Hemeroteca');
+    }
+    if (json['version'] as int > _version) {
+      throw const FormatException(
+        'La copia es de una versión más nueva de la app',
+      );
+    }
+    try {
+      return (
+        [
+          for (final s in json['series'] as List)
+            Serie.desdeJson(s as Map<String, dynamic>),
+        ],
+        [
+          for (final a in json['animes'] as List? ?? [])
+            Anime.desdeJson(a as Map<String, dynamic>),
+        ],
+      );
+    } catch (_) {
+      throw const FormatException('La copia está incompleta o dañada');
+    }
+  }
+
+  void _poner((List<Serie>, List<Anime>) datos) {
+    _series = datos.$1;
+    _animes = datos.$2;
+  }
+
+  String exportar() => jsonEncode({
+    'version': _version,
+    'series': [for (final s in _series) s.aJson()],
+    'animes': [for (final a in _animes) a.aJson()],
+  });
+
+  /// Cuántas series y animes trae una copia, sin restaurarla todavía.
+  (int, int) revisarCopia(String texto) {
+    final (series, animes) = _leer(texto);
+    return (series.length, animes.length);
+  }
+
+  /// Sustituye todo. Si el texto no vale, lanza [FormatException] y no toca
+  /// nada.
+  Future<void> importar(String texto) {
+    _poner(_leer(texto));
+    return usarCatalogo(catalogo);
+  }
+
+  int get numeroDeSeries => _series.length;
+  int get numeroDeAnimes => _animes.length;
+
+  Future<void> _guardar() async {
+    final texto = exportar();
+    notifyListeners();
+    await _prefs.setString(_clave, texto);
+  }
 }

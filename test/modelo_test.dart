@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/datos/catalogo.dart';
+import 'package:hemeroteca/modelo/anime.dart';
 import 'package:hemeroteca/modelo/fechas.dart';
 import 'package:hemeroteca/modelo/serie.dart';
 import 'package:hemeroteca/modelo/tomos.dart';
@@ -11,11 +12,18 @@ void main() {
     test('lee rangos y sueltos', () {
       expect(leerTomos('1-3, 5'), {1, 2, 3, 5});
       expect(leerTomos(''), isEmpty);
+      expect(leerTomos('0-2'), {0, 1, 2});
     });
     test('rechaza lo que no entiende', () {
-      for (final malo in ['a', '5-2', '0', '1-', '1 2']) {
+      for (final malo in ['a', '5-2', '1000', '1-', '1 2']) {
         expect(() => leerTomos(malo), throwsFormatException, reason: malo);
       }
+    });
+    test('enumera como se diría', () {
+      expect(enumerarTomos([7]), 'el 7');
+      expect(enumerarTomos([7, 9]), 'el 7 y el 9');
+      expect(enumerarTomos([1, 2, 3, 7]), 'los tomos 1-3, 7');
+      expect(tomosHablados({1, 2, 3}), '1 al 3');
     });
     test('escribe agrupando', () {
       expect(escribirTomos({5, 1, 3, 2}), '1-3, 5');
@@ -91,9 +99,11 @@ void main() {
   });
 
   group('catálogo', () {
-    final catalogo = Catalogo.desdeTexto('''
+    final catalogo = Catalogo.desdeTexto(
+      '''
 {"version":1,"series":[{"titulo":"Serie Ñoña!","editorial":"Una","publicados":4,
-"lanzamientos":[{"tomo":5,"fecha":"2027-01-15"},{"tomo":6,"fecha":"2027-03-15"}]}]}''');
+"lanzamientos":[{"tomo":5,"fecha":"2027-01-15"},{"tomo":6,"fecha":"2027-03-15"}]}]}''',
+    );
 
     test('casa sin mirar tildes ni signos', () {
       final s = catalogo.aplicar(const Serie(id: '1', titulo: 'serie nona'));
@@ -117,6 +127,25 @@ void main() {
       );
       expect(s.lanzamientos, hasLength(2));
       expect(s.lanzamientoDe(5)!.fecha, mia);
+    });
+  });
+
+  group('anime', () {
+    const a = Anime(id: '1', titulo: 'X', vistos: 11, episodios: 12);
+    test('el último episodio la da por vista', () {
+      expect(a.conUnoMas(hoy).estado, EstadoAnime.vista);
+    });
+    test('si hay otro anunciado sigue en marcha', () {
+      final b = a.copia(
+        estreno: () => Estreno(fecha: DateTime(2027, 1, 3), etiqueta: 'T2 E1'),
+      );
+      expect(b.conUnoMas(hoy).estado, EstadoAnime.viendo);
+    });
+    test('nunca pasa del total', () {
+      expect(a.copia(vistos: 12).conUnoMas(hoy).vistos, 12);
+    });
+    test('marcarla vista completa los episodios', () {
+      expect(a.conEstado(EstadoAnime.vista).vistos, 12);
     });
   });
 }

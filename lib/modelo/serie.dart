@@ -1,4 +1,13 @@
 import 'fechas.dart';
+import 'tomos.dart';
+
+/// Los datos pueden venir de una copia pegada a mano: se comprueban al leer.
+int _tomo(Object? n) {
+  if (n is int && n >= 0 && n <= maximoTomo) return n;
+  throw FormatException('«$n» no es un número de tomo');
+}
+
+int? _tomoONada(Object? n) => n == null ? null : _tomo(n);
 
 class Lanzamiento {
   const Lanzamiento({
@@ -18,7 +27,7 @@ class Lanzamiento {
   bool haSalido(DateTime hoy) => diasHasta(fecha, hoy) <= 0;
 
   factory Lanzamiento.desdeJson(Map<String, dynamic> j) => Lanzamiento(
-    tomo: j['tomo'] as int,
+    tomo: _tomo(j['tomo']),
     fecha: soloDia(DateTime.parse(j['fecha'] as String)),
     isbn: j['isbn'] as String?,
     manual: j['manual'] as bool? ?? false,
@@ -81,7 +90,8 @@ class Serie {
   int get ultimoMio => tengo.fold(0, (a, b) => a > b ? a : b);
 
   bool get completa =>
-      total != null && List.generate(total!, (i) => i + 1).every(tengo.contains);
+      total != null &&
+      List.generate(total!, (i) => i + 1).every(tengo.contains);
 
   Lanzamiento? lanzamientoDe(int tomo) {
     for (final l in lanzamientos) {
@@ -107,6 +117,10 @@ class Serie {
     if (publicados != null && toca > publicados!) return Compra(huecos: huecos);
     return Compra(huecos: huecos, siguiente: toca);
   }
+
+  /// Con las prisas de la tienda se marca lo que no es: esto quita un código
+  /// mal asociado.
+  Serie sinIsbn(String isbn) => copia(isbns: {...isbns}..remove(isbn));
 
   /// Hasta qué tomo pintar la cuadrícula: siempre uno más de los que tienes.
   int get tomosVisibles {
@@ -153,11 +167,14 @@ class Serie {
     id: j['id'] as String,
     titulo: j['titulo'] as String,
     editorial: j['editorial'] as String? ?? '',
-    total: j['total'] as int?,
-    publicados: j['publicados'] as int?,
-    tengo: {...(j['tengo'] as List? ?? []).cast<int>()},
-    leidos: {...(j['leidos'] as List? ?? []).cast<int>()},
-    isbns: (j['isbns'] as Map<String, dynamic>? ?? {}).cast<String, int>(),
+    total: _tomoONada(j['total']),
+    publicados: _tomoONada(j['publicados']),
+    tengo: {for (final n in j['tengo'] as List? ?? []) _tomo(n)},
+    leidos: {for (final n in j['leidos'] as List? ?? []) _tomo(n)},
+    isbns: {
+      for (final e in (j['isbns'] as Map<String, dynamic>? ?? {}).entries)
+        e.key: _tomo(e.value),
+    },
     lanzamientos: [
       for (final l in j['lanzamientos'] as List? ?? [])
         Lanzamiento.desdeJson(l as Map<String, dynamic>),

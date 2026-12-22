@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../datos/coleccion.dart';
 import '../modelo/serie.dart';
@@ -26,8 +26,9 @@ class MiColeccion extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
-            '${series.length} ${series.length == 1 ? 'serie' : 'series'} · '
-            '${coleccion.totalTomos} tomos',
+            '${series.length} ${series.length == 1 ? 'serie' : 'series'}, '
+            '${coleccion.totalTomos} '
+            '${coleccion.totalTomos == 1 ? 'tomo' : 'tomos'}',
             style: t.textTheme.bodyLarge?.copyWith(
               color: t.colorScheme.onSurfaceVariant,
             ),
@@ -66,7 +67,7 @@ class MiColeccion extends StatelessWidget {
     return [
       if (s.editorial.isNotEmpty) s.editorial,
       tomos,
-      if (s.completa) 'Completa',
-    ].join(' · ');
+      if (s.completa) 'completa',
+    ].join(', ');
   }
 }
