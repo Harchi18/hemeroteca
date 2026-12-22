@@ -161,6 +161,8 @@ class _FilaState extends State<_Fila> {
                   children: [
                     Text(
                       serie.titulo,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: tinta,
                         fontSize: 18,
