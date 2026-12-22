@@ -55,7 +55,8 @@ class DetalleSerie extends StatelessWidget {
     final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     if (!loTenia) return;
     avisos.showSnackBar(
-      SnackBar(persist: false,
+      SnackBar(
+        persist: false,
         content: Text('Quitado el $tomo'),
         action: SnackBarAction(
           label: 'Deshacer',
@@ -96,87 +97,90 @@ class DetalleSerie extends StatelessWidget {
             ),
           ],
         ),
-        body: SafeArea(top: false, child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                serie.titulo,
-                style: t.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.8,
-                ),
-              ),
-            ),
-            if (serie.editorial.isNotEmpty)
-              Text(
-                serie.editorial,
-                style: t.textTheme.bodyLarge?.copyWith(color: gris),
-              ),
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (
-                  var n = serie.tengo.contains(0) ? 0 : 1;
-                  n <= serie.tomosVisibles;
-                  n++
-                )
-                  _Tomo(
-                    numero: n,
-                    papel: papelDe(serie.titulo),
-                    tengo: serie.tengo.contains(n),
-                    leido: serie.leidos.contains(n),
-                    alTocar: () => _tocar(context, serie, n),
-                    alMantener: () => coleccion.marcarLeido(
-                      id,
-                      n,
-                      leido: !serie.leidos.contains(n),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
-              style: t.textTheme.bodyMedium?.copyWith(color: gris),
-            ),
-            if (puedeSalirOtro) ...[
-              const SizedBox(height: 24),
-              if (salida != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Tomo $toca: ${diaYMes(salida.fecha)} de '
-                    '${salida.fecha.year}. '
-                    '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
-                    style: t.textTheme.bodyLarge,
+        body: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  serie.titulo,
+                  style: t.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.8,
                   ),
                 ),
+              ),
+              if (serie.editorial.isNotEmpty)
+                Text(
+                  serie.editorial,
+                  style: t.textTheme.bodyLarge?.copyWith(color: gris),
+                ),
+              const SizedBox(height: 20),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _apuntarFecha(context, toca),
-                    icon: const Icon(Icons.event_outlined),
-                    label: Text(
-                      salida == null
-                          ? 'Apuntar cuándo sale el $toca'
-                          : 'Cambiar fecha',
-                    ),
-                  ),
-                  if (salida?.manual ?? false)
-                    TextButton(
-                      onPressed: () => coleccion.apuntarFecha(id, toca, null),
-                      child: const Text('Quitar fecha'),
+                  for (
+                    var n = serie.tengo.contains(0) ? 0 : 1;
+                    n <= serie.tomosVisibles;
+                    n++
+                  )
+                    _Tomo(
+                      numero: n,
+                      papel: papelDe(serie.titulo),
+                      tengo: serie.tengo.contains(n),
+                      leido: serie.leidos.contains(n),
+                      alTocar: () => _tocar(context, serie, n),
+                      alMantener: () => coleccion.marcarLeido(
+                        id,
+                        n,
+                        leido: !serie.leidos.contains(n),
+                      ),
                     ),
                 ],
               ),
+              const SizedBox(height: 12),
+              Text(
+                'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
+                style: t.textTheme.bodyMedium?.copyWith(color: gris),
+              ),
+              if (puedeSalirOtro) ...[
+                const SizedBox(height: 24),
+                if (salida != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Tomo $toca: ${diaYMes(salida.fecha)} de '
+                      '${salida.fecha.year}. '
+                      '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
+                      style: t.textTheme.bodyLarge,
+                    ),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _apuntarFecha(context, toca),
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(
+                        salida == null
+                            ? 'Apuntar cuándo sale el $toca'
+                            : 'Cambiar fecha',
+                      ),
+                    ),
+                    if (salida?.manual ?? false)
+                      TextButton(
+                        onPressed: () => coleccion.apuntarFecha(id, toca, null),
+                        child: const Text('Quitar fecha'),
+                      ),
+                  ],
+                ),
+              ],
             ],
-          ],
-        )),
+          ),
+        ),
       );
     },
   );

@@ -94,57 +94,60 @@ class _EditarSerieState extends State<EditarSerie> {
     appBar: AppBar(
       title: Text(widget.serie == null ? 'Añadir serie' : 'Editar serie'),
     ),
-    body: SafeArea(top: false, child: Form(
-      key: _formulario,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Autocomplete<FichaCatalogo>(
-            textEditingController: _titulo,
-            focusNode: _focoTitulo,
-            displayStringForOption: (f) => f.titulo,
-            optionsBuilder: _sugerencias,
-            onSelected: (f) => _editorial.text = f.editorial,
-            fieldViewBuilder: (_, campo, foco, _) => TextFormField(
-              controller: campo,
-              focusNode: foco,
-              autofocus: widget.serie == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Título'),
-              validator: _validarTitulo,
+    body: SafeArea(
+      top: false,
+      child: Form(
+        key: _formulario,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Autocomplete<FichaCatalogo>(
+              textEditingController: _titulo,
+              focusNode: _focoTitulo,
+              displayStringForOption: (f) => f.titulo,
+              optionsBuilder: _sugerencias,
+              onSelected: (f) => _editorial.text = f.editorial,
+              fieldViewBuilder: (_, campo, foco, _) => TextFormField(
+                controller: campo,
+                focusNode: foco,
+                autofocus: widget.serie == null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Título'),
+                validator: _validarTitulo,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _editorial,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Editorial (opcional)',
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _editorial,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Editorial (opcional)',
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _tomos,
-            decoration: const InputDecoration(
-              labelText: 'Tomos que tienes',
-              hintText: '1-14, 16',
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _tomos,
+              decoration: const InputDecoration(
+                labelText: 'Tomos que tienes',
+                hintText: '1-14, 16',
+              ),
+              validator: _validarTomos,
             ),
-            validator: _validarTomos,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _total,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Total de tomos (opcional)',
-              helperText: 'Solo si la serie ya ha terminado',
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _total,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Total de tomos (opcional)',
+                helperText: 'Solo si la serie ya ha terminado',
+              ),
+              validator: _validarTotal,
             ),
-            validator: _validarTotal,
-          ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _guardar, child: const Text('Guardar')),
-        ],
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+          ],
+        ),
       ),
-    )),
+    ),
   );
 }

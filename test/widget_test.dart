@@ -209,7 +209,9 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: p);
     }
-    await t.tapAt(t.getTopLeft(find.textContaining('Una serie')).translate(8, 8));
+    await t.tapAt(
+      t.getTopLeft(find.textContaining('Una serie')).translate(8, 8),
+    );
     await t.pumpAndSettle();
     expect(find.byTooltip('Editar serie'), findsOneWidget);
     expect(t.takeException(), isNull);

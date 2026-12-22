@@ -79,7 +79,9 @@ class Tienda extends StatelessWidget {
 
   String _espera(Serie s, DateTime hoy) {
     final l = s.compra(hoy).enEspera;
-    final hasta = s.tengo.isEmpty ? 'Aún no tienes ninguno' : 'Tienes hasta el ${s.ultimoMio}';
+    final hasta = s.tengo.isEmpty
+        ? 'Aún no tienes ninguno'
+        : 'Tienes hasta el ${s.ultimoMio}';
     return l == null
         ? '$hasta. El ${s.ultimoMio + 1} no tiene fecha.'
         : '$hasta. El ${l.tomo} sale el ${diaYMes(l.fecha)}.';
@@ -119,7 +121,8 @@ class _FilaState extends State<_Fila> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(persist: false,
+        SnackBar(
+          persist: false,
           content: Text('${widget.serie.titulo} $numero, comprado'),
           action: SnackBarAction(
             label: 'Deshacer',

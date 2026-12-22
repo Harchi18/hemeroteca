@@ -94,105 +94,110 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     final titulo = t.titleMedium?.copyWith(fontWeight: FontWeight.w800);
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
-      body: SafeArea(top: false, child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Text('Copia de seguridad', style: titulo),
-          const SizedBox(height: 4),
-          const Text(
-            'Tu colección solo está en este móvil. Haz una copia de vez en '
-            'cuando y antes de cambiar de teléfono.',
-          ),
-          const SizedBox(height: 8),
-          ListenableBuilder(
-            listenable: widget.ajustes,
-            builder: (_, _) => Text(
-              widget.ajustes.ultimaCopia == null
-                  ? 'Todavía no has hecho ninguna.'
-                  : 'Última copia: ${diaYMes(widget.ajustes.ultimaCopia!)} de '
-                        '${widget.ajustes.ultimaCopia!.year}.',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            Text('Copia de seguridad', style: titulo),
+            const SizedBox(height: 4),
+            const Text(
+              'Tu colección solo está en este móvil. Haz una copia de vez en '
+              'cuando y antes de cambiar de teléfono.',
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              FilledButton.tonal(
-                onPressed: _copiar,
-                child: const Text('Hacer copia'),
-              ),
-              OutlinedButton(
-                onPressed: _restaurar,
-                child: const Text('Restaurar copia'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-          Text('Buscador de anime', style: titulo),
-          const SizedBox(height: 4),
-          const Text(
-            'Crea una cuenta gratis en themoviedb.org, entra en Ajustes > API '
-            'y pega aquí la clave. Se queda en este móvil.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _clave,
-            obscureText: !_verClave,
-            autocorrect: false,
-            enableSuggestions: false,
-            onSubmitted: (_) => _guardarClave(),
-            decoration: InputDecoration(
-              labelText: 'Clave de TMDB',
-              suffixIcon: IconButton(
-                tooltip: _verClave ? 'Ocultar clave' : 'Ver clave',
-                icon: Icon(_verClave ? Icons.visibility_off : Icons.visibility),
-                onPressed: () => setState(() => _verClave = !_verClave),
+            const SizedBox(height: 8),
+            ListenableBuilder(
+              listenable: widget.ajustes,
+              builder: (_, _) => Text(
+                widget.ajustes.ultimaCopia == null
+                    ? 'Todavía no has hecho ninguna.'
+                    : 'Última copia: ${diaYMes(widget.ajustes.ultimaCopia!)} de '
+                          '${widget.ajustes.ultimaCopia!.year}.',
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonal(
-              onPressed: _guardarClave,
-              child: const Text('Guardar clave'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton.tonal(
+                  onPressed: _copiar,
+                  child: const Text('Hacer copia'),
+                ),
+                OutlinedButton(
+                  onPressed: _restaurar,
+                  child: const Text('Restaurar copia'),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 32),
-          Text('Créditos', style: titulo),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SvgPicture.network(
-              _logoTmdb,
-              height: 22,
-              semanticsLabel: 'TMDB',
-              placeholderBuilder: (_) => const Text('TMDB'),
-              errorBuilder: (_, _, _) => const Text('TMDB'),
+            const SizedBox(height: 32),
+            Text('Buscador de anime', style: titulo),
+            const SizedBox(height: 4),
+            const Text(
+              'Crea una cuenta gratis en themoviedb.org, entra en Ajustes > API '
+              'y pega aquí la clave. Se queda en este móvil.',
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Datos y carteles de anime de TMDB. This product uses the TMDB API '
-            'but is not endorsed or certified by TMDB.',
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Las fechas de los tomos salen de los anuncios de las editoriales.',
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'Hemeroteca',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _clave,
+              obscureText: !_verClave,
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: (_) => _guardarClave(),
+              decoration: InputDecoration(
+                labelText: 'Clave de TMDB',
+                suffixIcon: IconButton(
+                  tooltip: _verClave ? 'Ocultar clave' : 'Ver clave',
+                  icon: Icon(
+                    _verClave ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: () => setState(() => _verClave = !_verClave),
+                ),
               ),
-              child: const Text('Licencias'),
             ),
-          ),
-        ],
-      )),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonal(
+                onPressed: _guardarClave,
+                child: const Text('Guardar clave'),
+              ),
+            ),
+            const SizedBox(height: 32),
+            Text('Créditos', style: titulo),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SvgPicture.network(
+                _logoTmdb,
+                height: 22,
+                semanticsLabel: 'TMDB',
+                placeholderBuilder: (_) => const Text('TMDB'),
+                errorBuilder: (_, _, _) => const Text('TMDB'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Datos y carteles de anime de TMDB. This product uses the TMDB API '
+              'but is not endorsed or certified by TMDB.',
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Las fechas de los tomos salen de los anuncios de las editoriales.',
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Hemeroteca',
+                ),
+                child: const Text('Licencias'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

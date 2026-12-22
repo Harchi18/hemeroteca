@@ -157,130 +157,135 @@ class _EditarAnimeState extends State<EditarAnime> {
             ),
         ],
       ),
-      body: SafeArea(top: false, child: Form(
-        key: _formulario,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Cartel(anime: _a, ancho: 88),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextFormField(
-                        controller: _titulo,
-                        textCapitalization: TextCapitalization.sentences,
-                        minLines: 1,
-                        maxLines: 3,
-                        decoration: const InputDecoration(labelText: 'Título'),
-                        validator: (v) => v == null || v.trim().isEmpty
-                            ? 'Escribe el título'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      if (_a.tmdbId == null)
-                        SegmentedButton<TipoAnime>(
-                          segments: [
-                            for (final x in TipoAnime.values)
-                              ButtonSegment(value: x, label: Text(x.nombre)),
-                          ],
-                          selected: {_a.tipo},
-                          onSelectionChanged: (s) =>
-                              setState(() => _a = _a.copia(tipo: s.single)),
-                        )
-                      else
-                        Text(
-                          [
-                            _a.tipo.nombre,
-                            if (_a.anio != null) '${_a.anio}',
-                          ].join(', '),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Text('Estado', style: rotulo),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final e in EstadoAnime.values)
-                  ChoiceChip(
-                    label: Text(e.nombre),
-                    selected: _a.estado == e,
-                    onSelected: (_) => _elegirEstado(e),
-                  ),
-              ],
-            ),
-            if (_a.tipo == TipoAnime.serie) ...[
-              const SizedBox(height: 24),
+      body: SafeArea(
+        top: false,
+        child: Form(
+          key: _formulario,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Cartel(anime: _a, ancho: 88),
+                  const SizedBox(width: 16),
                   Expanded(
-                    child: TextFormField(
-                      controller: _vistos,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: numeros,
-                      decoration: const InputDecoration(
-                        labelText: 'Episodios vistos',
-                      ),
-                      validator: _validarVistos,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _episodios,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: numeros,
-                      decoration: const InputDecoration(labelText: 'Total'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextFormField(
+                          controller: _titulo,
+                          textCapitalization: TextCapitalization.sentences,
+                          minLines: 1,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            labelText: 'Título',
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? 'Escribe el título'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        if (_a.tmdbId == null)
+                          SegmentedButton<TipoAnime>(
+                            segments: [
+                              for (final x in TipoAnime.values)
+                                ButtonSegment(value: x, label: Text(x.nombre)),
+                            ],
+                            selected: {_a.tipo},
+                            onSelectionChanged: (s) =>
+                                setState(() => _a = _a.copia(tipo: s.single)),
+                          )
+                        else
+                          Text(
+                            [
+                              _a.tipo.nombre,
+                              if (_a.anio != null) '${_a.anio}',
+                            ].join(', '),
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ],
-            const SizedBox(height: 24),
-            Text(
-              _a.nota == null ? 'Tu nota: sin poner' : 'Tu nota: ${_a.nota}',
-              style: rotulo,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var n = 1; n <= 10; n++)
-                  ChoiceChip(
-                    label: Text('$n'),
-                    showCheckmark: false,
-                    selected: _a.nota == n,
-                    onSelected: (si) => setState(
-                      () => _a = _a.copia(nota: () => si ? n : null),
+              const SizedBox(height: 24),
+              Text('Estado', style: rotulo),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final e in EstadoAnime.values)
+                    ChoiceChip(
+                      label: Text(e.nombre),
+                      selected: _a.estado == e,
+                      onSelected: (_) => _elegirEstado(e),
                     ),
-                  ),
+                ],
+              ),
+              if (_a.tipo == TipoAnime.serie) ...[
+                const SizedBox(height: 24),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _vistos,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: numeros,
+                        decoration: const InputDecoration(
+                          labelText: 'Episodios vistos',
+                        ),
+                        validator: _validarVistos,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _episodios,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: numeros,
+                        decoration: const InputDecoration(labelText: 'Total'),
+                      ),
+                    ),
+                  ],
+                ),
               ],
-            ),
-            if (estreno != null &&
-                diasHasta(estreno.fecha, widget.coleccion.hoy) >= 0) ...[
               const SizedBox(height: 24),
               Text(
-                '${estreno.etiqueta}: ${diaYMes(estreno.fecha)}. '
-                '${cuentaAtras(estreno.fecha, widget.coleccion.hoy)}.',
-                style: t.textTheme.bodyLarge,
+                _a.nota == null ? 'Tu nota: sin poner' : 'Tu nota: ${_a.nota}',
+                style: rotulo,
               ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var n = 1; n <= 10; n++)
+                    ChoiceChip(
+                      label: Text('$n'),
+                      showCheckmark: false,
+                      selected: _a.nota == n,
+                      onSelected: (si) => setState(
+                        () => _a = _a.copia(nota: () => si ? n : null),
+                      ),
+                    ),
+                ],
+              ),
+              if (estreno != null &&
+                  diasHasta(estreno.fecha, widget.coleccion.hoy) >= 0) ...[
+                const SizedBox(height: 24),
+                Text(
+                  '${estreno.etiqueta}: ${diaYMes(estreno.fecha)}. '
+                  '${cuentaAtras(estreno.fecha, widget.coleccion.hoy)}.',
+                  style: t.textTheme.bodyLarge,
+                ),
+              ],
+              const SizedBox(height: 28),
+              FilledButton(onPressed: _guardar, child: const Text('Guardar')),
             ],
-            const SizedBox(height: 28),
-            FilledButton(onPressed: _guardar, child: const Text('Guardar')),
-          ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }
