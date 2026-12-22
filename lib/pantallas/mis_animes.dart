@@ -153,8 +153,7 @@ class _Fila extends StatelessWidget {
                 onPressed: () =>
                     coleccion.ponerAnime(a.conUnoMas(coleccion.hoy)),
               )
-            else if (a.tipo == TipoAnime.peli &&
-                a.estado != EstadoAnime.vista)
+            else if (a.tipo == TipoAnime.peli && a.estado != EstadoAnime.vista)
               IconButton(
                 tooltip: 'Marcar vista',
                 icon: const Icon(Icons.check_circle_outline),
@@ -215,7 +214,9 @@ class Cartel extends StatelessWidget {
       color: papelDe(anime.titulo),
       child: Center(
         child: Text(
-          anime.titulo.isEmpty ? '' : anime.titulo.characters.first.toUpperCase(),
+          anime.titulo.isEmpty
+              ? ''
+              : anime.titulo.characters.first.toUpperCase(),
           textScaler: TextScaler.noScaling,
           style: TextStyle(
             color: tinta,

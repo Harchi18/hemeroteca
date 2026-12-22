@@ -30,10 +30,8 @@ String _catalogo(String fecha, {int publicados = 1}) => jsonEncode({
   ],
 });
 
-http.Response _json(Object o) => http.Response.bytes(
-  utf8.encode(jsonEncode(o)),
-  200,
-);
+http.Response _json(Object o) =>
+    http.Response.bytes(utf8.encode(jsonEncode(o)), 200);
 
 void main() {
   group('guardar y restaurar', () {
@@ -181,7 +179,12 @@ void main() {
         'a' * 32,
         cliente: MockClient((r) async {
           pedida = r.url;
-          Map<String, Object?> fila(int id, String tipo, String idioma, int g) => {
+          Map<String, Object?> fila(
+            int id,
+            String tipo,
+            String idioma,
+            int g,
+          ) => {
             'id': id,
             'media_type': tipo,
             'original_language': idioma,
@@ -217,7 +220,9 @@ void main() {
       );
       expect(
         tmdb.buscar('algo'),
-        throwsA(isA<ErrorTmdb>().having((e) => e.mensaje, '', contains('clave'))),
+        throwsA(
+          isA<ErrorTmdb>().having((e) => e.mensaje, '', contains('clave')),
+        ),
       );
     });
 
@@ -253,7 +258,10 @@ void main() {
       await c.actualizarAnimes(tmdb);
       expect(peticiones, 1);
       final a = c.animes.single;
-      expect((a.titulo, a.vistos, a.nota, a.episodios), ('Mi título', 12, 8, 24));
+      expect(
+        (a.titulo, a.vistos, a.nota, a.episodios),
+        ('Mi título', 12, 8, 24),
+      );
       expect(c.proximas.single.detalle, 'T2 E1');
     });
   });

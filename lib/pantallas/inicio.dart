@@ -14,8 +14,18 @@ import 'proximos.dart';
 import 'tienda.dart';
 
 enum _Pestana {
-  comprar('Qué comprar', 'Comprar', Icons.shopping_bag_outlined, Icons.shopping_bag),
-  manga('Mi manga', 'Manga', Icons.collections_bookmark_outlined, Icons.collections_bookmark),
+  comprar(
+    'Qué comprar',
+    'Comprar',
+    Icons.shopping_bag_outlined,
+    Icons.shopping_bag,
+  ),
+  manga(
+    'Mi manga',
+    'Manga',
+    Icons.collections_bookmark_outlined,
+    Icons.collections_bookmark,
+  ),
   anime('Mi anime', 'Anime', Icons.live_tv_outlined, Icons.live_tv),
   proximos('Próximos', 'Próximos', Icons.event_outlined, Icons.event);
 
@@ -68,9 +78,9 @@ class _InicioState extends State<Inicio> {
     super.dispose();
   }
 
-  void _abrir(Widget pantalla) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => pantalla));
+  void _abrir(Widget pantalla) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => pantalla));
 
   Widget _avisoIlegibles(String datos) => MaterialBanner(
     content: const Text(
@@ -104,9 +114,8 @@ class _InicioState extends State<Inicio> {
           IconButton(
             tooltip: 'Ajustes',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => _abrir(
-              PantallaAjustes(coleccion: _c, ajustes: widget.ajustes),
-            ),
+            onPressed: () =>
+                _abrir(PantallaAjustes(coleccion: _c, ajustes: widget.ajustes)),
           ),
         ],
       ),
@@ -133,9 +142,8 @@ class _InicioState extends State<Inicio> {
       floatingActionButton: switch (_pestana) {
         _Pestana.proximos => null,
         _Pestana.anime => FloatingActionButton.extended(
-          onPressed: () => _abrir(
-            BuscarAnime(coleccion: _c, ajustes: widget.ajustes),
-          ),
+          onPressed: () =>
+              _abrir(BuscarAnime(coleccion: _c, ajustes: widget.ajustes)),
           icon: const Icon(Icons.add),
           label: const Text('Añadir anime'),
         ),

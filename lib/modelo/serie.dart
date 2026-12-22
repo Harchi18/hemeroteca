@@ -90,7 +90,8 @@ class Serie {
   int get ultimoMio => tengo.fold(0, (a, b) => a > b ? a : b);
 
   bool get completa =>
-      total != null && List.generate(total!, (i) => i + 1).every(tengo.contains);
+      total != null &&
+      List.generate(total!, (i) => i + 1).every(tengo.contains);
 
   Lanzamiento? lanzamientoDe(int tomo) {
     for (final l in lanzamientos) {

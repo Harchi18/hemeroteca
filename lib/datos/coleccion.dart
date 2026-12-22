@@ -75,8 +75,9 @@ class Coleccion extends ChangeNotifier {
 
   // Series
 
-  List<Serie> get series => [..._series]
-    ..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
+  List<Serie> get series =>
+      [..._series]
+        ..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
 
   int get totalTomos => _series.fold(0, (n, s) => n + s.tengo.length);
 
@@ -281,7 +282,10 @@ class Coleccion extends ChangeNotifier {
     }
   }
 
-  void _poner((List<Serie>, List<Anime>) datos) => (_series, _animes) = datos;
+  void _poner((List<Serie>, List<Anime>) datos) {
+    _series = datos.$1;
+    _animes = datos.$2;
+  }
 
   String exportar() => jsonEncode({
     'version': _version,

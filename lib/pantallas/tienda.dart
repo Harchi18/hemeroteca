@@ -197,9 +197,8 @@ class _FilaState extends State<_Fila> {
                 '$numero',
                 semanticsLabel: 'Compra el $numero',
                 // Ya es enorme: si creciera más, no dejaría sitio al título.
-                textScaler: MediaQuery.textScalerOf(
-                  context,
-                ).clamp(maxScaleFactor: 1.2),
+                textScaler: MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: 1.2),
                 style: const TextStyle(
                   color: tinta,
                   fontSize: 44,

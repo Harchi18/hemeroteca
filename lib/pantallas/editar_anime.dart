@@ -30,15 +30,12 @@ class EditarAnime extends StatefulWidget {
 
 class _EditarAnimeState extends State<EditarAnime> {
   final _formulario = GlobalKey<FormState>();
-  late Anime _a =
-      widget.anime ?? Anime(id: '', titulo: widget.tituloInicial);
+  late Anime _a = widget.anime ?? Anime(id: '', titulo: widget.tituloInicial);
   late final _titulo = TextEditingController(text: _a.titulo);
   late final _vistos = TextEditingController(
     text: _a.vistos == 0 ? '' : '${_a.vistos}',
   );
-  late final _episodios = TextEditingController(
-    text: _a.episodios?.toString(),
-  );
+  late final _episodios = TextEditingController(text: _a.episodios?.toString());
 
   bool get _nuevo => _a.id.isEmpty;
 
@@ -260,8 +257,9 @@ class _EditarAnimeState extends State<EditarAnime> {
                     label: Text('$n'),
                     showCheckmark: false,
                     selected: _a.nota == n,
-                    onSelected: (si) =>
-                        setState(() => _a = _a.copia(nota: () => si ? n : null)),
+                    onSelected: (si) => setState(
+                      () => _a = _a.copia(nota: () => si ? n : null),
+                    ),
                   ),
               ],
             ),

@@ -3,7 +3,11 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Una salida de la que hay que avisar.
 class Aviso {
-  const Aviso({required this.cuando, required this.titulo, required this.texto});
+  const Aviso({
+    required this.cuando,
+    required this.titulo,
+    required this.texto,
+  });
 
   final DateTime cuando;
   final String titulo;

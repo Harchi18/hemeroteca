@@ -99,9 +99,11 @@ void main() {
   });
 
   group('catálogo', () {
-    final catalogo = Catalogo.desdeTexto('''
+    final catalogo = Catalogo.desdeTexto(
+      '''
 {"version":1,"series":[{"titulo":"Serie Ñoña!","editorial":"Una","publicados":4,
-"lanzamientos":[{"tomo":5,"fecha":"2027-01-15"},{"tomo":6,"fecha":"2027-03-15"}]}]}''');
+"lanzamientos":[{"tomo":5,"fecha":"2027-01-15"},{"tomo":6,"fecha":"2027-03-15"}]}]}''',
+    );
 
     test('casa sin mirar tildes ni signos', () {
       final s = catalogo.aplicar(const Serie(id: '1', titulo: 'serie nona'));

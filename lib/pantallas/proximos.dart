@@ -122,7 +122,9 @@ class Proximos extends StatelessWidget {
           ),
           trailing: ExcludeSemantics(
             child: Icon(
-              s.serie != null ? Icons.menu_book_outlined : Icons.live_tv_outlined,
+              s.serie != null
+                  ? Icons.menu_book_outlined
+                  : Icons.live_tv_outlined,
               color: t.colorScheme.onSurfaceVariant,
             ),
           ),

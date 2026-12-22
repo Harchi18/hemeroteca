@@ -11,7 +11,9 @@ import '../modelo/tomos.dart';
 /// también una etiqueta de la tienda, y el 977 de las revistas es igual en
 /// todos los números, así que no sirve para saber qué tomo es.
 String? isbnDe(Iterable<String> codigos) => codigos
-    .where((c) => c.length == 13 && (c.startsWith('978') || c.startsWith('979')))
+    .where(
+      (c) => c.length == 13 && (c.startsWith('978') || c.startsWith('979')),
+    )
     .firstOrNull;
 
 class Escaner extends StatefulWidget {

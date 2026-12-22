@@ -233,9 +233,9 @@ class _Tomo extends StatelessWidget {
                     child: Text(
                       '$numero',
                       style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: tengo ? FontWeight.w900 : FontWeight.w400,
-                      color: tengo ? tinta : esquema.onSurfaceVariant,
+                        fontSize: 20,
+                        fontWeight: tengo ? FontWeight.w900 : FontWeight.w400,
+                        color: tengo ? tinta : esquema.onSurfaceVariant,
                       ),
                     ),
                   ),

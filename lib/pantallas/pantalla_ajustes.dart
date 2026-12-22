@@ -146,9 +146,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
               labelText: 'Clave de TMDB',
               suffixIcon: IconButton(
                 tooltip: _verClave ? 'Ocultar clave' : 'Ver clave',
-                icon: Icon(
-                  _verClave ? Icons.visibility_off : Icons.visibility,
-                ),
+                icon: Icon(_verClave ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _verClave = !_verClave),
               ),
             ),
@@ -222,9 +220,7 @@ class _DialogoRestaurarState extends State<_DialogoRestaurar> {
     content: TextField(
       controller: _campo,
       maxLines: 5,
-      decoration: const InputDecoration(
-        hintText: 'Pega aquí la copia',
-      ),
+      decoration: const InputDecoration(hintText: 'Pega aquí la copia'),
     ),
     actions: [
       TextButton(

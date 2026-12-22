@@ -20,14 +20,16 @@ class ErrorTmdb implements Exception {
 /// Este producto usa la API de TMDB, pero no está avalado ni certificado por
 /// TMDB. La clave la pone cada usuario en Ajustes y nunca sale de su móvil.
 class Tmdb {
-  Tmdb(this.clave, {http.Client? cliente}) : _cliente = cliente ?? http.Client();
+  Tmdb(this.clave, {http.Client? cliente})
+    : _cliente = cliente ?? http.Client();
 
   final String clave;
   final http.Client _cliente;
 
   static const _animacion = 16;
 
-  static String urlCartel(String ruta) => 'https://image.tmdb.org/t/p/w185$ruta';
+  static String urlCartel(String ruta) =>
+      'https://image.tmdb.org/t/p/w185$ruta';
 
   void cerrar() => _cliente.close();
 

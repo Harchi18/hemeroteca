@@ -63,7 +63,8 @@ class Catalogo {
       if (r.statusCode != 200) return null;
       final texto = utf8.decode(r.bodyBytes);
       final nuevo = _intentar(texto);
-      if (nuevo == null || nuevo.actualizado.compareTo(actual.actualizado) < 0) {
+      if (nuevo == null ||
+          nuevo.actualizado.compareTo(actual.actualizado) < 0) {
         return null;
       }
       await prefs.setString(_clave, texto);

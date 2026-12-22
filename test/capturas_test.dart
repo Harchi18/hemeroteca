@@ -17,9 +17,8 @@ Future<void> _fuente(String familia, List<String> archivos) async {
   final raiz = Platform.environment['FLUTTER_ROOT']!;
   final cargador = FontLoader(familia);
   for (final a in archivos) {
-    final bytes = File(
-      '$raiz/bin/cache/artifacts/material_fonts/$a',
-    ).readAsBytesSync();
+    final bytes = File('$raiz/bin/cache/artifacts/material_fonts/$a')
+        .readAsBytesSync();
     cargador.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await cargador.load();
@@ -51,10 +50,20 @@ void main() {
       Set<int> hasta(int n) => {for (var i = 1; i <= n; i++) i};
       final ene = DateTime(2027, 1, 15);
       await c.poner(
-        Serie(id: '1', titulo: 'El faro de tinta', editorial: 'Ejemplo', tengo: hasta(14), leidos: hasta(11)),
+        Serie(
+          id: '1',
+          titulo: 'El faro de tinta',
+          editorial: 'Ejemplo',
+          tengo: hasta(14),
+          leidos: hasta(11),
+        ),
       );
       await c.poner(
-        Serie(id: '2', titulo: 'Kitsune a medianoche', tengo: hasta(10).difference({7, 9})),
+        Serie(
+          id: '2',
+          titulo: 'Kitsune a medianoche',
+          tengo: hasta(10).difference({7, 9}),
+        ),
       );
       await c.poner(
         Serie(
@@ -73,7 +82,12 @@ void main() {
         ),
       );
       await c.poner(
-        Serie(id: '5', titulo: 'Última parada: Osaka', tengo: hasta(8), total: 8),
+        Serie(
+          id: '5',
+          titulo: 'Última parada: Osaka',
+          tengo: hasta(8),
+          total: 8,
+        ),
       );
 
       for (final a in [
@@ -105,10 +119,8 @@ void main() {
           a.id != '1'
               ? a
               : a.copia(
-                  estreno: () => Estreno(
-                    fecha: DateTime(2027, 1, 4),
-                    etiqueta: 'T1 E10',
-                  ),
+                  estreno: () =>
+                      Estreno(fecha: DateTime(2027, 1, 4), etiqueta: 'T1 E10'),
                 ),
         );
       }

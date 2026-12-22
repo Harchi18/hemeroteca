@@ -8,7 +8,8 @@ Set<int> leerTomos(String texto) {
   for (final trozo in texto.split(',')) {
     final limpio = trozo.trim();
     if (limpio.isEmpty) continue;
-    final partes = RegExp(r'^(\d{1,6})(?:\s*-\s*(\d{1,6}))?$').firstMatch(limpio);
+    final partes = RegExp(r'^(\d{1,6})(?:\s*-\s*(\d{1,6}))?$')
+        .firstMatch(limpio);
     if (partes == null) throw FormatException('No entiendo «$limpio»');
     final desde = int.parse(partes.group(1)!);
     final hasta = int.parse(partes.group(2) ?? partes.group(1)!);

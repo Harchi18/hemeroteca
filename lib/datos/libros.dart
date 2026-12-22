@@ -34,10 +34,7 @@ Future<Pista?> buscarLibro(
     final libros = json['items'] as List? ?? const [];
     if (libros.isEmpty) return null;
     final info = (libros.first as Map)['volumeInfo'] as Map;
-    final titulo = [
-      info['title'],
-      info['subtitle'],
-    ].nonNulls.join(' ').trim();
+    final titulo = [info['title'], info['subtitle']].nonNulls.join(' ').trim();
     return titulo.isEmpty ? null : interpretar(titulo, series);
   } catch (_) {
     return null;
@@ -59,9 +56,8 @@ Pista interpretar(String titulo, List<Serie> series) {
       serie = s;
     }
   }
-  final numero = RegExp(
-    r'(?:^|\D)0*(\d{1,3})(?:\s*(?:/|de)\s*\d{1,3})?\s*\)?$',
-  ).firstMatch(titulo.trim());
+  final numero = RegExp(r'(?:^|\D)0*(\d{1,3})(?:\s*(?:/|de)\s*\d{1,3})?\s*\)?$')
+      .firstMatch(titulo.trim());
   var tomo = numero == null ? null : int.parse(numero.group(1)!);
   // «Eyeshield 21» a secas no es el tomo 21.
   if (serie != null && limpio == normalizar(serie.titulo)) tomo = null;

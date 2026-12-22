@@ -29,11 +29,8 @@ class Mundo {
   final Ajustes ajustes;
   final AvisadorFalso avisador;
 
-  HemerotecaApp get app => HemerotecaApp(
-    coleccion: coleccion,
-    ajustes: ajustes,
-    avisador: avisador,
-  );
+  HemerotecaApp get app =>
+      HemerotecaApp(coleccion: coleccion, ajustes: ajustes, avisador: avisador);
 
   static Future<Mundo> nuevo({
     Map<String, Object> guardado = const {},
