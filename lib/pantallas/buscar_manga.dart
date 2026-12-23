@@ -36,6 +36,9 @@ class BuscarManga extends StatefulWidget {
 class _BuscarMangaState extends State<BuscarManga> {
   late final _fuente = widget.fuente ?? MangaUpdates();
 
+  /// Solo se ha podido mirar lo que trae la app.
+  bool _aMedias = false;
+
   Coleccion get _c => widget.coleccion;
 
   @override
@@ -53,11 +56,14 @@ class _BuscarMangaState extends State<BuscarManga> {
     }
     final fichas = _c.catalogo.fichas;
     try {
-      return juntarConCatalogo(texto, fichas, await _fuente.buscar(texto));
+      final web = await _fuente.buscar(texto);
+      _aMedias = false;
+      return juntarConCatalogo(texto, fichas, web);
     } on ErrorBusqueda {
       // Sin red, al menos lo que trae la app.
       final suyas = juntarConCatalogo(texto, fichas, const []);
       if (suyas.isEmpty) rethrow;
+      _aMedias = true;
       return suyas;
     }
   }
@@ -119,6 +125,9 @@ class _BuscarMangaState extends State<BuscarManga> {
       inicial: serie == null ? '' : variantes(serie.titulo).last,
       pista: 'Vale en español, en inglés o en japonés.',
       buscar: _buscar,
+      aviso: () => _aMedias
+          ? 'No he podido conectar: solo salen las series con fechas.'
+          : null,
       clave: (m) => m.vuelo,
       fuente: 'MangaUpdates',
       pagina: Uri.https('www.mangaupdates.com'),

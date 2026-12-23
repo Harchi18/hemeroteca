@@ -1,6 +1,12 @@
 @Tags(['capturas'])
 library;
 
+import 'dart:convert';
+
+import 'package:hemeroteca/datos/manga_updates.dart';
+import 'package:hemeroteca/pantallas/buscar_manga.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/modelo/anime.dart';
@@ -139,6 +145,51 @@ void main() {
       await t.tap(find.text('El faro de tinta'));
       await t.pumpAndSettle();
       await foto('serie');
+      await t.tap(find.byTooltip('Atrás'));
+      await t.pumpAndSettle();
+      final encontrados = [
+        for (final (id, titulo, anio) in [
+          (1, 'El faro de tinta', 2021),
+          (2, 'El faro de las mareas', 2018),
+          (3, 'Farolillos de papel', 2015),
+        ])
+          {
+            'hit_title': titulo,
+            'record': {
+              'series_id': id,
+              'title': titulo,
+              'type': 'Manga',
+              'year': '$anio',
+              'rating_votes': 10 - id,
+              'image': {
+                'url': {'original': await portada(titulo)},
+              },
+            },
+          },
+      ];
+      final navegador = t.state<NavigatorState>(find.byType(Navigator));
+      navegador
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => BuscarManga(
+                coleccion: c,
+                fuente: MangaUpdates(
+                  cliente: MockClient(
+                    (_) async => http.Response.bytes(
+                      utf8.encode(jsonEncode({'results': encontrados})),
+                      200,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+          .ignore();
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'faro');
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pumpAndSettle();
+      await foto('buscar');
       debugDisableShadows = true;
     });
   }

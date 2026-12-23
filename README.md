@@ -2,16 +2,17 @@
 
 App de Android para llevar tu colección de manga y los animes que has visto. Nació de un problema concreto: estar delante de la estantería de la tienda y no saber **qué tomo te toca comprar**.
 
-| Qué comprar | Una serie | Anime | Próximos |
+| Qué comprar | Mi manga | Buscar | Una serie |
 |---|---|---|---|
-| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Tomos de una serie](docs/capturas/serie_light.png) | ![Series y pelis de anime](docs/capturas/anime_light.png) | ![Próximas salidas](docs/capturas/proximos_light.png) |
+| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Estantería con las carátulas](docs/capturas/manga_light.png) | ![Buscador con carátulas](docs/capturas/buscar_light.png) | ![Tomos de una serie](docs/capturas/serie_light.png) |
 
-Los títulos de las capturas son inventados. También hay [tema oscuro](docs/capturas/comprar_dark.png).
+Los títulos y las portadas de las capturas son inventados. También hay [tema oscuro](docs/capturas/manga_dark.png).
 
 ## Qué hace
 
+- **Buscar y listo:** escribes el título, en español si quieres, sale la carátula y dices por qué tomo vas. Un anime se marca como visto con un toque.
 - **Comprar:** el siguiente tomo de cada serie, los huecos que te faltan y lo que aún no ha salido.
-- **Manga:** marca los tomos que tienes y los leídos. Añade muchos de golpe con «1-14, 16».
+- **Manga:** tu estantería con las carátulas. Marca los tomos que tienes y los leídos.
 - **Anime:** series y pelis pendientes, viendo o vistas, con episodios y nota.
 - **Próximos:** qué día sale cada tomo y cada episodio, con aviso en el móvil.
 - **Escáner:** lee el código de barras y te dice si ya tienes el tomo.
@@ -21,8 +22,6 @@ Los títulos de las capturas son inventados. También hay [tema oscuro](docs/cap
 ## Instalarla
 
 Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e instala `app-arm64-v8a-release.apk`, el que sirve para casi cualquier móvil actual. Las versiones nuevas se instalan encima sin perder nada; aun así, haz una copia en Ajustes de vez en cuando.
-
-Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://www.themoviedb.org/settings/api), que se pega en Ajustes. Sin ella puedes añadirlo a mano.
 
 ## De dónde salen los datos
 
@@ -40,7 +39,13 @@ Para buscar anime con carteles hace falta una clave gratuita de [TMDB](https://w
 }
 ```
 
-**Anime:** de TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+**Buscador y carátulas:**
+
+- Manga, de [MangaUpdates](https://www.mangaupdates.com). La app se identifica y nunca pregunta más de dos veces por segundo, como piden sus normas.
+- Anime, de [Kitsu](https://kitsu.app). Quien prefiera [TMDB](https://www.themoviedb.org/settings/api) puede pegar su clave gratuita en Ajustes. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Los títulos en español, de [Wikidata](https://www.wikidata.org): así «El viaje de Chihiro» encuentra «Spirited Away».
+
+Las carátulas se guardan en el móvil para verlas sin cobertura y son de sus autores y editoriales; en el repositorio no hay ninguna.
 
 **Códigos de barras desconocidos:** la app pregunta a Google Books qué libro es y tú confirmas.
 
@@ -58,8 +63,8 @@ Para usar tu propio proyecto: ejecuta la migración, pon `io.github.harchi18.hem
 Flutter y Material 3, sin gestor de estado externo: con `ChangeNotifier` basta para una app de este tamaño.
 
 - `lib/modelo`: las reglas (qué comprar, huecos, episodios, fechas), sin nada de interfaz.
-- `lib/datos`: guardar la colección, el catálogo, TMDB y los avisos.
-- `lib/pantallas`: la interfaz.
+- `lib/datos`: guardar la colección, el catálogo, las búsquedas y los avisos.
+- `lib/pantallas`: la interfaz. Las animaciones están en [`efectos.dart`](lib/pantallas/efectos.dart) y todas se apagan con «Quitar animaciones» de Android.
 - `test`: pruebas de las reglas, los datos, las pantallas (también con la letra al doble) y el catálogo.
 
 ```sh
@@ -69,5 +74,7 @@ flutter run
 ```
 
 Por qué está hecha así: [decisiones](docs/decisiones.md).
+
+Los títulos usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), con [licencia OFL](recursos/DelaGothicOne-OFL.txt).
 
 Cada cambio en `main` pasa las pruebas y genera el APK en GitHub Actions.

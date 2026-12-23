@@ -25,7 +25,8 @@ class MiColeccion extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, medidas) {
         // Con la letra grande, menos columnas para que quepan los títulos.
-        final letra = MediaQuery.textScalerOf(context).scale(1);
+        final escala = MediaQuery.textScalerOf(context);
+        final letra = escala.scale(14) / 14;
         final libre = medidas.maxWidth - 32;
         final columnas = (libre / (104 * letra.clamp(1, 1.6))).floor().clamp(
           2,
@@ -34,7 +35,10 @@ class MiColeccion extends StatelessWidget {
         final ancho = (libre - 12 * (columnas - 1)) / columnas;
         final lineas = letra > 1.3 ? 2 : 1;
         final alto =
-            ancho * 1.5 + 12 + letra * (14 * 1.2 * 2 + 12 * 1.4 * lineas);
+            ancho * 1.5 +
+            12 +
+            escala.scale(14) * 1.2 * 2 +
+            escala.scale(12) * 1.4 * lineas;
         return CustomScrollView(
           slivers: [
             SliverPadding(

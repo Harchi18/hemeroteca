@@ -4,6 +4,11 @@ Lo más reciente arriba.
 
 | Fecha | Decisión | Por qué |
 |---|---|---|
+| 2026-12-23 | Manga de MangaUpdates | Sus normas permiten este uso si la app se identifica, la cita y no abusa, y conoce los títulos en español |
+| 2026-12-23 | Anime de Kitsu por defecto; TMDB pasa a ser opcional | Pedir una clave para añadir un anime echaba para atrás. La API de Kitsu es pública y no pide clave, pero sus condiciones dejan el uso de la API a unos términos aparte: para uso personal vale; para publicar la app habría que pedírselos o volver a TMDB |
+| 2026-12-23 | Las carátulas nunca van al repositorio | Tienen dueño. Cada móvil descarga las suyas y las guarda |
+| 2026-12-23 | Los efectos grandes, solo al completar una serie o acabar un anime | Si todo se celebra, nada se celebra. Lo de cada día dura menos de un segundo |
+| 2026-12-23 | La copia pasa a la versión 2 | Una app 1.1 perdería las carátulas al guardar; así avisa de que hay que actualizar y no toca nada |
 | 2026-12-22 | Nube opcional con Supabase y entrada por enlace al correo | Dos móviles con lo mismo sin depender de copiar y pegar. Sin contraseñas no hay nada que olvidar ni que filtrar |
 | 2026-12-22 | Al sincronizar se mezclan los cambios de los dos móviles; no gana el último | Marcar un tomo en cada móvil sin cobertura perdería uno de los dos |
 | 2026-12-22 | Los datos ilegibles se apartan en vez de borrarse, y una copia se comprueba entera antes de restaurarla | Es una colección de años: perderla sería lo peor que puede hacer la app |

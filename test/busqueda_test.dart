@@ -388,4 +388,34 @@ void main() {
     await c.desmarcarAnime(antes);
     expect(c.animes, isEmpty);
   });
+
+  test('mezclar con el catálogo no entierra lo más probable', () {
+    final r = juntarConCatalogo('Kiyoshi el exorcista', const [], const [
+      MangaEncontrado(id: 2, titulo: 'Kiyoshi the Exorcist', votos: 3),
+      MangaEncontrado(id: 1, titulo: 'Ao no Exorcist', votos: 900),
+    ]);
+    expect(r.map((m) => m.id), [2, 1]);
+  });
+
+  testWidgets('sin red dice que la lista está a medias', (t) async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.usarCatalogo(
+      const Catalogo([FichaCatalogo(titulo: 'Prueba', editorial: 'Norma')]),
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: BuscarManga(
+          coleccion: m.coleccion,
+          fuente: MangaUpdates(
+            cliente: MockClient((_) async => throw http.ClientException('no')),
+          ),
+        ),
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'prueba');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    expect(find.text('Prueba'), findsOneWidget);
+    expect(find.textContaining('No he podido conectar'), findsOneWidget);
+  });
 }

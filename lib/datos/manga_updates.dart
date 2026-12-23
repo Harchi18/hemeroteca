@@ -121,14 +121,6 @@ class MangaUpdates {
     ];
   }
 
-  static List<MangaEncontrado> _parecidos(
-    String texto,
-    List<MangaEncontrado> lista,
-  ) => [
-    for (final m in lista)
-      if (parecido(texto, m.titulo) < 3) m,
-  ];
-
   /// Cuántos tomos tiene una serie ya terminada en Japón; null si sigue o no
   /// se sabe.
   Future<int?> tomosEnTotal(int id) async {
@@ -250,9 +242,12 @@ List<MangaEncontrado> juntarConCatalogo(
       ),
     );
   }
+  final todos = [...juntos, ...sobran];
+  // Si nadie se llama así, la web ya ha puesto delante lo más probable.
+  if (_parecidos(texto, todos).isEmpty) return todos;
   return ordenar(
     texto,
-    [...juntos, ...sobran],
+    todos,
     titulo: (m) => m.titulo,
     fama: (m) => m.votos,
   );
@@ -276,3 +271,8 @@ String _limpio(Object? texto) => texto is! String
             '',
           )
           .trim();
+
+List<MangaEncontrado> _parecidos(String texto, List<MangaEncontrado> lista) => [
+  for (final m in lista)
+    if (parecido(texto, m.titulo) < 3) m,
+];

@@ -20,6 +20,7 @@ class PantallaBusqueda<T> extends StatefulWidget {
     required this.pagina,
     this.inicial = '',
     this.alAnadirAMano,
+    this.aviso,
   });
 
   final String titulo;
@@ -37,6 +38,9 @@ class PantallaBusqueda<T> extends StatefulWidget {
   final String pista;
   final String inicial;
   final void Function(String texto)? alAnadirAMano;
+
+  /// Algo que contar encima de los resultados, si lo hay.
+  final String? Function()? aviso;
 
   @override
   State<PantallaBusqueda<T>> createState() => _PantallaBusquedaState<T>();
@@ -178,10 +182,32 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
         detalle: 'Prueba con el título en inglés o en japonés.',
       );
     }
+    final aviso = widget.aviso?.call();
     return AnimatedOpacity(
       opacity: _buscando ? 0.45 : 1,
       duration: const Duration(milliseconds: 180),
-      child: ListView.builder(
+      child: Column(
+        children: [
+          if (aviso != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(aviso)),
+                  TextButton(
+                    onPressed: _buscar,
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(child: _filas(lista)),
+        ],
+      ),
+    );
+  }
+
+  Widget _filas(List<T> lista) => ListView.builder(
         padding: const EdgeInsets.only(bottom: 16),
         itemCount: lista.length + 1,
         itemBuilder: (context, i) => i == lista.length
@@ -198,9 +224,7 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
                 key: ValueKey(widget.clave(lista[i])),
                 child: widget.fila(context, lista[i]),
               ),
-      ),
-    );
-  }
+      );
 }
 
 /// Huecos con la forma de los resultados mientras llegan los primeros.

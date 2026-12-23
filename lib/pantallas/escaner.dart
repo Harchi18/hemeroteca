@@ -114,6 +114,12 @@ class _EscanerState extends State<Escaner> {
             controller: _camara,
             onDetect: _leido,
             errorBuilder: _error,
+            // Tarda un par de segundos en arrancar.
+            placeholderBuilder: (_) => const ColoredBox(
+              color: Colors.black,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            overlayBuilder: (_, _) => const _Visor(),
           ),
         ),
         SafeArea(
@@ -132,6 +138,65 @@ class _EscanerState extends State<Escaner> {
       ],
     ),
   );
+}
+
+/// Las cuatro esquinas entre las que poner el código de barras.
+class _Visor extends StatelessWidget {
+  const _Visor();
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(
+    child: Center(
+      child: FractionallySizedBox(
+        widthFactor: 0.76,
+        child: AspectRatio(
+          aspectRatio: 1.7,
+          child: CustomPaint(painter: _Esquinas()),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Esquinas extends CustomPainter {
+  const _Esquinas();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const largo = 30.0;
+    const radio = Radius.circular(14);
+    final trazo = Path();
+    for (final (x, y, dx, dy) in [
+      (0.0, 0.0, 1.0, 1.0),
+      (size.width, 0.0, -1.0, 1.0),
+      (size.width, size.height, -1.0, -1.0),
+      (0.0, size.height, 1.0, -1.0),
+    ]) {
+      trazo
+        ..moveTo(x, y + dy * largo)
+        ..lineTo(x, y + dy * radio.y)
+        ..arcToPoint(
+          Offset(x + dx * radio.x, y),
+          radius: radio,
+          clockwise: dx == dy,
+        )
+        ..lineTo(x + dx * largo, y);
+    }
+    // Borde oscuro debajo: el blanco solo se pierde sobre una portada clara.
+    for (final (color, ancho) in [(Colors.black54, 8.0), (Colors.white, 4.0)]) {
+      canvas.drawPath(
+        trazo,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = ancho,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Esquinas antes) => false;
 }
 
 /// Separado de la cámara para poder probarlo.
