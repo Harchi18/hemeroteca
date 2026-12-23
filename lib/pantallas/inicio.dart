@@ -6,7 +6,8 @@ import '../datos/avisos.dart';
 import '../datos/coleccion.dart';
 import '../datos/sincronizador.dart';
 import 'buscar_anime.dart';
-import 'editar_serie.dart';
+import 'buscar_manga.dart';
+import 'efectos.dart';
 import 'escaner.dart';
 import 'mi_coleccion.dart';
 import 'mis_animes.dart';
@@ -105,79 +106,106 @@ class _InicioState extends State<Inicio> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_c, widget.ajustes]),
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(
-        title: Text(_pestana.titulo),
-        actions: [
-          IconButton(
-            tooltip: 'Escanear un tomo',
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () => _abrir(Escaner(coleccion: _c)),
-          ),
-          IconButton(
-            tooltip: 'Ajustes',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => _abrir(
-              PantallaAjustes(
-                coleccion: _c,
-                ajustes: widget.ajustes,
-                sincronizador: widget.sincronizador,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_c.datosIlegibles case final datos?) _avisoIlegibles(datos),
-          Expanded(
-            child: switch (_pestana) {
-              _Pestana.comprar => Tienda(coleccion: _c),
-              _Pestana.manga => MiColeccion(coleccion: _c),
-              _Pestana.anime => MisAnimes(
-                coleccion: _c,
-                ajustes: widget.ajustes,
-              ),
-              _Pestana.proximos => Proximos(
-                coleccion: _c,
-                ajustes: widget.ajustes,
-                avisador: widget.avisador,
-              ),
-            },
-          ),
-        ],
-      ),
-      floatingActionButton: switch (_pestana) {
-        _Pestana.proximos => null,
-        _Pestana.anime => FloatingActionButton.extended(
-          onPressed: () => _abrir(
-            BuscarAnime(
-              coleccion: _c,
-              ajustes: widget.ajustes,
-              sincronizador: widget.sincronizador,
-            ),
-          ),
-          icon: const Icon(Icons.add),
-          label: const Text('Añadir anime'),
-        ),
-        _ => FloatingActionButton.extended(
-          onPressed: () => _abrir(EditarSerie(coleccion: _c)),
-          icon: const Icon(Icons.add),
-          label: const Text('Añadir serie'),
-        ),
+    builder: (context, _) => PopScope(
+      // Atrás vuelve a la primera pestaña antes de salir.
+      canPop: _pestana == _Pestana.comprar,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) setState(() => _pestana = _Pestana.comprar);
       },
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana.index,
-        onDestinationSelected: (i) =>
-            setState(() => _pestana = _Pestana.values[i]),
-        destinations: [
-          for (final p in _Pestana.values)
-            NavigationDestination(
-              icon: Icon(p.icono),
-              selectedIcon: Icon(p.iconoActivo),
-              label: p.nombre,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_pestana.titulo),
+          actions: [
+            IconButton(
+              tooltip: 'Escanear un tomo',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () => _abrir(Escaner(coleccion: _c)),
             ),
-        ],
+            IconButton(
+              tooltip: 'Ajustes',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => _abrir(
+                PantallaAjustes(
+                  coleccion: _c,
+                  ajustes: widget.ajustes,
+                  sincronizador: widget.sincronizador,
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_c.datosIlegibles case final datos?) _avisoIlegibles(datos),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: Duration(
+                  milliseconds: sinMovimiento(context) ? 0 : 240,
+                ),
+                switchInCurve: const Interval(0.3, 1, curve: Curves.easeOut),
+                switchOutCurve: const Interval(0.7, 1, curve: Curves.easeIn),
+                layoutBuilder: (actual, anteriores) => Stack(
+                  fit: StackFit.expand,
+                  children: [...anteriores, ?actual],
+                ),
+                transitionBuilder: (hijo, a) => FadeTransition(
+                  opacity: a,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.97, end: 1).animate(a),
+                    // La que se va no puede competir por las carátulas.
+                    child: HeroMode(
+                      enabled: hijo.key == ValueKey(_pestana),
+                      child: hijo,
+                    ),
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(_pestana),
+                  child: switch (_pestana) {
+                    _Pestana.comprar => Tienda(coleccion: _c),
+                    _Pestana.manga => MiColeccion(coleccion: _c),
+                    _Pestana.anime => MisAnimes(
+                      coleccion: _c,
+                      ajustes: widget.ajustes,
+                    ),
+                    _Pestana.proximos => Proximos(
+                      coleccion: _c,
+                      ajustes: widget.ajustes,
+                      avisador: widget.avisador,
+                    ),
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: switch (_pestana) {
+          _Pestana.proximos => null,
+          _Pestana.anime => FloatingActionButton.extended(
+            onPressed: () =>
+                _abrir(BuscarAnime(coleccion: _c, ajustes: widget.ajustes)),
+            icon: const Icon(Icons.add),
+            label: const Text('Añadir anime'),
+          ),
+          _ => FloatingActionButton.extended(
+            onPressed: () => _abrir(BuscarManga(coleccion: _c)),
+            icon: const Icon(Icons.add),
+            label: const Text('Añadir manga'),
+          ),
+        },
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _pestana.index,
+          onDestinationSelected: (i) =>
+              setState(() => _pestana = _Pestana.values[i]),
+          destinations: [
+            for (final p in _Pestana.values)
+              NavigationDestination(
+                icon: Icon(p.icono),
+                selectedIcon: Icon(p.iconoActivo),
+                label: p.nombre,
+              ),
+          ],
+        ),
       ),
     ),
   );

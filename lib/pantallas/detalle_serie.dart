@@ -1,10 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/coleccion.dart';
+import '../datos/manga_updates.dart';
 import '../modelo/fechas.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
+import 'buscar_manga.dart';
 import 'editar_serie.dart';
+import 'efectos.dart';
+import 'portada.dart';
+import 'tomo.dart';
 
 class DetalleSerie extends StatelessWidget {
   const DetalleSerie({super.key, required this.coleccion, required this.id});
@@ -52,18 +58,24 @@ class DetalleSerie extends StatelessWidget {
   void _tocar(BuildContext context, Serie serie, int tomo) {
     final loTenia = serie.tengo.contains(tomo);
     coleccion.marcar(id, tomo, tengo: !loTenia);
-    final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (!loTenia) return;
-    avisos.showSnackBar(
-      SnackBar(
-        persist: false,
-        content: Text('Quitado el $tomo'),
-        action: SnackBarAction(
-          label: 'Deshacer',
-          onPressed: () => coleccion.marcar(id, tomo, tengo: true),
-        ),
-      ),
-    );
+    if (loTenia) {
+      avisar(
+        context,
+        'Quitado el $tomo',
+        deshacer: () => coleccion.marcar(id, tomo, tengo: true),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (!serie.completa && (coleccion.porId(id)?.completa ?? false)) {
+      final vista = celebrar(
+        context,
+        lema: '¡COMPLETA!',
+        titulo: serie.titulo,
+        cartel: serie.cartel,
+      );
+      if (!vista) avisar(context, '${serie.titulo}, completa');
+    }
   }
 
   @override
@@ -77,188 +89,174 @@ class DetalleSerie extends StatelessWidget {
       final toca = serie.ultimoMio + 1;
       final puedeSalirOtro = serie.total == null || toca <= serie.total!;
       final salida = serie.lanzamientoDe(toca);
-      return Scaffold(
-        appBar: AppBar(
-          actions: [
-            IconButton(
-              tooltip: 'Editar serie',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      EditarSerie(coleccion: coleccion, serie: serie),
-                ),
+      // De uno que ya está en las tiendas no hay fecha que apuntar.
+      final yaSalio = (serie.publicados ?? 0) >= toca;
+      return PaginaConFondo(
+        cartel: serie.cartel,
+        acciones: [
+          IconButton(
+            tooltip: 'Editar serie',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
               ),
             ),
-            IconButton(
-              tooltip: 'Borrar serie',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _borrar(context, serie),
+          ),
+          IconButton(
+            tooltip: 'Borrar serie',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _borrar(context, serie),
+          ),
+        ],
+        children: [
+          _Cabecera(
+            serie: serie,
+            alTocarPortada: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
+              ),
             ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  serie.titulo,
-                  style: t.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.8,
+              for (
+                var n = serie.tengo.contains(0) ? 0 : 1;
+                n <= serie.tomosVisibles;
+                n++
+              )
+                Tomo(
+                  numero: n,
+                  titulo: serie.titulo,
+                  tengo: serie.tengo.contains(n),
+                  leido: serie.leidos.contains(n),
+                  alTocar: () => _tocar(context, serie, n),
+                  alMantener: () => coleccion.marcarLeido(
+                    id,
+                    n,
+                    leido: !serie.leidos.contains(n),
                   ),
                 ),
-              ),
-              if (serie.editorial.isNotEmpty)
-                Text(
-                  serie.editorial,
-                  style: t.textTheme.bodyLarge?.copyWith(color: gris),
-                ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (
-                    var n = serie.tengo.contains(0) ? 0 : 1;
-                    n <= serie.tomosVisibles;
-                    n++
-                  )
-                    _Tomo(
-                      numero: n,
-                      papel: papelDe(serie.titulo),
-                      tengo: serie.tengo.contains(n),
-                      leido: serie.leidos.contains(n),
-                      alTocar: () => _tocar(context, serie, n),
-                      alMantener: () => coleccion.marcarLeido(
-                        id,
-                        n,
-                        leido: !serie.leidos.contains(n),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
-                style: t.textTheme.bodyMedium?.copyWith(color: gris),
-              ),
-              if (puedeSalirOtro) ...[
-                const SizedBox(height: 24),
-                if (salida != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Tomo $toca: ${diaYMes(salida.fecha)} de '
-                      '${salida.fecha.year}. '
-                      '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
-                      style: t.textTheme.bodyLarge,
-                    ),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _apuntarFecha(context, toca),
-                      icon: const Icon(Icons.event_outlined),
-                      label: Text(
-                        salida == null
-                            ? 'Apuntar cuándo sale el $toca'
-                            : 'Cambiar fecha',
-                      ),
-                    ),
-                    if (salida?.manual ?? false)
-                      TextButton(
-                        onPressed: () => coleccion.apuntarFecha(id, toca, null),
-                        child: const Text('Quitar fecha'),
-                      ),
-                  ],
-                ),
-              ],
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
+            style: t.textTheme.bodyMedium?.copyWith(color: gris),
+          ),
+          if (puedeSalirOtro && !yaSalio) ...[
+            const SizedBox(height: 24),
+            if (salida != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Tomo $toca: ${diaYMes(salida.fecha)} de '
+                  '${salida.fecha.year}. '
+                  '${cuentaAtras(salida.fecha, coleccion.hoy)}.',
+                  style: t.textTheme.bodyLarge,
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _apuntarFecha(context, toca),
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text(
+                    salida == null
+                        ? 'Apuntar cuándo sale el $toca'
+                        : 'Cambiar fecha',
+                  ),
+                ),
+                if (salida?.manual ?? false)
+                  TextButton(
+                    onPressed: () => coleccion.apuntarFecha(id, toca, null),
+                    child: const Text('Quitar fecha'),
+                  ),
+              ],
+            ),
+          ],
+          if (serie.mangaUpdatesId case final ficha?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: TextButton.icon(
+                  onPressed: () => launchUrl(
+                    MangaUpdates.pagina(ficha),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Ver en MangaUpdates'),
+                ),
+              ),
+            ),
+        ],
       );
     },
   );
 }
 
-class _Tomo extends StatelessWidget {
-  const _Tomo({
-    required this.numero,
-    required this.papel,
-    required this.tengo,
-    required this.leido,
-    required this.alTocar,
-    required this.alMantener,
-  });
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.serie, required this.alTocarPortada});
 
-  final int numero;
-  final Color papel;
-  final bool tengo;
-  final bool leido;
-  final VoidCallback alTocar;
-  final VoidCallback alMantener;
+  final Serie serie;
+  final VoidCallback alTocarPortada;
 
   @override
   Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label:
-          'Tomo $numero, ${tengo ? 'lo tienes' : 'te falta'}'
-          '${leido ? ', leído' : ''}',
-      excludeSemantics: true,
-      onTap: alTocar,
-      onLongPress: alMantener,
-      child: Material(
-        color: tengo ? papel : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: tengo ? BorderSide.none : BorderSide(color: esquema.outline),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: alTocar,
-          onLongPress: alMantener,
-          child: SizedBox(
-            width: 52,
-            height: 68,
-            child: Stack(
-              children: [
-                Center(
-                  // Con la letra muy grande, «100» se partiría en dos líneas y
-                  // se leería otro tomo.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$numero',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: tengo ? FontWeight.w900 : FontWeight.w400,
-                        color: tengo ? tinta : esquema.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-                if (leido)
-                  Positioned(
-                    right: 3,
-                    bottom: 3,
-                    child: Icon(
-                      Icons.done_all,
-                      size: 16,
-                      color: tengo ? tinta : esquema.onSurfaceVariant,
-                    ),
-                  ),
-              ],
+    final t = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Cambiar carátula',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: alTocarPortada,
+            child: Portada(
+              titulo: serie.titulo,
+              cartel: serie.cartel,
+              ancho: 112,
+              vuelo: 'serie-${serie.id}',
             ),
           ),
         ),
-      ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  serie.titulo,
+                  style: const TextStyle(
+                    fontFamily: letraRotulo,
+                    fontSize: 21,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  if (serie.editorial.isNotEmpty) serie.editorial,
+                  cuantosTomos(serie),
+                ].join(', '),
+                style: t.textTheme.bodyLarge?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

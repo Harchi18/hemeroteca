@@ -68,6 +68,8 @@ class Serie {
     this.leidos = const {},
     this.isbns = const {},
     this.lanzamientos = const [],
+    this.cartel,
+    this.mangaUpdatesId,
   });
 
   final String id;
@@ -86,6 +88,10 @@ class Serie {
   /// ISBN -> número de tomo. Se va llenando al escanear.
   final Map<String, int> isbns;
   final List<Lanzamiento> lanzamientos;
+
+  /// Dirección de la carátula y ficha de donde sale.
+  final String? cartel;
+  final int? mangaUpdatesId;
 
   int get ultimoMio => tengo.fold(0, (a, b) => a > b ? a : b);
 
@@ -151,6 +157,8 @@ class Serie {
     Set<int>? leidos,
     Map<String, int>? isbns,
     List<Lanzamiento>? lanzamientos,
+    String? Function()? cartel,
+    int? Function()? mangaUpdatesId,
   }) => Serie(
     id: id,
     titulo: titulo ?? this.titulo,
@@ -161,6 +169,10 @@ class Serie {
     leidos: leidos ?? this.leidos,
     isbns: isbns ?? this.isbns,
     lanzamientos: lanzamientos ?? this.lanzamientos,
+    cartel: cartel != null ? cartel() : this.cartel,
+    mangaUpdatesId: mangaUpdatesId != null
+        ? mangaUpdatesId()
+        : this.mangaUpdatesId,
   );
 
   factory Serie.desdeJson(Map<String, dynamic> j) => Serie(
@@ -179,6 +191,8 @@ class Serie {
       for (final l in j['lanzamientos'] as List? ?? [])
         Lanzamiento.desdeJson(l as Map<String, dynamic>),
     ],
+    cartel: j['cartel'] as String?,
+    mangaUpdatesId: j['mangaUpdatesId'] as int?,
   );
 
   Map<String, dynamic> aJson() => {
@@ -192,5 +206,7 @@ class Serie {
     // En orden, para que dos series iguales den siempre el mismo texto.
     'isbns': {for (final c in isbns.keys.toList()..sort()) c: isbns[c]},
     'lanzamientos': [for (final l in lanzamientos) l.aJson()],
+    if (cartel != null) 'cartel': cartel,
+    if (mangaUpdatesId != null) 'mangaUpdatesId': mangaUpdatesId,
   };
 }

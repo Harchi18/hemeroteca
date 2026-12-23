@@ -25,7 +25,7 @@ Datos fusionar({
         normalizar(a.titulo) == normalizar(b.titulo) &&
         mismaEditorial(a.editorial, b.editorial),
     json: (s) => s.aJson(),
-    ajeno: const ['publicados'],
+    ajeno: const ['publicados', 'cartel', 'mangaUpdatesId'],
     mezclar: _mezclarSerie,
   ),
   _fusionar(
@@ -35,9 +35,7 @@ Datos fusionar({
     id: (a) => a.id,
     gemelas: (a, b) =>
         a.tipo == b.tipo &&
-        (a.tmdbId != null && b.tmdbId != null
-            ? a.tmdbId == b.tmdbId
-            : normalizar(a.titulo) == normalizar(b.titulo)),
+        (a.mismaFicha(b) ?? normalizar(a.titulo) == normalizar(b.titulo)),
     json: (a) => a.aJson(),
     ajeno: const ['cartel', 'estreno', 'anio', 'episodios'],
     mezclar: _mezclarAnime,
@@ -163,6 +161,14 @@ Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
         c: ?_elegir(base.isbns[c], mia.isbns[c], otra.isbns[c]),
     },
     lanzamientos: _salidas(base, mia, otra),
+    cartel:
+        _elegir(base.cartel, mia.cartel, otra.cartel) ??
+        mia.cartel ??
+        otra.cartel,
+    mangaUpdatesId:
+        _elegir(base.mangaUpdatesId, mia.mangaUpdatesId, otra.mangaUpdatesId) ??
+        mia.mangaUpdatesId ??
+        otra.mangaUpdatesId,
   );
 }
 
@@ -172,6 +178,7 @@ Anime _mezclarAnime(Anime? antes, Anime mia, Anime otra) {
   return Anime(
     id: otra.id,
     tmdbId: otra.tmdbId ?? mia.tmdbId,
+    kitsuId: otra.kitsuId ?? mia.kitsuId,
     titulo: _elegir(base.titulo, mia.titulo, otra.titulo),
     tipo: _elegir(base.tipo, mia.tipo, otra.tipo),
     estado: _elegir(base.estado, mia.estado, otra.estado),
@@ -194,12 +201,13 @@ bool mismaEditorial(String a, String b) {
 }
 
 String normalizar(String texto) {
-  const con = 'áàäâéèëêíìïîóòöôúùüûñç';
-  const sin = 'aaaaeeeeiiiioooouuuunc';
+  const con = 'áàäâāéèëêēíìïîīóòöôōúùüûūñç';
+  const sin = 'aaaaaeeeeeiiiiiooooouuuuunc';
   final b = StringBuffer();
   for (final c in texto.toLowerCase().split('')) {
     final i = con.indexOf(c);
     b.write(i < 0 ? c : sin[i]);
   }
-  return b.toString().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  // Letras y números de cualquier idioma: hay títulos en japonés.
+  return b.toString().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 }

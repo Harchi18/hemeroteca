@@ -1,27 +1,16 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import 'kitsu.dart' show FuenteAnime;
+import 'red.dart';
 
-class ErrorTmdb implements Exception {
-  const ErrorTmdb(this.mensaje, {this.sinRed = false});
-
-  final bool sinRed;
-
-  /// Listo para enseñarlo en pantalla.
-  final String mensaje;
-
-  @override
-  String toString() => mensaje;
-}
-
-/// Lo justo de la API de TMDB: buscar anime y consultar su ficha.
+/// Lo justo de la API de TMDB, para quien ponga su clave: da los títulos en
+/// español y la fecha de cada episodio.
 ///
 /// Este producto usa la API de TMDB, pero no está avalado ni certificado por
 /// TMDB. La clave la pone cada usuario en Ajustes y nunca sale de su móvil.
-class Tmdb {
+class Tmdb implements FuenteAnime {
   Tmdb(this.clave, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 
@@ -30,40 +19,30 @@ class Tmdb {
 
   static const _animacion = 16;
 
-  static String urlCartel(String ruta) =>
-      'https://image.tmdb.org/t/p/w185$ruta';
-
+  @override
   void cerrar() => _cliente.close();
 
   /// TMDB da dos credenciales: una clave corta (v3) y un token largo (v4).
   Future<Map<String, dynamic>> _pedir(
     String ruta, [
     Map<String, String> parametros = const {},
-  ]) async {
+  ]) {
     final corta = RegExp(r'^[0-9a-f]{32}$').hasMatch(clave);
     final uri = Uri.https('api.themoviedb.org', '/3/$ruta', {
       'language': 'es-ES',
       ...parametros,
       if (corta) 'api_key': clave,
     });
-    final http.Response r;
-    try {
-      r = await _cliente
-          .get(uri, headers: {if (!corta) 'Authorization': 'Bearer $clave'})
-          .timeout(const Duration(seconds: 10));
-    } catch (_) {
-      throw const ErrorTmdb('No hay conexión con TMDB', sinRed: true);
-    }
-    if (r.statusCode == 401) {
-      throw const ErrorTmdb('TMDB no acepta la clave. Revísala en Ajustes.');
-    }
-    if (r.statusCode != 200) {
-      throw ErrorTmdb('TMDB ha respondido con un error (${r.statusCode})');
-    }
-    return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    return pedirJson(
+      _cliente,
+      uri,
+      fuente: 'TMDB',
+      cabeceras: {if (!corta) 'Authorization': 'Bearer $clave'},
+    );
   }
 
   /// Solo animación japonesa, que es de lo que va esto.
+  @override
   Future<List<Anime>> buscar(String texto) async {
     final json = await _pedir('search/multi', {'query': texto});
     return [
@@ -85,6 +64,7 @@ class Tmdb {
   );
 
   /// Devuelve [a] con los datos de TMDB al día y sin tocar lo del usuario.
+  @override
   Future<Anime> completar(Anime a) async {
     final id = a.tmdbId;
     if (id == null) return a;

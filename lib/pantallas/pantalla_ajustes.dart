@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
 import '../datos/sincronizador.dart';
 import '../modelo/fechas.dart';
+import '../tema.dart';
 import 'seccion_nube.dart';
 
 class PantallaAjustes extends StatefulWidget {
@@ -37,9 +39,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     super.dispose();
   }
 
-  void _avisar(String texto) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(texto)));
+  void _avisar(String texto) => avisar(context, texto);
 
   Future<void> _guardarClave() async {
     FocusScope.of(context).unfocus();
@@ -148,11 +148,12 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
               ],
             ),
             const SizedBox(height: 32),
-            Text('Buscador de anime', style: titulo),
+            Text('Anime con TMDB', style: titulo),
             const SizedBox(height: 4),
             const Text(
-              'Crea una cuenta gratis en themoviedb.org, entra en Ajustes > API '
-              'y pega aquí la clave. Se queda en este móvil.',
+              'Opcional: el buscador ya funciona sin esto. Con una clave gratis '
+              'de themoviedb.org (Ajustes > API) verás más títulos en español. '
+              'Se queda en este móvil.',
             ),
             const SizedBox(height: 12),
             TextField(
@@ -185,12 +186,20 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: SvgPicture.network(
-                _logoTmdb,
-                height: 22,
-                semanticsLabel: 'TMDB',
-                placeholderBuilder: (_) => const Text('TMDB'),
-                errorBuilder: (_, _, _) => const Text('TMDB'),
+              // El color va aquí: el dibujo trae sus estilos en un formato que
+              // la librería no entiende y saldría en negro.
+              child: ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: const LinearGradient(
+                  colors: [Color(0xFF90CEA1), Color(0xFF01B4E4)],
+                ).createShader,
+                child: SvgPicture.network(
+                  _logoTmdb,
+                  height: 22,
+                  semanticsLabel: 'TMDB',
+                  placeholderBuilder: (_) => const Text('TMDB'),
+                  errorBuilder: (_, _, _) => const Text('TMDB'),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -200,11 +209,33 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             ),
             const SizedBox(height: 8),
             const Text(
+              'Carátulas de manga de MangaUpdates. Datos y carteles de anime de '
+              'Kitsu. Títulos en español de Wikidata.',
+            ),
+            Wrap(
+              children: [
+                for (final (nombre, sitio) in const [
+                  ('MangaUpdates', 'www.mangaupdates.com'),
+                  ('Kitsu', 'kitsu.app'),
+                  ('Wikidata', 'www.wikidata.org'),
+                ])
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.https(sitio),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(nombre),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
               'Las fechas de los tomos salen de los anuncios de las editoriales.',
             ),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
+              child: OutlinedButton(
                 onPressed: () => showLicensePage(
                   context: context,
                   applicationName: 'Hemeroteca',

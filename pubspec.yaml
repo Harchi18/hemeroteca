@@ -1,7 +1,7 @@
 name: hemeroteca
 description: Tu colección de manga y los animes que has visto.
 publish_to: none
-version: 1.1.0+3
+version: 1.2.0+4
 
 environment:
   sdk: "^3.13.0"
@@ -14,9 +14,11 @@ dependencies:
   http: ^1.2.0
   material_ui: ^1.8.0
   mobile_scanner: ^7.0.0
+  path_provider: ^2.1.0
   shared_preferences: ^2.3.0
   supabase_flutter: ^2.18.0
   timezone: ^0.11.0
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +29,8 @@ flutter:
   uses-material-design: true
   assets:
     - catalogo/catalogo.json
+    - recursos/DelaGothicOne-OFL.txt
+  fonts:
+    - family: Rotulo
+      fonts:
+        - asset: recursos/DelaGothicOne.ttf

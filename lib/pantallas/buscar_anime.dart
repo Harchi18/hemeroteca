@@ -1,211 +1,159 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
-import '../datos/sincronizador.dart';
+import '../datos/kitsu.dart';
 import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
 import '../tema.dart';
+import 'busqueda.dart';
 import 'editar_anime.dart';
-import 'mis_animes.dart' show Cartel;
-import 'pantalla_ajustes.dart';
+import 'efectos.dart';
+import 'portada.dart';
 
-/// Busca en TMDB. Sin clave, deja añadirlo a mano o explica cómo ponerla.
+/// Buscar un anime y marcarlo con un toque, sin salir de la lista.
 class BuscarAnime extends StatefulWidget {
   const BuscarAnime({
     super.key,
     required this.coleccion,
     required this.ajustes,
-    required this.sincronizador,
-    this.tmdb,
+    this.fuente,
   });
 
   final Coleccion coleccion;
   final Ajustes ajustes;
-  final Sincronizador sincronizador;
 
   /// Solo para las pruebas.
-  final Tmdb? tmdb;
+  final FuenteAnime? fuente;
 
   @override
   State<BuscarAnime> createState() => _BuscarAnimeState();
 }
 
 class _BuscarAnimeState extends State<BuscarAnime> {
-  final _campo = TextEditingController();
-  Timer? _espera;
-  int _turno = 0;
-  bool _buscando = false;
-  String? _error;
-  List<Anime>? _resultados;
+  late final FuenteAnime _fuente =
+      widget.fuente ??
+      (widget.ajustes.claveTmdb.isEmpty
+          ? Kitsu()
+          : Tmdb(widget.ajustes.claveTmdb));
+
+  Coleccion get _c => widget.coleccion;
 
   @override
   void dispose() {
-    _espera?.cancel();
-    _campo.dispose();
+    if (widget.fuente == null) _fuente.cerrar();
     super.dispose();
   }
 
-  Tmdb _tmdb() => widget.tmdb ?? Tmdb(widget.ajustes.claveTmdb);
-
-  void _escrito(String texto) {
-    _espera?.cancel();
-    _espera = Timer(const Duration(milliseconds: 450), _buscar);
+  /// Guarda [a] con ese estado. Si ya estaba así, abre su ficha.
+  Future<void> _marcar(Anime a, EstadoAnime estado) async {
+    final antes = _c.animeComo(a);
+    if (antes?.estado == estado) return _abrir(antes!, _vuelo(a));
+    final id = antes?.id ?? '${DateTime.now().microsecondsSinceEpoch}';
+    avisar(
+      context,
+      estado == EstadoAnime.vista
+          ? '${a.titulo}, vista'
+          : '${a.titulo}, en tus pendientes',
+      deshacer: () =>
+          antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
+    );
+    await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
+    // TMDB no dice los episodios al buscar, y hacen falta para «vista».
+    if (antes == null && a.tmdbId != null) await _completar(id);
   }
 
-  Future<void> _buscar() async {
-    final texto = _campo.text.trim();
-    // Si llega tarde la respuesta de una búsqueda anterior, se tira.
-    final turno = ++_turno;
-    if (texto.length < 2) {
-      setState(() {
-        _resultados = null;
-        _buscando = false;
-      });
-      return;
-    }
-    setState(() {
-      _buscando = true;
-      _error = null;
-    });
-    final tmdb = _tmdb();
-    List<Anime>? encontrados;
-    String? error;
+  Future<void> _completar(String id) async {
+    final a = _c.animePorId(id);
+    if (a == null) return;
     try {
-      encontrados = await tmdb.buscar(texto);
-    } on ErrorTmdb catch (e) {
-      error = e.mensaje;
-    } finally {
-      if (widget.tmdb == null) tmdb.cerrar();
+      final lleno = await _fuente.completar(a);
+      final ahora = _c.animePorId(id);
+      if (ahora == null || ahora.episodios != null) return;
+      final nuevo = ahora.copia(
+        episodios: () => lleno.episodios,
+        estreno: () => lleno.estreno,
+      );
+      await _c.ponerAnime(
+        nuevo.estado == EstadoAnime.vista
+            ? nuevo.conEstado(EstadoAnime.vista)
+            : nuevo,
+      );
+    } catch (_) {
+      // Se completará solo la próxima vez que se abra la app.
     }
-    if (!mounted || turno != _turno) return;
-    setState(() {
-      _buscando = false;
-      _error = error;
-      _resultados = encontrados;
-    });
   }
 
-  void _editar(Anime? anime) => Navigator.of(context).pushReplacement(
-    MaterialPageRoute<void>(
-      builder: (_) => EditarAnime(
-        coleccion: widget.coleccion,
-        anime: anime,
-        ajustes: widget.ajustes,
-        tituloInicial: _campo.text.trim(),
+  String _vuelo(Anime a) => 'busca-${a.tipo.name}-${a.kitsuId ?? a.tmdbId}';
+
+  void _abrir(Anime a, String vuelo) {
+    // Lo que se haga dentro ya no es lo que deshace el aviso.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EditarAnime(coleccion: _c, anime: a, vuelo: vuelo),
       ),
+    );
+  }
+
+  void _aMano(String texto) => Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      builder: (_) => EditarAnime(coleccion: _c, tituloInicial: texto),
     ),
   );
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.ajustes,
-    builder: (context, _) {
-      final conClave = widget.tmdb != null || widget.ajustes.claveTmdb != '';
-      return Scaffold(
-        appBar: AppBar(title: const Text('Añadir anime')),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                controller: _campo,
-                autofocus: conClave,
-                enabled: conClave,
-                textInputAction: TextInputAction.search,
-                onChanged: _escrito,
-                onSubmitted: (_) => _buscar(),
-                decoration: const InputDecoration(
-                  labelText: 'Título',
-                  prefixIcon: Icon(Icons.search),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 4,
-              child: _buscando ? const LinearProgressIndicator() : null,
-            ),
-            Expanded(child: conClave ? _lista() : _sinClave()),
-          ],
-        ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: OutlinedButton(
-              onPressed: () => _editar(null),
-              child: const Text('Añadirlo a mano'),
-            ),
-          ),
-        ),
-      );
-    },
+  Widget build(BuildContext context) => PantallaBusqueda<Anime>(
+    titulo: 'Añadir anime',
+    pista: 'Series y pelis. Vale en español, en inglés o en japonés.',
+    buscar: _fuente.buscar,
+    clave: _vuelo,
+    fuente: _fuente is Tmdb ? 'TMDB' : 'Kitsu',
+    pagina: _fuente is Tmdb
+        ? Uri.https('www.themoviedb.org')
+        : Uri.https('kitsu.app'),
+    alAnadirAMano: _aMano,
+    fila: (context, a) =>
+        ListenableBuilder(listenable: _c, builder: (context, _) => _fila(a)),
   );
 
-  Widget _sinClave() => Vacio(
-    titulo: 'Busca con carteles y episodios',
-    detalle:
-        'Hace falta una clave gratuita de TMDB, la base de datos de cine y '
-        'series. Se pone una vez.',
-    accion: FilledButton(
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => PantallaAjustes(
-            coleccion: widget.coleccion,
-            ajustes: widget.ajustes,
-            sincronizador: widget.sincronizador,
-          ),
+  Widget _fila(Anime a) {
+    final mio = _c.animeComo(a);
+    final estado = mio?.estado;
+    return FilaResultado(
+      portada: SelloAlMarcar(
+        marcado: estado == EstadoAnime.vista,
+        child: Portada(
+          titulo: a.titulo,
+          cartel: a.cartel,
+          ancho: 60,
+          vuelo: _vuelo(a),
         ),
       ),
-      child: const Text('Poner la clave'),
-    ),
-  );
-
-  Widget _lista() {
-    if (_error != null) {
-      return Vacio(
-        titulo: 'No se ha podido buscar',
-        detalle: _error!,
-        accion: OutlinedButton(
-          onPressed: _buscar,
-          child: const Text('Reintentar'),
+      titulo: a.titulo,
+      detalle: [
+        a.tipo.nombre,
+        if (a.anio != null) '${a.anio}',
+        if (a.episodios case final n? when n > 1) '$n episodios',
+      ].join(', '),
+      nota: estado?.nombre,
+      alTocar: () => _abrir(mio ?? a, _vuelo(a)),
+      acciones: [
+        BotonMarca(
+          ayuda: 'Quiero verla: ${a.titulo}',
+          marcado: estado == EstadoAnime.pendiente,
+          icono: Icons.bookmark_add_outlined,
+          iconoMarcado: Icons.bookmark_added,
+          alPulsar: () => _marcar(a, EstadoAnime.pendiente),
         ),
-      );
-    }
-    final lista = _resultados;
-    if (lista == null) return const SizedBox.shrink();
-    if (lista.isEmpty) {
-      return const Vacio(
-        titulo: 'Sin resultados',
-        detalle: 'Prueba con el título en inglés o en japonés.',
-      );
-    }
-    return ListView.builder(
-      itemCount: lista.length,
-      itemBuilder: (_, i) {
-        final a = lista[i];
-        final ya = widget.coleccion.animeConTmdb(a.tipo, a.tmdbId!);
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 4,
-          ),
-          leading: Cartel(anime: a, ancho: 40),
-          title: Text(
-            a.titulo,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: Text(
-            [
-              a.tipo.nombre,
-              if (a.anio != null) '${a.anio}',
-              if (ya != null) 'Ya la tienes: ${ya.estado.nombre.toLowerCase()}',
-            ].join(', '),
-          ),
-          onTap: () => _editar(ya ?? a),
-        );
-      },
+        BotonMarca(
+          ayuda: 'Ya la he visto: ${a.titulo}',
+          marcado: estado == EstadoAnime.vista,
+          icono: Icons.check_circle_outline,
+          iconoMarcado: Icons.check_circle,
+          alPulsar: () => _marcar(a, EstadoAnime.vista),
+        ),
+      ],
     );
   }
 }

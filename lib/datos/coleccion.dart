@@ -8,7 +8,8 @@ import '../modelo/fechas.dart';
 import '../modelo/fusion.dart';
 import '../modelo/serie.dart';
 import 'catalogo.dart';
-import 'tmdb.dart';
+import 'kitsu.dart' show FuenteAnime;
+import 'red.dart';
 
 class TomoEscaneado {
   const TomoEscaneado(this.serie, this.tomo);
@@ -55,7 +56,10 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
-  static const _version = 1;
+
+  /// La 2 trae carátulas. Una app vieja las perdería al guardar: con el número
+  /// más alto, no la toca.
+  static const _version = 2;
 
   final SharedPreferences _prefs;
   final DateTime Function() _ahora;
@@ -139,6 +143,22 @@ class Coleccion extends ChangeNotifier {
     ),
   );
 
+  /// Si ya la tiene, la del catálogo o la de otra edición con el mismo nombre.
+  Serie? serieComo(String titulo, String editorial) => _series
+      .where(
+        (s) =>
+            normalizar(s.titulo) == normalizar(titulo) &&
+            mismaEditorial(s.editorial, editorial),
+      )
+      .firstOrNull;
+
+  Future<void> ponerCaratula(String id, String? cartel, int? mangaUpdatesId) =>
+      _cambiar(
+        id,
+        (s) =>
+            s.copia(cartel: () => cartel, mangaUpdatesId: () => mangaUpdatesId),
+      );
+
   Future<void> recordarIsbn(String id, int tomo, String isbn) =>
       _cambiar(id, (s) => s.copia(isbns: {...s.isbns, isbn: tomo}));
 
@@ -172,9 +192,15 @@ class Coleccion extends ChangeNotifier {
 
   Anime? animePorId(String id) => _animes.where((a) => a.id == id).firstOrNull;
 
-  /// En TMDB las pelis y las series se numeran por separado.
-  Anime? animeConTmdb(TipoAnime tipo, int tmdbId) =>
-      _animes.where((a) => a.tipo == tipo && a.tmdbId == tmdbId).firstOrNull;
+  /// El que ya está guardado y es el mismo que [buscado].
+  Anime? animeComo(Anime buscado) => _animes
+      .where(
+        (a) =>
+            a.mismaFicha(buscado) ??
+            (a.tipo == buscado.tipo &&
+                normalizar(a.titulo) == normalizar(buscado.titulo)),
+      )
+      .firstOrNull;
 
   Future<void> ponerAnime(Anime anime) {
     final i = _animes.indexWhere((a) => a.id == anime.id);
@@ -186,36 +212,47 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
+  /// Vuelve a como estaba [antes] solo lo que se marcó; lo demás puede haber
+  /// cambiado mientras.
+  Future<void> desmarcarAnime(Anime antes) async {
+    final ahora = animePorId(antes.id);
+    if (ahora == null) return;
+    await ponerAnime(ahora.copia(estado: antes.estado, vistos: antes.vistos));
+  }
+
   Future<void> quitarAnime(String id) {
     _animes.removeWhere((a) => a.id == id);
     return _guardar();
   }
 
-  /// Pregunta a TMDB por episodios nuevos, como mucho una vez al día.
-  Future<void> actualizarAnimes(Tmdb tmdb) async {
+  /// Pregunta por episodios nuevos, como mucho una vez al día. [fuenteDe] dice
+  /// a quién preguntar por cada anime, o null si no se puede.
+  Future<void> actualizarAnimes(FuenteAnime? Function(Anime) fuenteDe) async {
     final dia = fechaIso(hoy);
     if (_prefs.getString('animesAlDia') == dia) return;
     final pendientes = [
       for (final a in _animes)
-        if (a.tmdbId != null &&
+        if (a.deInternet &&
             a.estado != EstadoAnime.dejada &&
             (a.tipo == TipoAnime.serie || a.estado != EstadoAnime.vista))
           a,
     ];
     var cambios = false;
-    var sinRed = false;
+    var cortado = false;
     for (final a in pendientes) {
+      final fuente = fuenteDe(a);
+      if (fuente == null) continue;
       final Anime nuevo;
       try {
-        nuevo = await tmdb.completar(a);
+        nuevo = await fuente.completar(a);
       } catch (e) {
-        sinRed = e is ErrorTmdb && e.sinRed;
-        if (sinRed) break;
+        cortado = e is ErrorBusqueda && e.pasajero;
+        if (cortado) break;
         continue; // Una ficha rota no frena a las demás.
       }
       final i = _animes.indexWhere((x) => x.id == a.id);
       if (i < 0) continue;
-      // Solo lo de TMDB: el usuario puede haber tocado el resto mientras.
+      // Solo lo de fuera: el usuario puede haber tocado el resto mientras.
       _animes[i] = _animes[i].copia(
         episodios: () => nuevo.episodios,
         cartel: () => nuevo.cartel,
@@ -224,7 +261,7 @@ class Coleccion extends ChangeNotifier {
       cambios = true;
     }
     // Sin red se reintenta la próxima vez que se abra la app.
-    if (!sinRed) await _prefs.setString('animesAlDia', dia);
+    if (!cortado) await _prefs.setString('animesAlDia', dia);
     if (cambios) await _guardar();
   }
 
@@ -328,10 +365,7 @@ class Coleccion extends ChangeNotifier {
 
   /// Sustituye todo. Si el texto no vale, lanza [FormatException] y no toca
   /// nada.
-  Future<void> importar(String texto) {
-    _poner(leer(texto));
-    return usarCatalogo(catalogo);
-  }
+  Future<void> importar(String texto) async => sustituir(leer(texto));
 
   /// Añade lo de una copia a lo que ya hay, sin borrar nada.
   Future<void> juntar(String texto) =>

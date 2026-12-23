@@ -1,11 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/coleccion.dart';
-import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
 import '../tema.dart';
 import 'editar_anime.dart';
+import 'efectos.dart';
+import 'portada.dart';
 
 class MisAnimes extends StatefulWidget {
   const MisAnimes({super.key, required this.coleccion, required this.ajustes});
@@ -27,7 +29,7 @@ class _MisAnimesState extends State<MisAnimes> {
     if (todos.isEmpty) {
       return const Vacio(
         titulo: 'Ningún anime todavía',
-        detalle: 'Añade las series y pelis que has visto o quieres ver.',
+        detalle: 'Busca las series y pelis que has visto o quieres ver.',
       );
     }
     final deTipo = [
@@ -98,6 +100,29 @@ class _Fila extends StatelessWidget {
   final Anime anime;
   final Coleccion coleccion;
 
+  void _unoMas(BuildContext context) {
+    HapticFeedback.selectionClick();
+    final nuevo = anime.conUnoMas(coleccion.hoy);
+    if (nuevo.estado == EstadoAnime.vista) return _acabar(context, nuevo);
+    coleccion.ponerAnime(nuevo);
+  }
+
+  void _acabar(BuildContext context, Anime nuevo) {
+    final antes = anime;
+    celebrar(
+      context,
+      lema: '¡TERMINADA!',
+      titulo: antes.titulo,
+      cartel: antes.cartel,
+    );
+    avisar(
+      context,
+      '${antes.titulo}, vista',
+      deshacer: () => coleccion.desmarcarAnime(antes),
+    );
+    coleccion.ponerAnime(nuevo);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -107,14 +132,23 @@ class _Fila extends StatelessWidget {
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => EditarAnime(coleccion: coleccion, anime: a),
+          builder: (_) => EditarAnime(
+            coleccion: coleccion,
+            anime: a,
+            vuelo: 'anime-${a.id}',
+          ),
         ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            Cartel(anime: a, ancho: 56),
+            Portada(
+              titulo: a.titulo,
+              cartel: a.cartel,
+              ancho: 60,
+              vuelo: 'anime-${a.id}',
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -150,15 +184,14 @@ class _Fila extends StatelessWidget {
               IconButton(
                 tooltip: 'He visto el episodio ${a.vistos + 1}',
                 icon: const Icon(Icons.exposure_plus_1),
-                onPressed: () =>
-                    coleccion.ponerAnime(a.conUnoMas(coleccion.hoy)),
+                onPressed: () => _unoMas(context),
               )
             else if (a.tipo == TipoAnime.peli && a.estado != EstadoAnime.vista)
               IconButton(
                 tooltip: 'Marcar como vista',
                 icon: const Icon(Icons.check_circle_outline),
                 onPressed: () =>
-                    coleccion.ponerAnime(a.conEstado(EstadoAnime.vista)),
+                    _acabar(context, a.conEstado(EstadoAnime.vista)),
               ),
           ],
         ),
@@ -183,10 +216,19 @@ class _Progreso extends StatelessWidget {
         children: [
           if (total != null && total > 0)
             ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: (anime.vistos / total).clamp(0, 1).toDouble(),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
+              child: TweenAnimationBuilder(
+                tween: Tween<double>(
+                  end: (anime.vistos / total).clamp(0, 1).toDouble(),
+                ),
+                duration: Duration(
+                  milliseconds: sinMovimiento(context) ? 0 : 420,
+                ),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(3),
+                ),
               ),
             ),
           Text(
@@ -196,53 +238,6 @@ class _Progreso extends StatelessWidget {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// El cartel de TMDB o, si no hay (o no hay red), un papel con la inicial.
-class Cartel extends StatelessWidget {
-  const Cartel({super.key, required this.anime, required this.ancho});
-
-  final Anime anime;
-  final double ancho;
-
-  @override
-  Widget build(BuildContext context) {
-    final papel = ColoredBox(
-      color: papelDe(anime.titulo),
-      child: Center(
-        child: Text(
-          anime.titulo.isEmpty
-              ? ''
-              : anime.titulo.characters.first.toUpperCase(),
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            color: tinta,
-            fontSize: ancho * 0.5,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-    );
-    final ruta = anime.cartel;
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: ancho,
-          height: ancho * 1.5,
-          child: ruta == null
-              ? papel
-              : Image.network(
-                  Tmdb.urlCartel(ruta),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => papel,
-                  loadingBuilder: (_, imagen, carga) =>
-                      carga == null ? imagen : papel,
-                ),
-        ),
       ),
     );
   }
