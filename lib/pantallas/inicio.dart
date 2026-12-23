@@ -235,18 +235,18 @@ class _InicioState extends State<Inicio> {
         bottomNavigationBar: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
           child: NavigationBar(
-          selectedIndex: _pestana.index,
-          onDestinationSelected: (i) =>
-              setState(() => _pestana = _Pestana.values[i]),
-          destinations: [
-            for (final p in _Pestana.values)
-              NavigationDestination(
-                icon: Icon(p.icono),
-                selectedIcon: Icon(p.iconoActivo),
-                label: p.nombre,
-              ),
-          ],
-        ),
+            selectedIndex: _pestana.index,
+            onDestinationSelected: (i) =>
+                setState(() => _pestana = _Pestana.values[i]),
+            destinations: [
+              for (final p in _Pestana.values)
+                NavigationDestination(
+                  icon: Icon(p.icono),
+                  selectedIcon: Icon(p.iconoActivo),
+                  label: p.nombre,
+                ),
+            ],
+          ),
         ),
       ),
     ),

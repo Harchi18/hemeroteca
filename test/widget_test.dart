@@ -8,6 +8,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'apoyo.dart';
 
+/// Que nada se salga de la pantalla, y si se sale, qué.
+void _cabe(WidgetTester t, [String donde = '']) {
+  final fallo = t.takeException();
+  expect(
+    fallo,
+    isNull,
+    reason: '$donde ${fallo is FlutterError ? fallo.toStringDeep() : ''}',
+  );
+}
+
 void main() {
   testWidgets('añadir una serie y comprar el siguiente tomo', (t) async {
     final m = await Mundo.nuevo();
@@ -263,16 +273,16 @@ void main() {
     for (final p in ['Manga', 'Novedades', 'Leer', 'Comprar', 'Anime']) {
       await t.tap(find.text(p).last);
       await t.pumpAndSettle();
-      expect(t.takeException(), isNull, reason: p);
+      _cabe(t, p);
       for (var i = 0; i < find.byType(Tab).evaluate().length; i++) {
         await t.tap(find.byType(Tab).at(i));
         await t.pumpAndSettle();
-        expect(t.takeException(), isNull, reason: '$p, pestaña $i');
+        _cabe(t, '$p, pestaña $i');
       }
     }
     await t.tap(find.byTooltip('Ajustes'));
     await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
+    _cabe(t);
   });
 
   testWidgets('cabe en un móvil estrecho con la letra al doble', (t) async {
@@ -307,11 +317,11 @@ void main() {
     for (final p in ['Manga', 'Anime', 'Novedades', 'Leer', 'Comprar']) {
       await t.tap(find.text(p).last);
       await t.pumpAndSettle();
-      expect(t.takeException(), isNull, reason: p);
+      _cabe(t, p);
       for (var i = 0; i < find.byType(Tab).evaluate().length; i++) {
         await t.tap(find.byType(Tab).at(i));
         await t.pumpAndSettle();
-        expect(t.takeException(), isNull, reason: '$p, pestaña $i');
+        _cabe(t, '$p, pestaña $i');
       }
     }
     await t.tapAt(
@@ -319,7 +329,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byTooltip('Más opciones'), findsOneWidget);
-    expect(t.takeException(), isNull);
+    _cabe(t);
   });
 
   testWidgets('la viñeta de completar se puede saltar y se quita', (t) async {

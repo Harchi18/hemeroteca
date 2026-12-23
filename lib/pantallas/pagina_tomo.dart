@@ -228,14 +228,17 @@ class _PaginaTomoState extends State<PaginaTomo> {
                   children: [
                     Semantics(
                       header: true,
-                      child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: Text(
-                        s.total == 1 ? s.titulo : '${s.titulo} $_n',
-                        style: const TextStyle(
-                          fontFamily: letraRotulo,
-                          fontSize: 20,
-                          height: 1.2,
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.4,
+                        child: Text(
+                          s.total == 1 ? s.titulo : '${s.titulo} $_n',
+                          style: const TextStyle(
+                            fontFamily: letraRotulo,
+                            fontSize: 20,
+                            height: 1.2,
+                          ),
                         ),
-                      )),
+                      ),
                     ),
                     if (s.editorial.isNotEmpty)
                       Padding(
