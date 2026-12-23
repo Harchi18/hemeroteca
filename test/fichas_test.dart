@@ -103,7 +103,7 @@ void main() {
         codigos: {'$n': n},
       );
       final r = mangasDe('kiyoshi', [tomo(2), tomo(1)]);
-      expect(r.single.publicados, 2);
+      expect(r.single.portadas.keys, isEmpty);
       expect(r.single.editorial, 'Distrito Manga');
     });
   });
@@ -293,17 +293,22 @@ void main() {
       final r = fusionar(
         base: sinDatos,
         mia: (
-          const [Serie(id: 'a', titulo: 'X', quiero: {2})],
+          const [
+            Serie(id: 'a', titulo: 'X', quiero: {2}),
+          ],
           const [],
           const [l],
         ),
         otra: (
-          const [Serie(id: 'b', titulo: 'x', tengo: {2})],
+          const [
+            Serie(id: 'b', titulo: 'x', tengo: {2}),
+          ],
           const [],
           const [],
         ),
       );
-      expect((r.$1.single.id, r.$1.single.quiero), ('b', isEmpty));
+      expect(r.$1.single.id, 'b');
+      expect(r.$1.single.quiero, isEmpty);
       expect(r.$3.single.series, {'b'});
     });
 
@@ -329,7 +334,9 @@ void main() {
 
   test('dejar de buscar quita la serie si solo estaba por eso', () async {
     final c = (await Mundo.nuevo()).coleccion;
-    await c.poner(const Serie(id: '1', titulo: 'A', quiero: {3}, soloBuscada: true));
+    await c.poner(
+      const Serie(id: '1', titulo: 'A', quiero: {3}, soloBuscada: true),
+    );
     await c.poner(const Serie(id: '2', titulo: 'B', tengo: {1}, quiero: {3}));
     final antes = c.porId('1')!;
     await c.dejarDeBuscar('1', 3);

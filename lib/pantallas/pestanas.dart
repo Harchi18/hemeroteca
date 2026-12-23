@@ -13,25 +13,25 @@ class ConPestanas extends StatelessWidget {
     child: _Vigila(
       alCambiar: alCambiar,
       child: Column(
-      children: [
-        TabBar(
-          labelStyle: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontWeight: FontWeight.w800),
-          tabs: [
-            for (final (nombre, _) in pestanas)
-              // Con la letra muy grande, antes encoger que cortar.
-              Tab(
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(nombre)),
-              ),
-          ],
-        ),
-        Expanded(
-          child: TabBarView(
-            children: [for (final (_, pantalla) in pestanas) pantalla],
+        children: [
+          TabBar(
+            labelStyle: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+            tabs: [
+              for (final (nombre, _) in pestanas)
+                // Con la letra muy grande, antes encoger que cortar.
+                Tab(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(nombre)),
+                ),
+            ],
           ),
-        ),
-      ],
-    ),
+          Expanded(
+            child: TabBarView(
+              children: [for (final (_, pantalla) in pestanas) pantalla],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

@@ -193,7 +193,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
                     child: SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        n == 1 ? 'Es un tomo único' : 'En España también son $n',
+                        n == 1
+                            ? 'Es un tomo único'
+                            : 'En España también son $n',
                       ),
                       subtitle: const Text(
                         'En Japón ya ha acabado. Actívalo si tu edición tiene los mismos.',
@@ -219,7 +221,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
                   Text(switch (_publicados) {
                     null => 'No sé cuántos han salido en España.',
                     0 => 'Todavía no ha salido en España.',
-              1 => 'En España ha salido 1 tomo.',
+                    1 => 'En España ha salido 1 tomo.',
                     final n => 'En España han salido $n tomos.',
                   }, style: t.textTheme.bodyMedium?.copyWith(color: gris)),
                 const SizedBox(height: 12),

@@ -528,7 +528,7 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Escanear otro'),
       ),
-      if (e.serie.isbns.containsKey(widget.isbn) && !_comprado)
+      if (!_comprado)
         TextButton(
           onPressed: () => _corregir(e.serie),
           child: const Text('No es este tomo'),

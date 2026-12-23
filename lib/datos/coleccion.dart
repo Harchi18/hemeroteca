@@ -323,14 +323,13 @@ class Coleccion extends ChangeNotifier {
     ),
   );
 
-  Future<void> recordarIsbn(String id, int tomo, String isbn) =>
-      _cambiar(
-        id,
-        (s) => s.copia(
-          isbns: {...s.isbns, isbn: tomo},
-          ajenos: {...s.ajenos}..remove(isbn),
-        ),
-      );
+  Future<void> recordarIsbn(String id, int tomo, String isbn) => _cambiar(
+    id,
+    (s) => s.copia(
+      isbns: {...s.isbns, isbn: tomo},
+      ajenos: {...s.ajenos}..remove(isbn),
+    ),
+  );
 
   /// `id` -> con qué título y editorial se buscaron, y sus códigos. Se guardan
   /// aparte: no son del usuario, y si corrige la serie dejan de valer.

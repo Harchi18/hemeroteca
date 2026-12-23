@@ -236,10 +236,11 @@ List<MangaEncontrado> juntarConCatalogo(
   final juntos = <MangaEncontrado>[];
   for (final f in fichas) {
     final i = sobran.indexWhere(
-      (m) => f.seLlama(m.titulo) || (m.original.isNotEmpty && f.seLlama(m.original)),
+      (m) =>
+          f.seLlama(m.titulo) ||
+          (m.original.isNotEmpty && f.seLlama(m.original)),
     );
-    if (i < 0 &&
-        [f.titulo, ...f.alias].every((t) => parecido(texto, t) == 3)) {
+    if (i < 0 && [f.titulo, ...f.alias].every((t) => parecido(texto, t) == 3)) {
       continue;
     }
     final m = i < 0 ? null : sobran.removeAt(i);

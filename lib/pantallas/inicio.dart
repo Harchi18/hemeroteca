@@ -247,11 +247,10 @@ class _InicioState extends State<Inicio> {
           maxScaleFactor: 1.1,
           child: NavigationBar(
             selectedIndex: _pestana.index,
-            onDestinationSelected: (i) =>
-                setState(() {
-                _pestana = _Pestana.values[i];
-                _enEstanteria = true;
-              }),
+            onDestinationSelected: (i) => setState(() {
+              _pestana = _Pestana.values[i];
+              _enEstanteria = true;
+            }),
             destinations: [
               for (final p in _Pestana.values)
                 NavigationDestination(

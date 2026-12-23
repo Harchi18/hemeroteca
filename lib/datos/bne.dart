@@ -113,7 +113,9 @@ class BibliotecaNacional {
         r'(?:v|vol|t|n[.ºo°]*)\.?\s*0*(\d{1,3})\b',
         caseSensitive: false,
       ).firstMatch(c.substring(c.indexOf(isbn) + isbn.length));
-      codigos[cifras] = v == null ? suTomo ?? otroTomo : _valido(int.parse(v.group(1)!));
+      codigos[cifras] = v == null
+          ? suTomo ?? otroTomo
+          : _valido(int.parse(v.group(1)!));
     }
     final publicacion = [...campo('264', 'b'), ...campo('260', 'b')];
     final editorial = (publicacion.firstOrNull ?? '').replaceAll(

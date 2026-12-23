@@ -13,11 +13,7 @@ const Datos sinDatos = ([], [], []);
 /// Junta los cambios de dos móviles a partir de [base], lo último que ambos
 /// tenían igual. Lo que solo ha cambiado en un lado se toma de ese lado; si ha
 /// cambiado en los dos, se mezcla tomo a tomo. Ante la duda no se borra nada.
-Datos fusionar({
-  required Datos base,
-  required Datos mia,
-  required Datos otra,
-}) {
+Datos fusionar({required Datos base, required Datos mia, required Datos otra}) {
   // La misma serie añadida en dos móviles se queda con un solo `id`: las listas
   // que apuntaban al otro tienen que enterarse.
   final cambios = <String, String>{};
@@ -234,11 +230,7 @@ Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
         _elegir(base.mangaUpdatesId, mia.mangaUpdatesId, otra.mangaUpdatesId) ??
         mia.mangaUpdatesId ??
         otra.mangaUpdatesId,
-    quiero: _conjunto(
-      base.quiero,
-      mia.quiero,
-      otra.quiero,
-    ).difference(tengo),
+    quiero: _conjunto(base.quiero, mia.quiero, otra.quiero).difference(tengo),
     ajenos: _conjunto(base.ajenos, mia.ajenos, otra.ajenos),
     soloBuscada: tengo.isEmpty && mia.soloBuscada && otra.soloBuscada,
     fichas: _fichas(base, mia, otra),

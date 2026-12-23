@@ -122,10 +122,7 @@ class _Fila extends StatelessWidget {
       '${antes.titulo}, vista',
       deshacer: () => coleccion.desmarcarAnime(antes),
     );
-    coleccion.cambiarAnime(
-      antes.id,
-      (a) => a.conEstado(EstadoAnime.vista),
-    );
+    coleccion.cambiarAnime(antes.id, (a) => a.conEstado(EstadoAnime.vista));
   }
 
   @override

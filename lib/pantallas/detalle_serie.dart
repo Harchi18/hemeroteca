@@ -148,7 +148,10 @@ class _DetalleSerieState extends State<DetalleSerie> {
         ancho: ancho,
         vuelo: 'tomo-$id-$n',
         alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
-        alMantener: _marcando ? () => coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n)) : null,
+        alMantener: _marcando
+            ? () =>
+                  coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n))
+            : null,
       );
     },
   );

@@ -361,7 +361,13 @@ void main() {
     final m = await Mundo.nuevo();
     final c = m.coleccion;
     await c.ponerAnime(
-      const Anime(id: 'a', titulo: 'Titan', kitsuId: 1, episodios: 25, vistos: 25),
+      const Anime(
+        id: 'a',
+        titulo: 'Titan',
+        kitsuId: 1,
+        episodios: 25,
+        vistos: 25,
+      ),
     );
     await c.ponerAnime(
       const Anime(

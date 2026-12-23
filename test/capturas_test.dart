@@ -76,7 +76,7 @@ void main() {
           titulo: 'Mecánica de tormentas',
           cartel: await portada('Mecánica de tormentas'),
           tengo: hasta(5).difference({3}),
-                  ),
+        ),
       );
       await c.poner(
         Serie(
@@ -130,26 +130,28 @@ void main() {
         ),
       );
       addTearDown(caratulas.dispose);
-      await c.usarCatalogo(Catalogo([
-        for (final (titulo, editorial, tomo, dia, precio) in [
-          ('Club de té espacial', 'Ejemplo', 4, 23, 9.0),
-          ('Farolillos de papel', 'Otra', 1, 23, 12.5),
-          ('Mecánica de tormentas', 'Ejemplo', 6, 30, 8.95),
-          ('Diario de un herbolario', 'Ejemplo', 2, 16, 8.95),
-          ('El último tranvía', 'Otra', 11, 30, 10.0),
-        ])
-          FichaCatalogo(
-            titulo: titulo,
-            editorial: editorial,
-            lanzamientos: [
-              Lanzamiento(
-                tomo: tomo,
-                fecha: DateTime(2026, 12, dia),
-                precio: precio,
-              ),
-            ],
-          ),
-      ]));
+      await c.usarCatalogo(
+        Catalogo([
+          for (final (titulo, editorial, tomo, dia, precio) in [
+            ('Club de té espacial', 'Ejemplo', 4, 23, 9.0),
+            ('Farolillos de papel', 'Otra', 1, 23, 12.5),
+            ('Mecánica de tormentas', 'Ejemplo', 6, 30, 8.95),
+            ('Diario de un herbolario', 'Ejemplo', 2, 16, 8.95),
+            ('El último tranvía', 'Otra', 11, 30, 10.0),
+          ])
+            FichaCatalogo(
+              titulo: titulo,
+              editorial: editorial,
+              lanzamientos: [
+                Lanzamiento(
+                  tomo: tomo,
+                  fecha: DateTime(2026, 12, dia),
+                  precio: precio,
+                ),
+              ],
+            ),
+        ]),
+      );
 
       for (final a in [
         Anime(

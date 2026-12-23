@@ -77,19 +77,16 @@ class _BuscarMangaState extends State<BuscarManga> {
       _aMedias = false;
       final juntos = juntarConCatalogo(texto, fichas, web, hoy: _c.hoy);
       if (juntos.any(
-        (m) =>
-            parecido(texto, m.titulo) < 3 || parecido(texto, m.original) < 3,
-      )) return juntos;
+        (m) => parecido(texto, m.titulo) < 3 || parecido(texto, m.original) < 3,
+      ))
+        {
+        return juntos;
+      }
       // Nadie se llama así: puede ser un título que solo existe aquí.
       return [...await _delPais(texto), ...juntos];
     } on ErrorBusqueda {
       // Sin red, al menos lo que trae la app.
-      final suyas = juntarConCatalogo(
-        texto,
-        fichas,
-        const [],
-        hoy: _c.hoy,
-      );
+      final suyas = juntarConCatalogo(texto, fichas, const [], hoy: _c.hoy);
       if (suyas.isNotEmpty) {
         _aMedias = true;
         return suyas;
