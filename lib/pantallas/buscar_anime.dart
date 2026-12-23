@@ -112,7 +112,7 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     pagina: _fuente is Tmdb
         ? Uri.https('www.themoviedb.org')
         : Uri.https('kitsu.app'),
-    alAnadirAMano: _aMano,
+    boton: ('Añadir a mano', _aMano),
     fila: (context, a) =>
         ListenableBuilder(listenable: _c, builder: (context, _) => _fila(a)),
   );

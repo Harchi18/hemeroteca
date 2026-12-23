@@ -38,9 +38,8 @@ class Buscados extends StatelessWidget {
                   ? escribirPrecio(suma)
                   : 'más de ${escribirPrecio(suma)}',
           ].join(', '),
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
         for (final (s, n) in buscados)

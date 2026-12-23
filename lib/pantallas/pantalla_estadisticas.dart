@@ -80,8 +80,7 @@ class PantallaEstadisticas extends StatelessWidget {
           ),
         if (e.editoriales.isNotEmpty) ...[
           titulo('Editoriales'),
-          for (final MapEntry(key: nombre, value: n)
-              in e.editoriales.take(6))
+          for (final MapEntry(key: nombre, value: n) in e.editoriales.take(6))
             _Editorial(
               nombre: nombre,
               tomos: n,

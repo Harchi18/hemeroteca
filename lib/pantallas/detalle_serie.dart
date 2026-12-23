@@ -159,11 +159,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
             vuelo: 'tomo-$id-$n',
             alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
             alMantener: () => _marcando
-                ? coleccion.marcarLeido(
-                    id,
-                    n,
-                    leido: !serie.leidos.contains(n),
-                  )
+                ? coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n))
                 : _tocar(context, serie, n),
           );
         },
@@ -202,43 +198,6 @@ class _DetalleSerieState extends State<DetalleSerie> {
                   PopupMenuItem(value: a, child: Text(a.nombre)),
             ],
           ),
-        ],
-        children: [
-          _Cabecera(
-            serie: serie,
-            alTocarPortada: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _marcando
-                      ? 'Toca los que tienes. Mantén pulsado los que has leído.'
-                      : 'Toca un tomo para ver su ficha.',
-                  style: t.textTheme.bodyMedium?.copyWith(color: gris),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (_marcando)
-                FilledButton(
-                  onPressed: () => setState(() => _marcando = false),
-                  child: const Text('Listo'),
-                )
-              else
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _marcando = true),
-                  icon: const Icon(Icons.checklist),
-                  label: const Text('Marcar tomos'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
         ],
         rejilla: _rejilla(serie),
         pie: [
@@ -289,6 +248,43 @@ class _DetalleSerieState extends State<DetalleSerie> {
                 ),
               ),
             ),
+        ],
+        children: [
+          _Cabecera(
+            serie: serie,
+            alTocarPortada: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _marcando
+                      ? 'Toca los que tienes. Mantén pulsado los que has leído.'
+                      : 'Toca un tomo para ver su ficha.',
+                  style: t.textTheme.bodyMedium?.copyWith(color: gris),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_marcando)
+                FilledButton(
+                  onPressed: () => setState(() => _marcando = false),
+                  child: const Text('Listo'),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _marcando = true),
+                  icon: const Icon(Icons.checklist),
+                  label: const Text('Marcar tomos'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
         ],
       );
     },

@@ -12,9 +12,7 @@ class ConPestanas extends StatelessWidget {
     child: Column(
       children: [
         TabBar(
-          labelStyle: Theme.of(context)
-              .textTheme
-              .titleSmall
+          labelStyle: Theme.of(context).textTheme.titleSmall
               ?.copyWith(fontWeight: FontWeight.w800),
           tabs: [for (final (nombre, _) in pestanas) Tab(text: nombre)],
         ),

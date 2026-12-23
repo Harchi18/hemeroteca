@@ -111,8 +111,10 @@ class BibliotecaNacional {
       codigos[cifras] = v == null ? suTomo : _valido(int.parse(v.group(1)!));
     }
     final publicacion = [...campo('264', 'b'), ...campo('260', 'b')];
-    final editorial = (publicacion.firstOrNull ?? '')
-        .replaceAll(RegExp(r'[\s,;:/]+$'), '');
+    final editorial = (publicacion.firstOrNull ?? '').replaceAll(
+      RegExp(r'[\s,;:/]+$'),
+      '',
+    );
     final generos = [...campo('655', 'a'), ...campo('650', 'a')].join(' ');
     final anio = RegExp(r'(19|20)\d\d')
         .firstMatch([...campo('264', 'c'), ...campo('260', 'c')].join(' '));

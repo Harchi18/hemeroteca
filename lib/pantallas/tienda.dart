@@ -172,8 +172,9 @@ class _TiendaState extends State<Tienda> {
   List<(Serie, int)> _buscados(DateTime hoy) => [
     for (final (s, n) in coleccion.buscados)
       if ((s.lanzamientoDe(n)?.haSalido(hoy) ?? true) &&
-          (s.soloBuscada || (s.compra(hoy).siguiente != n &&
-              !s.compra(hoy).huecos.contains(n))))
+          (s.soloBuscada ||
+              (s.compra(hoy).siguiente != n &&
+                  !s.compra(hoy).huecos.contains(n))))
         (s, n),
   ];
 
@@ -308,8 +309,7 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
     final numero = compra.siguiente ?? compra.huecos.first;
     final espera = compra.enEspera;
     // La del que toca: es la que hay que encontrar en la tienda.
-    final portada =
-        widget.coleccion.portadaDe(serie, numero) ?? serie.cartel;
+    final portada = widget.coleccion.portadaDe(serie, numero) ?? serie.cartel;
     final resto = [
       for (final h in compra.huecos)
         if (h != numero) h,

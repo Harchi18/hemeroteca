@@ -54,7 +54,8 @@ class MangaEncontrado {
   );
 
   /// Para que la carátula viaje de la lista a la pantalla siguiente.
-  String get vuelo => 'busca-$id-$titulo-$editorial-${id == null ? cartel : ''}';
+  String get vuelo =>
+      'busca-$id-$titulo-$editorial-${id == null ? cartel : ''}';
 }
 
 /// La búsqueda de MangaUpdates. No pide clave, solo decir quién pregunta,

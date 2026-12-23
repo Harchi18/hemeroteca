@@ -101,12 +101,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
         deshacer: () => _c.restaurarTomo(s, _n),
       );
     } else if (!s.completa && (_c.porId(s.id)?.completa ?? false)) {
-      celebrar(
-        context,
-        lema: '¡COMPLETA!',
-        titulo: s.titulo,
-        cartel: s.cartel,
-      );
+      celebrar(context, lema: '¡COMPLETA!', titulo: s.titulo, cartel: s.cartel);
     }
   }
 
@@ -155,13 +150,13 @@ class _PaginaTomoState extends State<PaginaTomo> {
             ),
             if (s.fichas[_n]?.portada != null)
               ListTile(
-              leading: const Icon(Icons.hide_image_outlined),
-              title: const Text('Quitar mi foto'),
-              onTap: () {
-                Navigator.pop(hoja);
-                _cambiar((f) => f.copia(portada: () => null));
-              },
-            ),
+                leading: const Icon(Icons.hide_image_outlined),
+                title: const Text('Quitar mi foto'),
+                onTap: () {
+                  Navigator.pop(hoja);
+                  _cambiar((f) => f.copia(portada: () => null));
+                },
+              ),
           ],
         ],
       ),
@@ -170,8 +165,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
 
   void _ir(int tomo) => Navigator.of(context).pushReplacement(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          PaginaTomo(coleccion: _c, id: widget.id, tomo: tomo),
+      builder: (_) => PaginaTomo(coleccion: _c, id: widget.id, tomo: tomo),
     ),
   );
 

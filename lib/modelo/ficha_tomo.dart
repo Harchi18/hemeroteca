@@ -38,9 +38,8 @@ class FichaTomo {
   );
 
   factory FichaTomo.desdeJson(Map<String, dynamic> j) {
-    DateTime? dia(String campo) => j[campo] == null
-        ? null
-        : soloDia(DateTime.parse(j[campo] as String));
+    DateTime? dia(String campo) =>
+        j[campo] == null ? null : soloDia(DateTime.parse(j[campo] as String));
     return FichaTomo(
       portada: j['portada'] as String?,
       precio: (j['precio'] as num?)?.toDouble(),

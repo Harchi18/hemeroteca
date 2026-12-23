@@ -214,11 +214,8 @@ class _Serie extends StatelessWidget {
               Barra(
                 valor:
                     serie.tengo.length /
-                    (serie.total ??
-                        max(serie.publicados ?? 0, serie.ultimoMio)).clamp(
-                      1,
-                      9999,
-                    ),
+                    (serie.total ?? max(serie.publicados ?? 0, serie.ultimoMio))
+                        .clamp(1, 9999),
                 alto: 4,
               ),
               const SizedBox(height: 6),

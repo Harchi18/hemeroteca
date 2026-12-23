@@ -125,9 +125,10 @@ class Kitsu implements FuenteAnime {
       [
         for (final r in json['data'] as List? ?? const [])
           if (_Ficha.leer(r as Map<String, dynamic>) case final f?
-              when !const {'novel', 'doujin'}.contains(
-                (r['attributes'] as Map)['subtype'],
-              ))
+              when !const {
+                'novel',
+                'doujin',
+              }.contains((r['attributes'] as Map)['subtype']))
             MangaEncontrado(
               titulo: mejorTitulo(texto, f.principal, f.titulos),
               original: f.principal,

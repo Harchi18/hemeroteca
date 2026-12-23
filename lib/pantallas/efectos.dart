@@ -539,7 +539,9 @@ class Barra extends StatelessWidget {
             color: esquema.outline.withValues(alpha: 0.25),
             child: TweenAnimationBuilder(
               tween: Tween<double>(end: valor.clamp(0, 1)),
-              duration: Duration(milliseconds: sinMovimiento(context) ? 0 : 500),
+              duration: Duration(
+                milliseconds: sinMovimiento(context) ? 0 : 500,
+              ),
               curve: Curves.easeOutCubic,
               builder: (_, v, _) => FractionallySizedBox(
                 alignment: Alignment.centerLeft,

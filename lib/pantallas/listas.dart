@@ -176,7 +176,8 @@ class _Tarjeta extends StatelessWidget {
                 height: 66,
                 child: Stack(
                   children: [
-                    for (final (i, x) in dentro.take(3).indexed.toList().reversed)
+                    for (final (i, x)
+                        in dentro.take(3).indexed.toList().reversed)
                       Positioned(
                         right: i * 24,
                         child: Portada(

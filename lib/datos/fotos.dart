@@ -50,14 +50,14 @@ class Fotos {
     try {
       final r = await escaner.scanDocument();
       final ruta = r.images?.firstOrNull;
-      return ruta == null ? null : _guardar(ruta);
+      return ruta == null ? null : await _guardar(ruta);
     } on PlatformException catch (e) {
       if ('${e.code} ${e.message}'.toLowerCase().contains('cancel')) {
         return null;
       }
       // Sin los servicios de Google, la cámara de siempre.
       final foto = await ImagePicker().pickImage(source: ImageSource.camera);
-      return foto == null ? null : _guardar(foto.path);
+      return foto == null ? null : await _guardar(foto.path);
     } finally {
       await escaner.close();
     }

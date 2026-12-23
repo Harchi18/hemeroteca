@@ -23,9 +23,11 @@ import 'apoyo.dart';
 String _registro(List<(String, Map<String, String>)> campos) =>
     '''
 <recordData><record xmlns="http://www.loc.gov/MARC21/slim">
-${[for (final (tag, partes) in campos) '<datafield tag="$tag" ind1=" " ind2=" ">'
-        '${[for (final e in partes.entries) '<subfield code="${e.key}">${e.value}</subfield>'].join()}'
-        '</datafield>'].join('\n')}
+${[
+      for (final (tag, partes) in campos) '<datafield tag="$tag" ind1=" " ind2=" ">'
+            '${[for (final e in partes.entries) '<subfield code="${e.key}">${e.value}</subfield>'].join()}'
+            '</datafield>',
+    ].join('\n')}
 </record></recordData>''';
 
 http.Response _bne(List<String> registros) => http.Response.bytes(
@@ -60,16 +62,15 @@ void main() {
         cliente: MockClient((_) async => _bne([_entera, _suelta])),
       );
       final [a, b] = await bne.porTitulo('da igual');
-      expect((a.titulo, a.editorial, a.anio), (
-        'Kagura bachi',
-        'Planeta Cómic',
-        2024,
-      ));
+      expect(
+        (a.titulo, a.editorial, a.anio),
+        ('Kagura bachi', 'Planeta Cómic', 2024),
+      );
       expect(a.codigos, {'9788467900002': 1, '9780000000019': 2});
-      expect((b.titulo, b.editorial), (
-        'Kiyoshi, el exorcista',
-        'Distrito Manga',
-      ));
+      expect(
+        (b.titulo, b.editorial),
+        ('Kiyoshi, el exorcista', 'Distrito Manga'),
+      );
       expect(b.codigos, {'9780000000026': 2});
     });
 
@@ -200,7 +201,11 @@ void main() {
         return _json({
           'data': [
             {
-              'attributes': {'volume': '1', 'fileName': 'a.jpg', 'locale': 'ja'},
+              'attributes': {
+                'volume': '1',
+                'fileName': 'a.jpg',
+                'locale': 'ja',
+              },
             },
           ],
         });
@@ -222,9 +227,7 @@ void main() {
   group('fichas de tomo', () {
     test('comprar apunta el día y deshacer lo deja como estaba', () async {
       final c = (await Mundo.nuevo()).coleccion;
-      await c.poner(
-        const Serie(id: '1', titulo: 'X', tengo: {1}, quiero: {2}),
-      );
+      await c.poner(const Serie(id: '1', titulo: 'X', tengo: {1}, quiero: {2}));
       final antes = c.porId('1')!;
       await c.marcar('1', 2, tengo: true, comprado: true);
       expect(c.porId('1')!.quiero, isEmpty);
@@ -327,10 +330,7 @@ void main() {
     await t.tap(find.byTooltip('He leído Prueba 2'));
     await t.pumpAndSettle();
     expect(find.text('¡Al día!'), findsOneWidget);
-    expect(
-      m.coleccion.porId('1')!.fichas[2]!.leido,
-      DateTime(2026, 12, 22),
-    );
+    expect(m.coleccion.porId('1')!.fichas[2]!.leido, DateTime(2026, 12, 22));
     await t.tap(find.text('Deshacer'));
     await t.pumpAndSettle();
     expect(m.coleccion.porId('1')!.leidos, {1});

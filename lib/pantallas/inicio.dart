@@ -199,10 +199,7 @@ class _InicioState extends State<Inicio> {
                       pestanas: [
                         (
                           'Todas',
-                          Novedades(
-                            coleccion: _c,
-                            caratulas: widget.caratulas,
-                          ),
+                          Novedades(coleccion: _c, caratulas: widget.caratulas),
                         ),
                         (
                           'Lo que sigues',

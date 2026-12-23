@@ -16,7 +16,10 @@ class MangaDex {
 
   /// Tomo -> dirección. La portada española, si la tienen; si no, la japonesa,
   /// que casi siempre lleva el mismo dibujo.
-  Future<Map<int, String>> portadas(String titulo, {int? mangaUpdatesId}) async {
+  Future<Map<int, String>> portadas(
+    String titulo, {
+    int? mangaUpdatesId,
+  }) async {
     for (final t in variantes(titulo)) {
       final id = await _idDe(t, mangaUpdatesId);
       if (id != null) return _deTomos(id);

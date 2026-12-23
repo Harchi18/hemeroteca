@@ -76,14 +76,15 @@ class _NovedadesState extends State<Novedades> {
 
   Widget _lista(BuildContext context) {
     final desde = _lunes(_c.hoy).subtract(const Duration(days: 7));
-    final salidas = [
-      for (final f in _c.catalogo.fichas)
-        for (final l in f.lanzamientos)
-          if (diasHasta(l.fecha, desde) >= 0) (f, l),
-    ]..sort((a, b) {
-      final dia = a.$2.fecha.compareTo(b.$2.fecha);
-      return dia != 0 ? dia : a.$1.titulo.compareTo(b.$1.titulo);
-    });
+    final salidas =
+        [
+          for (final f in _c.catalogo.fichas)
+            for (final l in f.lanzamientos)
+              if (diasHasta(l.fecha, desde) >= 0) (f, l),
+        ]..sort((a, b) {
+          final dia = a.$2.fecha.compareTo(b.$2.fecha);
+          return dia != 0 ? dia : a.$1.titulo.compareTo(b.$1.titulo);
+        });
     if (salidas.isEmpty) {
       return const Vacio(
         titulo: 'Sin novedades por ahora',

@@ -84,9 +84,7 @@ class _Lamina extends StatelessWidget {
         child: FittedBox(
           child: Text(
             texto ??
-                (titulo.isEmpty
-                    ? ''
-                    : titulo.characters.first.toUpperCase()),
+                (titulo.isEmpty ? '' : titulo.characters.first.toUpperCase()),
             textScaler: TextScaler.noScaling,
             style: const TextStyle(
               color: tinta,

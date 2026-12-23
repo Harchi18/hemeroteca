@@ -8,8 +8,7 @@ typedef Mes = ({DateTime mes, int comprados, int leidos});
 class Estadisticas {
   Estadisticas(List<Serie> series, List<Anime> animes, DateTime hoy) {
     final porMes = <DateTime, (int, int)>{
-      for (var i = 11; i >= 0; i--)
-        DateTime(hoy.year, hoy.month - i): (0, 0),
+      for (var i = 11; i >= 0; i--) DateTime(hoy.year, hoy.month - i): (0, 0),
     };
     void sumar(DateTime? dia, {required bool compra}) {
       if (dia == null) return;
@@ -26,8 +25,7 @@ class Estadisticas {
       tomos += s.tengo.length;
       leidos += s.tengo.where(s.leidos.contains).length;
       final editorial = s.editorial.isEmpty ? 'Sin editorial' : s.editorial;
-      porEditorial[editorial] =
-          (porEditorial[editorial] ?? 0) + s.tengo.length;
+      porEditorial[editorial] = (porEditorial[editorial] ?? 0) + s.tengo.length;
       for (final n in s.tengo) {
         final precio = s.precioDe(n);
         if (precio == null) {
@@ -73,11 +71,10 @@ class Estadisticas {
   int get porLeer => tomos - leidos;
 
   /// De más a menos tomos.
-  List<MapEntry<String, int>> get editoriales =>
-      porEditorial.entries.toList()
-        ..sort((a, b) => b.value != a.value
-            ? b.value - a.value
-            : a.key.compareTo(b.key));
+  List<MapEntry<String, int>> get editoriales => porEditorial.entries.toList()
+    ..sort(
+      (a, b) => b.value != a.value ? b.value - a.value : a.key.compareTo(b.key),
+    );
 
   bool get hayMeses => meses.any((m) => m.comprados > 0 || m.leidos > 0);
 }

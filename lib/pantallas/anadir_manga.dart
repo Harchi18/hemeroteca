@@ -47,7 +47,8 @@ Future<void> anadirManga(
   avisar(
     context,
     '${m.titulo}, en tu colección',
-    deshacer: () => mia == null ? coleccion.quitar(nueva.id) : coleccion.poner(mia),
+    deshacer: () =>
+        mia == null ? coleccion.quitar(nueva.id) : coleccion.poner(mia),
   );
   await coleccion.poner(nueva);
 }

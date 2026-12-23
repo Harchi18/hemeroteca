@@ -173,9 +173,8 @@ class Coleccion extends ChangeNotifier {
 
   /// Deja un tomo como estaba en [antes]: el botón «Deshacer».
   Future<void> restaurarTomo(Serie antes, int tomo) => _cambiar(antes.id, (s) {
-    Set<int> como(Set<int> era, Set<int> es) => era.contains(tomo)
-        ? {...es, tomo}
-        : ({...es}..remove(tomo));
+    Set<int> como(Set<int> era, Set<int> es) =>
+        era.contains(tomo) ? {...es, tomo} : ({...es}..remove(tomo));
     final ficha = antes.fichas[tomo];
     return s.copia(
       tengo: como(antes.tengo, s.tengo),
@@ -220,10 +219,7 @@ class Coleccion extends ChangeNotifier {
   ) => _cambiar(
     id,
     (s) => s.copia(
-      fichas: {
-        ...s.fichas,
-        tomo: cambio(s.fichas[tomo] ?? const FichaTomo()),
-      },
+      fichas: {...s.fichas, tomo: cambio(s.fichas[tomo] ?? const FichaTomo())},
     ),
   );
 
@@ -443,8 +439,9 @@ class Coleccion extends ChangeNotifier {
 
   // Listas
 
-  List<Lista> get listas => [..._listas]
-    ..sort((a, b) => normalizar(a.nombre).compareTo(normalizar(b.nombre)));
+  List<Lista> get listas =>
+      [..._listas]
+        ..sort((a, b) => normalizar(a.nombre).compareTo(normalizar(b.nombre)));
 
   Lista? listaPorId(String id) => _listas.where((l) => l.id == id).firstOrNull;
 
