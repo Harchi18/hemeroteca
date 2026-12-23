@@ -313,6 +313,149 @@ void main() {
     expect(r, hasLength(2));
   });
 
+  Map<String, Object?> baki(int id, String t, int n, int anio, String ingles) {
+    final f = parte(id, t, n, anio, tipo: 'ONA');
+    (f['attributes']! as Map)['titles'] = {'en': ingles};
+    return f;
+  }
+
+  final bakis = {
+    1: baki(1, 'Baki', 26, 2018, 'Baki'),
+    2: baki(2, 'Baki: Dai Raitaisai-hen', 13, 2020, 'Baki: The Great Raitai'),
+    3: baki(3, 'Hanma Baki: Son of Ogre', 12, 2021, 'Baki Hanma: Son of Ogre'),
+    4: baki(
+      4,
+      'Hanma Baki: Son of Ogre 2',
+      27,
+      2023,
+      'Baki Hanma: Son of Ogre Season 2',
+    ),
+    5: baki(5, 'Baki-dou', 13, 2026, 'BAKI-DOU: The Invincible Samurai'),
+    6: baki(
+      6,
+      'BAKI-DOU Part 2',
+      12,
+      2026,
+      'BAKI-DOU: The Invincible Samurai Part 2',
+    ),
+  };
+  const enlacesBaki = {
+    1: [2],
+    2: [3],
+    3: [4],
+    4: [5],
+    5: [6],
+  };
+
+  test('Baki, Baki Hanma y Baki-Dou son tres', () async {
+    final r = await kitsuDe(bakis, enlacesBaki).buscar('baki');
+    expect(r.map((a) => (a.kitsuId, a.episodios)), {(1, 39), (3, 39), (5, 25)});
+    expect(r.map((a) => a.temporadas.length), [2, 2, 1]);
+  });
+
+  test('«Baki the Grappler II» sí es otra temporada', () async {
+    final r = await kitsuDe(
+      {
+        1: parte(1, 'Baki the Grappler', 24, 2001),
+        2: parte(2, 'Baki the Grappler II', 24, 2001),
+      },
+      const {
+        1: [2],
+      },
+    ).buscar('baki');
+    expect(r.single.temporadas.map((t) => t.titulo), [null, null]);
+  });
+
+  test('si estaban juntas en Baki, se separan con lo visto', () async {
+    final c = (await Mundo.nuevo()).coleccion;
+    await c.ponerAnime(
+      const Anime(
+        id: 'a',
+        titulo: 'Baki',
+        kitsuId: 1,
+        episodios: 103,
+        vistos: 70,
+        estado: EstadoAnime.viendo,
+        temporadas: [
+          Temporada(episodios: 26, ids: [1]),
+          Temporada(episodios: 13, ids: [2]),
+          Temporada(episodios: 12, ids: [3]),
+          Temporada(episodios: 27, ids: [4]),
+          Temporada(episodios: 25, ids: [5, 6]),
+        ],
+      ),
+    );
+    await c.actualizarAnimes((_) => kitsuDe(bakis, enlacesBaki));
+    final r = {for (final a in c.animes) a.titulo: (a.vistos, a.estado)};
+    // De Baki-Dou no había visto nada: no se la inventa.
+    expect(r, {
+      'Baki': (39, EstadoAnime.vista),
+      'Baki Hanma: Son of Ogre': (31, EstadoAnime.viendo),
+    });
+  });
+
+  test('una errata no esconde la serie que se busca', () async {
+    final k = kitsuDe({
+      1: parte(1, 'Fullmetal Alchemist: Brotherhood', 64, 2009),
+      2: parte(2, 'Fullmetal Alchemist', 51, 2003),
+    }, const {});
+    for (final t in [
+      'full metal alchemist brotherhod',
+      'alquemist broderhood',
+    ]) {
+      expect((await k.buscar(t)).map((a) => a.kitsuId), [1], reason: t);
+    }
+    expect(casi('naruto', 'Boruto'), isFalse);
+  });
+
+  test('«full metal» también busca «fullmetal»', () async {
+    final pedidos = <String>[];
+    final k = Kitsu(
+      cliente: MockClient((r) async {
+        final q = r.url.queryParameters['filter[text]']!;
+        pedidos.add(q);
+        return _json({
+          'data': [
+            parte(2, 'Fullmetal Alchemist', 51, 2003),
+            if (q.startsWith('fullmetal'))
+              parte(1, 'Fullmetal Alchemist: Brotherhood', 64, 2009),
+          ],
+        });
+      }),
+    );
+    final r = await k.buscar('full metal alchemist brotherhod');
+    expect(r.map((a) => a.kitsuId), [1]);
+    expect(pedidos, contains('fullmetal alchemist brotherhod'));
+    final todas = await k.buscar('full metal alchemist');
+    expect(todas.map((a) => a.kitsuId), {1, 2});
+  });
+
+  test('acepta las carátulas nuevas de Kitsu', () {
+    const u =
+        'https://kitsu-production-media.s3.us-west-002.backblazeb2.com/a.png?X-Amz-Date=1';
+    expect(direccionCaratula(u), u);
+    expect(direccionCaratula('https://otra.s3.backblazeb2.com/a.png'), isNull);
+  });
+
+  test('una temporada con nombre propio lo dice', () async {
+    final r = await kitsuDe(
+      {
+        1: parte(1, 'Tokyo Ghoul', 12, 2014),
+        2: parte(2, 'Tokyo Ghoul Season 2', 12, 2015),
+        3: parte(3, 'Tokyo Ghoul:re', 12, 2018),
+      },
+      const {
+        1: [2],
+        2: [3],
+      },
+    ).buscar('tokyo ghoul');
+    expect(r.single.temporadas.map((t) => t.titulo), [
+      null,
+      null,
+      'Tokyo Ghoul:re',
+    ]);
+  });
+
   test('JoJo: «Part 4» es otra temporada, no media', () async {
     final r = await kitsuDe(
       {

@@ -76,7 +76,11 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
     try {
       final carpeta = await (_carpeta ??= _abrirCarpeta());
       if (carpeta != null) {
-        final nombre = clave.url.replaceAll(RegExp('[^A-Za-z0-9.]+'), '_');
+        // Sin la firma, que cambia cada vez y no cabe en el nombre de un archivo.
+        final nombre = clave.url
+            .split('?')
+            .first
+            .replaceAll(RegExp('[^A-Za-z0-9.]+'), '_');
         archivo = File('${carpeta.path}/$nombre');
       }
       final bytes = archivo != null && archivo.existsSync()
@@ -158,6 +162,10 @@ String? direccionCaratula(String? cartel) {
     'kitsu.io',
     'casadellibro.com',
   ];
-  final buena = fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f'));
+  final buena =
+      fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f')) ||
+      // Donde guarda Kitsu las de los animes más nuevos.
+      (uri.host.startsWith('kitsu-production-media.') &&
+          uri.host.endsWith('.backblazeb2.com'));
   return buena ? cartel : null;
 }

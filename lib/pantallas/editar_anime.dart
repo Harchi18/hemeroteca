@@ -106,7 +106,11 @@ class _EditarAnimeState extends State<EditarAnime> {
     if (n == null) return;
     if (_titulo.text == antes.titulo) _titulo.text = n.titulo;
     if (!_nuevo) {
-      await _c.completarAnime(antes, n);
+      try {
+        await _c.completarAnime(antes, n, fuente: fuente);
+      } catch (_) {
+        // Sin red a medias: se queda como estaba hasta otro día.
+      }
       return;
     }
     setState(() {

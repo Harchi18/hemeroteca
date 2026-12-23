@@ -62,7 +62,7 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
-  static const _claveAnimes = 'animesAlDia3';
+  static const _claveAnimes = 'animesAlDia4';
   static const _claveAprendidos = 'codigosAprendidos';
 
   /// Sube cuando hay datos nuevos (la 2, carátulas; la 3, fichas de tomo,
@@ -440,7 +440,27 @@ class Coleccion extends ChangeNotifier {
   /// Pone al día un anime con lo que ha dicho internet, partiendo de [antes].
   /// Si alguna de sus temporadas estaba apuntada aparte, la recoge: devuelve
   /// las que ha recogido.
-  Future<List<Anime>> completarAnime(Anime antes, Anime nuevo) async {
+  ///
+  /// Si se da la [fuente], las temporadas que ya no son suyas pasan a ser otro
+  /// anime con lo que llevabas visto: «Baki Hanma» no es la tercera de «Baki».
+  Future<List<Anime>> completarAnime(
+    Anime antes,
+    Anime nuevo, {
+    FuenteAnime? fuente,
+  }) async {
+    if (fuente != null) {
+      final aparte = await _desgajados(antes, nuevo, fuente);
+      if (aparte.isNotEmpty) {
+        nuevo = nuevo.copia(
+          vistos: antes.vistos - aparte.fold<int>(0, (n, x) => n + x.vistos),
+        );
+        for (final x in aparte) {
+          final mio = _animes.where((y) => y.mismaFicha(x) ?? false);
+          if (x.vistos == 0 || mio.any((y) => y.id != antes.id)) continue;
+          _animes.add(x);
+        }
+      }
+    }
     final i = _animes.indexWhere((x) => x.id == antes.id);
     if (i < 0) return const [];
     final actual = _animes[i];
@@ -475,6 +495,36 @@ class Coleccion extends ChangeNotifier {
     return sueltas;
   }
 
+  Future<List<Anime>> _desgajados(
+    Anime antes,
+    Anime nuevo,
+    FuenteAnime fuente,
+  ) async {
+    if (nuevo.temporadas.isEmpty) return const [];
+    final suyas = {for (final t in nuevo.temporadas) ...t.ids};
+    final lista = <Anime>[];
+    for (final (i, t) in antes.temporadas.indexed) {
+      if (t.ids.isEmpty || t.ids.any(suyas.contains)) continue;
+      final a = await fuente.completar(
+        Anime(
+          id: '${antes.id}-${t.ids.first}',
+          titulo: '',
+          kitsuId: t.ids.first,
+        ),
+      );
+      if (a.titulo.isEmpty) continue;
+      suyas.addAll([for (final x in a.temporadas) ...x.ids, ...t.ids]);
+      var vistos = 0;
+      for (final (j, otra) in antes.temporadas.indexed) {
+        if (j >= i && a.temporadas.any((x) => x.ids.any(otra.ids.contains))) {
+          vistos += antes.vistosDe(j);
+        }
+      }
+      lista.add(a.copia(vistos: vistos, estado: antes.estado).repasada);
+    }
+    return lista;
+  }
+
   /// Pregunta por episodios nuevos, como mucho una vez al día. [fuenteDe] dice
   /// a quién preguntar por cada anime, o null si no se puede. Devuelve false si
   /// se ha quedado a medias; la próxima vez sigue por donde iba.
@@ -487,13 +537,16 @@ class Coleccion extends ChangeNotifier {
           animePorId(a.id) == null ||
           !a.deInternet ||
           a.estado == EstadoAnime.dejada ||
-          (a.tipo == TipoAnime.peli && a.estado == EstadoAnime.vista)) {
+          (a.tipo == TipoAnime.peli &&
+              a.estado == EstadoAnime.vista &&
+              // Las direcciones firmadas caducan.
+              !(a.cartel?.contains('X-Amz-') ?? false))) {
         continue;
       }
       final fuente = fuenteDe(a);
       if (fuente == null) continue;
       try {
-        await completarAnime(a, await fuente.completar(a));
+        await completarAnime(a, await fuente.completar(a), fuente: fuente);
       } on ErrorBusqueda catch (e) {
         if (e.pasajero) return false;
       } catch (_) {
