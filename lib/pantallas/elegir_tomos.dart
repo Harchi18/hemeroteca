@@ -28,9 +28,8 @@ class ElegirTomos extends StatefulWidget {
   /// Los tomos de la edición japonesa si ya ha terminado. Llega después.
   final Future<int?>? total;
 
-  /// Los que constan publicados aquí, si no lo dice ya [manga]. Puede faltar
-  /// alguno muy nuevo.
-  final Future<int?>? enEspana;
+  /// Las portadas españolas que se encuentren, si [manga] no las trae.
+  final Future<MangaEncontrado?>? enEspana;
 
   @override
   State<ElegirTomos> createState() => _ElegirTomosState();
@@ -44,10 +43,11 @@ class _ElegirTomosState extends State<ElegirTomos> {
   final _tengo = <int>{};
 
   /// Los que han salido en España, si se sabe.
-  late int? _publicados = switch (widget.manga.publicados) {
+  late final int? _publicados = switch (widget.manga.publicados) {
     final n? when n > 0 => n,
     _ => null,
   };
+  late Map<int, String> _portadas = widget.manga.portadas;
 
   /// Los que se han pedido de más.
   int _extra = 0;
@@ -68,12 +68,8 @@ class _ElegirTomosState extends State<ElegirTomos> {
         _siEsUnico();
       });
     }, onError: (_) {});
-    widget.enEspana?.then((n) {
-      if (!mounted || n == null || n > maximoTomo) return;
-      setState(() {
-        _publicados = n;
-        if (_total case final t? when t < n) _termina = false;
-      });
+    widget.enEspana?.then((m) {
+      if (mounted && m != null) setState(() => _portadas = m.portadas);
     }, onError: (_) {});
   }
 
@@ -82,9 +78,10 @@ class _ElegirTomosState extends State<ElegirTomos> {
   int get _visibles => [
     (_publicados ?? (_termina ? _total! : _aCiegas)) + _extra,
     _maximo,
+    if (_publicados == null && !_termina) ..._portadas.keys,
   ].reduce(max);
 
-  int get _primero => widget.manga.portadas.containsKey(0) ? 0 : 1;
+  int get _primero => _portadas.containsKey(0) ? 0 : 1;
 
   /// El primer toque rellena muchos: uno detrás de otro.
   bool _cascada = false;
@@ -133,7 +130,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
               child: TomoPortada(
                 numero: n,
                 titulo: m.titulo,
-                portada: m.portadas[n],
+                portada: _portadas[n],
                 tengo: _tengo.contains(n),
                 leido: false,
                 busco: false,
@@ -166,7 +163,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
             children: [
               Portada(
                 titulo: m.titulo,
-                cartel: m.portada ?? m.cartel,
+                cartel: _portadas[1] ?? m.cartel,
                 previa: m.miniatura,
                 respaldo: m.cartel,
                 ancho: 112,
@@ -201,7 +198,8 @@ class _ElegirTomosState extends State<ElegirTomos> {
               ),
             ],
           ),
-          if (_total case final n?)
+          // Si aquí ya han salido todos, no hay nada que preguntar.
+          if (_total case final n? when n != _publicados)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: SwitchListTile(
@@ -229,15 +227,17 @@ class _ElegirTomosState extends State<ElegirTomos> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          if (_publicados case final n?)
+          if (_publicados != null || !_termina)
             Text(
-              n == 1
-                  ? 'En España ha salido 1 tomo.'
-                  : 'En España han salido $n tomos.',
+              switch (_publicados) {
+                null => 'No sé cuántos han salido en España.',
+                1 => 'En España ha salido 1 tomo.',
+                final n => 'En España han salido $n tomos.',
+              },
               style: t.textTheme.bodyMedium?.copyWith(color: gris),
             ),
           const SizedBox(height: 12),
-          if (m.portadas.isEmpty)
+          if (_portadas.isEmpty)
             Wrap(
               spacing: 8,
               runSpacing: 8,

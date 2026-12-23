@@ -195,15 +195,16 @@ void main() {
         home: ElegirTomos(
           key: UniqueKey(),
           manga: const MangaEncontrado(titulo: 'X'),
-          enEspana: Future.value(3),
+          enEspana: Future.value(
+            const MangaEncontrado(titulo: 'X', portadas: {1: 'a', 14: 'b'}),
+          ),
         ),
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('4'), findsNothing);
-    await t.tap(find.text('Ver más tomos'));
-    await t.pumpAndSettle();
-    expect(find.text('9'), findsOneWidget);
+    expect(find.textContaining('No sé cuántos'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Tomo 14,')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Tomo 15,')), findsNothing);
   });
 
   group('fichas de tomo', () {

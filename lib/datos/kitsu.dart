@@ -190,7 +190,9 @@ class Kitsu implements FuenteAnime {
           ),
         );
       } else {
-        titulos = {for (final t in [f.principal, ...f.titulos]) normalizar(t)};
+        titulos = {
+          for (final t in [f.principal, ...f.titulos]) normalizar(t),
+        };
         lista.add(
           Temporada(episodios: f.episodios, anio: f.empieza?.year, ids: [f.id]),
         );

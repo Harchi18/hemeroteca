@@ -130,17 +130,17 @@ class _MiColeccionState extends State<MiColeccion> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
-                  spacing: 8,
-                  children: [
-                    for (final f in _Filtro.values)
-                      ChoiceChip(
-                        label: Text(f.nombre),
-                        showCheckmark: false,
-                        selected: _filtro == f,
-                        onSelected: (_) => setState(() => _filtro = f),
-                      ),
-                  ],
-                ),
+                    spacing: 8,
+                    children: [
+                      for (final f in _Filtro.values)
+                        ChoiceChip(
+                          label: Text(f.nombre),
+                          showCheckmark: false,
+                          selected: _filtro == f,
+                          onSelected: (_) => setState(() => _filtro = f),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

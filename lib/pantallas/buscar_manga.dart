@@ -158,12 +158,12 @@ class _BuscarMangaState extends State<BuscarManga> {
       _c,
       m,
       total: m.id == null ? null : _siSePuede(_fuente.tomosEnTotal(m.id!)),
-      enEspana: m.publicados == null ? _siSePuede(_enEspana(m)) : null,
+      enEspana: m.portadas.isEmpty ? _siSePuede(_enEspana(m)) : null,
     );
   }
 
   /// Es solo una ayuda: si falla, se elige igual.
-  static Future<int?> _siSePuede(Future<int?> pregunta) async {
+  static Future<T?> _siSePuede<T>(Future<T?> pregunta) async {
     try {
       return await pregunta;
     } on ErrorBusqueda {
@@ -171,18 +171,18 @@ class _BuscarMangaState extends State<BuscarManga> {
     }
   }
 
-  /// Hasta qué tomo le consta a la Biblioteca Nacional que ha salido aquí.
-  Future<int?> _enEspana(MangaEncontrado m) async {
+  /// Lo que sabe la Biblioteca Nacional de la edición española: las portadas de
+  /// algunos tomos. No sirve para saber cuántos hay, porque va incompleta.
+  Future<MangaEncontrado?> _enEspana(MangaEncontrado m) async {
     for (final t in {...variantes(m.titulo), ...variantes(m.original)}) {
-      final codigos = codigosDe(
-        await _biblioteca.porTitulo(t),
-        titulo: t,
-        editorial: m.editorial,
-        tomoUnico: false,
+      final suyas = [
+        for (final e in mangasDe(t, await _biblioteca.porTitulo(t)))
+          if (parecido(t, e.titulo) == 0 && e.portadas.isNotEmpty) e,
+      ];
+      if (suyas.isEmpty) continue;
+      return suyas.reduce(
+        (a, b) => b.portadas.length > a.portadas.length ? b : a,
       );
-      if (codigos.isNotEmpty) {
-        return codigos.values.reduce((a, b) => a > b ? a : b);
-      }
     }
     return null;
   }

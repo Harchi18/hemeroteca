@@ -2,20 +2,25 @@
 
 App de Android para llevar tu colección de manga y los animes que has visto. Nació de un problema concreto: estar delante de la estantería de la tienda y no saber **qué tomo te toca comprar**.
 
-| Qué comprar | Mi manga | Buscar | Una serie |
+| Qué comprar | Mi manga | Una serie | Un tomo |
 |---|---|---|---|
-| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Estantería con las carátulas](docs/capturas/manga_light.png) | ![Buscador con carátulas](docs/capturas/buscar_light.png) | ![Tomos de una serie](docs/capturas/serie_light.png) |
+| ![Lista de lo que toca comprar](docs/capturas/comprar_light.png) | ![Estantería con las portadas](docs/capturas/manga_light.png) | ![Los tomos de una serie, a color los que tienes](docs/capturas/serie_light.png) | ![Ficha de un tomo](docs/capturas/tomo_light.png) |
+
+| Por leer | Estadísticas | Novedades | Un anime |
+|---|---|---|---|
+| ![Pila de lectura](docs/capturas/leer_light.png) | ![Gasto y ritmo de lectura](docs/capturas/estadisticas_light.png) | ![Lo que sale cada semana](docs/capturas/novedades_light.png) | ![Las temporadas de un anime](docs/capturas/temporadas_light.png) |
 
 Los títulos y las portadas de las capturas son inventados. También hay [tema oscuro](docs/capturas/manga_dark.png).
 
 ## Qué hace
 
-- **Buscar y listo:** escribes el título, en español si quieres, sale la carátula y dices por qué tomo vas. Un anime se marca como visto con un toque.
-- **Comprar:** el siguiente tomo de cada serie, los huecos que te faltan y lo que aún no ha salido.
-- **Manga:** tu estantería con las carátulas. Marca los tomos que tienes y los leídos.
-- **Anime:** series y pelis pendientes, viendo o vistas, con episodios y nota.
-- **Próximos:** qué día sale cada tomo y cada episodio, con aviso en el móvil.
-- **Escáner:** lee el código de barras y te dice si ya tienes el tomo.
+- **Buscar y listo:** escribes el título, en español si quieres, sale la portada y tocas el último tomo que tienes.
+- **Comprar:** el siguiente tomo de cada serie con su portada, los huecos que te faltan, lo que buscas y lo que aún no ha salido.
+- **Manga:** tu estantería con las portadas españolas. Cada tomo tiene su ficha: precio, nota, fechas, dónde está y tu foto si no hay portada. También puedes hacer tus listas.
+- **Leer:** el siguiente tomo que te toca de cada serie, y cuánto llevas leído y gastado.
+- **Novedades:** lo que sale cada semana en España, por editoriales, y un aviso el día que salga lo que sigues.
+- **Anime:** cada uno sale una vez, con sus temporadas dentro. Se marca como visto con un toque, o episodio a episodio.
+- **Escáner:** lee el código de barras y te dice si ya tienes el tomo. Si la serie es nueva, la añade.
 - **Sin cuenta:** todo se guarda en el móvil y funciona sin conexión.
 - **Copia en la nube, si quieres:** entras con un enlace al correo y tu colección se mantiene igual en todos tus móviles.
 
@@ -25,7 +30,7 @@ Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e ins
 
 ## De dónde salen los datos
 
-**Fechas de los tomos:** de [`catalogo/catalogo.json`](catalogo/catalogo.json), que se mantiene a mano a partir de los anuncios de cada editorial; cada fecha lleva su fuente. La app se queda siempre con la versión más nueva que haya visto, así que sin cobertura no da datos viejos. Una fecha apuntada por ti manda sobre la del catálogo.
+**Tomos españoles:** de [`catalogo/catalogo.json`](catalogo/catalogo.json), que se mantiene a mano: qué ha salido, qué va a salir y el código de barras de cada tomo. Las fechas vienen de los anuncios de las editoriales y llevan su fuente. La app se queda siempre con la versión más nueva que haya visto, así que sin cobertura no da datos viejos. Una fecha apuntada por ti manda sobre la del catálogo.
 
 ```json
 {
@@ -34,20 +39,20 @@ Descarga `hemeroteca-apk` de la última ejecución correcta en **Actions** e ins
   "publicados": 4,
   "total": null,
   "lanzamientos": [
-    { "tomo": 5, "fecha": "2027-01-15", "fuente": "https://..." }
-  ]
+    { "tomo": 5, "fecha": "2027-01-15", "precio": 9.95, "fuente": "https://..." }
+  ],
+  "isbns": { "1": ["978..."] }
 }
 ```
 
-**Buscador y carátulas:**
+**Lo que no está en el catálogo:**
 
-- Manga, de [MangaUpdates](https://www.mangaupdates.com). La app se identifica y nunca pregunta más de dos veces por segundo, como piden sus normas.
-- Anime, de [Kitsu](https://kitsu.app). Quien prefiera [TMDB](https://www.themoviedb.org/settings/api) puede pegar su clave gratuita en Ajustes. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Los códigos de barras, de la [Biblioteca Nacional de España](https://www.bne.es), que deja consultar sus fichas desde programas (protocolo SRU).
+- Las series, de [MangaUpdates](https://www.mangaupdates.com). La app se identifica y nunca pregunta más de dos veces por segundo, como piden sus normas.
+- El anime, de [Kitsu](https://kitsu.app). Quien prefiera [TMDB](https://www.themoviedb.org/settings/api) puede pegar su clave gratuita en Ajustes. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - Los títulos en español, de [Wikidata](https://www.wikidata.org): así «El viaje de Chihiro» encuentra «Spirited Away».
 
-Las carátulas se guardan en el móvil para verlas sin cobertura y son de sus autores y editoriales; en el repositorio no hay ninguna.
-
-**Códigos de barras desconocidos:** la app pregunta a Google Books qué libro es y tú confirmas.
+**Portadas:** con el código de barras se sabe cuál es la de la edición española, que se descarga de [Casa del Libro](https://www.casadellibro.com). Se guardan en el móvil para verlas sin cobertura y son de sus autores y editoriales; en el repositorio no hay ninguna.
 
 ## La copia en la nube
 
@@ -63,7 +68,7 @@ Para usar tu propio proyecto: ejecuta la migración, pon `io.github.harchi18.hem
 Flutter y Material 3, sin gestor de estado externo: con `ChangeNotifier` basta para una app de este tamaño.
 
 - `lib/modelo`: las reglas (qué comprar, huecos, episodios, fechas), sin nada de interfaz.
-- `lib/datos`: guardar la colección, el catálogo, las búsquedas y los avisos.
+- `lib/datos`: guardar la colección, el catálogo, las búsquedas, las fotos y los avisos.
 - `lib/pantallas`: la interfaz. Las animaciones están en [`efectos.dart`](lib/pantallas/efectos.dart) y todas se apagan con «Quitar animaciones» de Android.
 - `test`: pruebas de las reglas, los datos, las pantallas (también con la letra al doble) y el catálogo.
 

@@ -13,7 +13,7 @@ Future<void> anadirManga(
   Coleccion coleccion,
   MangaEncontrado m, {
   Future<int?>? total,
-  Future<int?>? enEspana,
+  Future<MangaEncontrado?>? enEspana,
 }) async {
   final mia = coleccion.serieComo(m.titulo, m.editorial);
   if (mia != null && !mia.soloBuscada) {
