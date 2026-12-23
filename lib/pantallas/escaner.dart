@@ -515,7 +515,7 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
         FilledButton.tonalIcon(
           onPressed: () => fotografiar(context, _c, e.serie.id, e.tomo),
           icon: const Icon(Icons.photo_camera_outlined),
-          label: const Text('Hacer foto de la portada'),
+          label: const Text('Poner foto de la portada'),
         ),
         const SizedBox(height: 8),
       ],

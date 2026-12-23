@@ -264,10 +264,10 @@ void main() {
       await t.tap(find.text(p).last);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: p);
-      for (final sub in t.widgetList<Tab>(find.byType(Tab)).toList()) {
-        await t.tap(find.widgetWithText(Tab, sub.text!));
+      for (var i = 0; i < find.byType(Tab).evaluate().length; i++) {
+        await t.tap(find.byType(Tab).at(i));
         await t.pumpAndSettle();
-        expect(t.takeException(), isNull, reason: '$p, ${sub.text}');
+        expect(t.takeException(), isNull, reason: '$p, pestaña $i');
       }
     }
     await t.tap(find.byTooltip('Ajustes'));
@@ -308,10 +308,10 @@ void main() {
       await t.tap(find.text(p).last);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: p);
-      for (final sub in t.widgetList<Tab>(find.byType(Tab)).toList()) {
-        await t.tap(find.widgetWithText(Tab, sub.text!));
+      for (var i = 0; i < find.byType(Tab).evaluate().length; i++) {
+        await t.tap(find.byType(Tab).at(i));
         await t.pumpAndSettle();
-        expect(t.takeException(), isNull, reason: '$p, ${sub.text}');
+        expect(t.takeException(), isNull, reason: '$p, pestaña $i');
       }
     }
     await t.tapAt(

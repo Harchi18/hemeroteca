@@ -322,14 +322,14 @@ class _Cabecera extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
+                child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: Text(
                   serie.titulo,
                   style: const TextStyle(
                     fontFamily: letraRotulo,
                     fontSize: 21,
                     height: 1.2,
                   ),
-                ),
+                )),
               ),
               const SizedBox(height: 4),
               Text(

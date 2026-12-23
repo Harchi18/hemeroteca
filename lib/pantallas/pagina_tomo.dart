@@ -8,6 +8,7 @@ import '../modelo/ficha_tomo.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
 import 'efectos.dart';
+import 'pedir_foto.dart';
 import 'portada.dart';
 
 /// Hace una foto y la pone como portada de un tomo.
@@ -18,13 +19,7 @@ Future<void> fotografiar(
   int tomo,
 ) async {
   final antes = coleccion.porId(id)?.fichas[tomo]?.portada;
-  final String? foto;
-  try {
-    foto = await Fotos.hacer();
-  } catch (_) {
-    if (context.mounted) avisar(context, 'No he podido abrir la cámara');
-    return;
-  }
+  final foto = await pedirFoto(context);
   if (foto == null) return;
   await coleccion.cambiarFicha(id, tomo, (f) => f.copia(portada: () => foto));
   // Si la serie usaba la vieja como carátula, hay que conservarla.
@@ -135,10 +130,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
         children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Hacer una foto'),
-            subtitle: const Text(
-              'Se recorta y endereza sola. Se queda en este móvil.',
-            ),
+            title: const Text('Poner mi foto'),
             onTap: () {
               Navigator.pop(hoja);
               fotografiar(context, _c, s.id, _n);
@@ -236,14 +228,14 @@ class _PaginaTomoState extends State<PaginaTomo> {
                   children: [
                     Semantics(
                       header: true,
-                      child: Text(
+                      child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: Text(
                         s.total == 1 ? s.titulo : '${s.titulo} $_n',
                         style: const TextStyle(
                           fontFamily: letraRotulo,
                           fontSize: 20,
                           height: 1.2,
                         ),
-                      ),
+                      )),
                     ),
                     if (s.editorial.isNotEmpty)
                       Padding(

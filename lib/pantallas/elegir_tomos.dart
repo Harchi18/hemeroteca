@@ -228,14 +228,11 @@ class _ElegirTomosState extends State<ElegirTomos> {
             ),
           ),
           if (_publicados != null || !_termina)
-            Text(
-              switch (_publicados) {
-                null => 'No sé cuántos han salido en España.',
-                1 => 'En España ha salido 1 tomo.',
-                final n => 'En España han salido $n tomos.',
-              },
-              style: t.textTheme.bodyMedium?.copyWith(color: gris),
-            ),
+            Text(switch (_publicados) {
+              null => 'No sé cuántos han salido en España.',
+              1 => 'En España ha salido 1 tomo.',
+              final n => 'En España han salido $n tomos.',
+            }, style: t.textTheme.bodyMedium?.copyWith(color: gris)),
           const SizedBox(height: 12),
           if (_portadas.isEmpty)
             Wrap(

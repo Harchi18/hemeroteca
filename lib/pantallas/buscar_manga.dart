@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/bne.dart';
 import '../datos/coleccion.dart';
-import '../datos/fotos.dart';
 import '../datos/kitsu.dart';
 import '../datos/manga_updates.dart';
 import '../datos/red.dart';
@@ -15,6 +14,7 @@ import 'anadir_manga.dart';
 import 'busqueda.dart';
 import 'editar_serie.dart';
 import 'efectos.dart';
+import 'pedir_foto.dart';
 import 'portada.dart';
 
 /// Buscar un manga, tocarlo y decir por qué tomo vas. Con [paraCaratula] solo
@@ -188,13 +188,7 @@ class _BuscarMangaState extends State<BuscarManga> {
   }
 
   Future<void> _foto(Serie serie) async {
-    final String? foto;
-    try {
-      foto = await Fotos.hacer();
-    } catch (_) {
-      if (mounted) avisar(context, 'No he podido abrir la cámara');
-      return;
-    }
+    final foto = await pedirFoto(context);
     if (foto == null) return;
     await _c.ponerCaratula(serie.id, foto, serie.mangaUpdatesId, mia: true);
     if (mounted) Navigator.pop(context);
@@ -215,14 +209,14 @@ class _BuscarMangaState extends State<BuscarManga> {
       pista: 'Vale en español, en inglés o en japonés.',
       buscar: _buscar,
       aviso: () => _aMedias
-          ? 'No he podido conectar: solo salen las series con fechas.'
+          ? 'No he podido conectar: solo salen las series que trae la app.'
           : null,
       clave: (m) => m.vuelo,
       fuente: 'MangaUpdates',
       pagina: Uri.https('www.mangaupdates.com'),
       boton: serie == null
           ? ('Añadir a mano', _aMano)
-          : ('Hacer una foto', (_) => _foto(serie)),
+          : ('Poner mi foto', (_) => _foto(serie)),
       fila: (context, m) =>
           ListenableBuilder(listenable: _c, builder: (context, _) => _fila(m)),
     );

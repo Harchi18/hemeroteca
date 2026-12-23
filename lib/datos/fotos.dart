@@ -7,6 +7,14 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+enum OrigenFoto {
+  /// La cámara de Google, que recorta y endereza la portada sola. En algunos
+  /// móviles no está.
+  escaner,
+  camara,
+  galeria,
+}
+
 /// Las portadas que fotografía el usuario. Se quedan en este móvil: en los
 /// datos solo se guarda `foto:nombre.jpg`.
 class Fotos {
@@ -38,26 +46,29 @@ class Fotos {
     return f.existsSync() ? f : null;
   }
 
-  /// Abre la cámara, que recorta y endereza la portada sola. Null si el
-  /// usuario se echa atrás.
-  static Future<String?> hacer() async {
+  /// Null si el usuario se echa atrás.
+  static Future<String?> traer(OrigenFoto origen) async {
+    final ruta = origen == OrigenFoto.escaner
+        ? await _escanear()
+        : (await ImagePicker().pickImage(
+            source: origen == OrigenFoto.camara
+                ? ImageSource.camera
+                : ImageSource.gallery,
+          ))?.path;
+    return ruta == null ? null : await _guardar(ruta);
+  }
+
+  static Future<String?> _escanear() async {
     final escaner = DocumentScanner(
-      options: DocumentScannerOptions(
-        mode: ScannerMode.base,
-        isGalleryImport: true,
-      ),
+      options: DocumentScannerOptions(mode: ScannerMode.base),
     );
     try {
-      final r = await escaner.scanDocument();
-      final ruta = r.images?.firstOrNull;
-      return ruta == null ? null : await _guardar(ruta);
+      return (await escaner.scanDocument()).images?.firstOrNull;
     } on PlatformException catch (e) {
       if ('${e.code} ${e.message}'.toLowerCase().contains('cancel')) {
         return null;
       }
-      // Sin los servicios de Google, la cámara de siempre.
-      final foto = await ImagePicker().pickImage(source: ImageSource.camera);
-      return foto == null ? null : await _guardar(foto.path);
+      rethrow;
     } finally {
       await escaner.close();
     }

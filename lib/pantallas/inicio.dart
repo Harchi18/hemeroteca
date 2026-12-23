@@ -231,7 +231,10 @@ class _InicioState extends State<Inicio> {
             label: const Text('Añadir manga'),
           ),
         },
-        bottomNavigationBar: NavigationBar(
+        // Cinco nombres no caben más grandes; el icono ya lo es.
+        bottomNavigationBar: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: NavigationBar(
           selectedIndex: _pestana.index,
           onDestinationSelected: (i) =>
               setState(() => _pestana = _Pestana.values[i]),
@@ -243,6 +246,7 @@ class _InicioState extends State<Inicio> {
                 label: p.nombre,
               ),
           ],
+        ),
         ),
       ),
     ),
