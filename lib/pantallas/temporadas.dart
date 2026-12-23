@@ -141,8 +141,7 @@ class _TemporadasState extends State<Temporadas> {
         numero: n + 1,
         visto: n < vistos,
         // Tocar el último visto lo quita.
-        alTocar: () =>
-            _ver(_a.antesDe(i) + (n + 1 == vistos ? n : n + 1)),
+        alTocar: () => _ver(_a.antesDe(i) + (n + 1 == vistos ? n : n + 1)),
       ),
     ),
   );

@@ -165,7 +165,7 @@ void main() {
     await c.usarCatalogo(
       Catalogo.desdeTexto(
         '{"version":1,"series":[{"titulo":"X","editorial":"Una",'
-        '"publicados":2,"isbns":{"1":"9788467900002"}}]}',
+        '"publicados":2,"isbns":{"1":["9788467900002"]}}]}',
       ),
     );
     await c.poner(const Serie(id: '1', titulo: 'X', tengo: {1}));
@@ -351,7 +351,7 @@ void main() {
     await t.pumpWidget(m.app);
     await t.tap(find.text('Prueba'));
     await t.pumpAndSettle();
-    await t.tap(find.text('1'));
+    await t.tap(find.bySemanticsLabel(RegExp('^Tomo 1,')));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(FilterChip, 'Leído'));
     await t.enterText(find.widgetWithText(TextField, 'Precio'), '9,95');

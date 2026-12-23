@@ -67,9 +67,7 @@ class Kitsu implements FuenteAnime {
       fichas.add(f);
       mapa.apuntar(f);
       if (r case {
-        'relationships': {
-          'mediaRelationships': {'data': final List suyas},
-        },
+        'relationships': {'mediaRelationships': {'data': final List suyas}},
       }) {
         for (final s in suyas) {
           if (relaciones['${(s as Map)['id']}'] case {
@@ -89,14 +87,10 @@ class Kitsu implements FuenteAnime {
   @override
   Future<List<Anime>> buscar(String texto) async {
     final (directos, mapa) = await _buscar(texto);
-    final buenos = _obras(
-      texto,
-      [
-        for (final f in directos)
-          if (f.cercania(texto) < 3) f,
-      ],
-      mapa,
-    );
+    final buenos = _obras(texto, [
+      for (final f in directos)
+        if (f.cercania(texto) < 3) f,
+    ], mapa);
     // Si alguno se llama así, los que solo se parecen estorban.
     if (buenos.isNotEmpty) return buenos;
     // Nadie se llama así: puede ser el título español.
@@ -150,7 +144,9 @@ class Kitsu implements FuenteAnime {
     final todas = [...obras.values, ...extras];
     return todas.isNotEmpty || fichas.isEmpty
         ? todas
-        : [for (final f in fichas) _obra(texto, [f])];
+        : [
+            for (final f in fichas) _obra(texto, [f]),
+          ];
   }
 
   static Anime _obra(String texto, List<_Ficha> partes) {
@@ -357,9 +353,7 @@ class _Mapa {
         });
     final obras = <List<_Ficha>>[];
     for (final x in series) {
-      final suya = obras
-          .where((o) => x.esTemporadaDe(o.first))
-          .firstOrNull;
+      final suya = obras.where((o) => x.esTemporadaDe(o.first)).firstOrNull;
       suya == null ? obras.add([x]) : suya.add(x);
     }
     return obras.firstWhere((o) => o.contains(f), orElse: () => [f]);

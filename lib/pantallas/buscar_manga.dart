@@ -157,9 +157,18 @@ class _BuscarMangaState extends State<BuscarManga> {
       context,
       _c,
       m,
-      total: m.id == null ? null : _fuente.tomosEnTotal(m.id!),
-      enEspana: m.publicados == null ? _enEspana(m) : null,
+      total: m.id == null ? null : _siSePuede(_fuente.tomosEnTotal(m.id!)),
+      enEspana: m.publicados == null ? _siSePuede(_enEspana(m)) : null,
     );
+  }
+
+  /// Es solo una ayuda: si falla, se elige igual.
+  static Future<int?> _siSePuede(Future<int?> pregunta) async {
+    try {
+      return await pregunta;
+    } on ErrorBusqueda {
+      return null;
+    }
   }
 
   /// Hasta qué tomo le consta a la Biblioteca Nacional que ha salido aquí.
@@ -187,12 +196,7 @@ class _BuscarMangaState extends State<BuscarManga> {
       return;
     }
     if (foto == null) return;
-    await _c.ponerCaratula(
-      serie.id,
-      foto,
-      serie.mangaUpdatesId,
-      mia: true,
-    );
+    await _c.ponerCaratula(serie.id, foto, serie.mangaUpdatesId, mia: true);
     if (mounted) Navigator.pop(context);
   }
 

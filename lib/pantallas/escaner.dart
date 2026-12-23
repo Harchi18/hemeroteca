@@ -480,10 +480,7 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
         children: [
           SelloAlMarcar(
             marcado: e.loTengo,
-            child: Portada.tomo(
- e.serie, e.tomo,
-              ancho: 72,
-            ),
+            child: Portada.tomo(e.serie, e.tomo, ancho: 72),
           ),
           const SizedBox(width: 16),
           Expanded(

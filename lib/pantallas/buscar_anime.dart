@@ -96,12 +96,8 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EditarAnime(
-          coleccion: _c,
-          anime: a,
-          vuelo: vuelo,
-          fuente: _fuente,
-        ),
+        builder: (_) =>
+            EditarAnime(coleccion: _c, anime: a, vuelo: vuelo, fuente: _fuente),
       ),
     );
   }

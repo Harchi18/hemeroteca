@@ -204,11 +204,7 @@ class _Serie extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Portada.de(
- serie,
-                ancho: ancho,
-                vuelo: 'serie-${serie.id}',
-              ),
+              Portada.de(serie, ancho: ancho, vuelo: 'serie-${serie.id}'),
               const SizedBox(height: 6),
               Barra(
                 valor:

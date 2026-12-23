@@ -139,11 +139,7 @@ class _TiendaState extends State<Tienda> {
           for (final s in enEspera)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Portada.de(
- s,
-                ancho: 36,
-                vuelo: 'serie-${s.id}',
-              ),
+              leading: Portada.de(s, ancho: 36, vuelo: 'serie-${s.id}'),
               title: Text(
                 s.titulo,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -331,7 +327,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
             children: [
               if (portada != null) ...[
                 Portada.tomo(
- serie, numero,
+                  serie,
+                  numero,
                   ancho: 56,
                   vuelo: 'serie-${serie.id}',
                 ),

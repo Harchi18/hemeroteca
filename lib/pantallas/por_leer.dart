@@ -133,10 +133,7 @@ class _Fila extends StatelessWidget {
               // Cada vez que se lee uno, cae el sello.
               SelloAlCambiar(
                 valor: leidos,
-                child: Portada.tomo(
- serie, tomo,
-                  ancho: 60,
-                ),
+                child: Portada.tomo(serie, tomo, ancho: 60),
               ),
               const SizedBox(width: 14),
               Expanded(

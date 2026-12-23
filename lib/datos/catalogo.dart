@@ -131,8 +131,9 @@ class FichaCatalogo {
         Lanzamiento.desdeJson(l as Map<String, dynamic>),
     ],
     isbns: {
+      // Un tomo reimpreso puede llevar otro código.
       for (final e in (j['isbns'] as Map<String, dynamic>? ?? {}).entries)
-        e.value as String: int.parse(e.key),
+        for (final isbn in e.value as List) isbn as String: int.parse(e.key),
     },
   );
 

@@ -47,7 +47,7 @@ class TomoPortada extends StatelessWidget {
     final cara = Portada(
       titulo: titulo,
       cartel: portada,
-      texto: '$numero',
+      texto: portada == null ? '' : '$numero',
       ancho: ancho,
       vuelo: vuelo,
     );
@@ -77,7 +77,7 @@ class TomoPortada extends StatelessWidget {
                 child: Portada(
                   titulo: titulo,
                   cartel: portada,
-                  texto: '$numero',
+                  texto: portada == null ? '' : '$numero',
                   ancho: ancho,
                 ),
               ),

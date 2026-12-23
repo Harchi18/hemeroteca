@@ -100,10 +100,7 @@ class Anime {
   /// En orden. [vistos] cuenta episodios desde la primera, sin reiniciar.
   final List<Temporada> temporadas;
 
-  Set<int> get _fichas => {
-    ?kitsuId,
-    for (final t in temporadas) ...t.ids,
-  };
+  Set<int> get _fichas => {?kitsuId, for (final t in temporadas) ...t.ids};
 
   /// Cuántos episodios hay antes de la temporada [i].
   int antesDe(int i) =>

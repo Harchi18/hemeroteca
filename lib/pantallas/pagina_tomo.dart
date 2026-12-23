@@ -101,7 +101,12 @@ class _PaginaTomoState extends State<PaginaTomo> {
         deshacer: () => _c.restaurarTomo(s, _n),
       );
     } else if (!s.completa && (_c.porId(s.id)?.completa ?? false)) {
-      celebrar(context, lema: '¡COMPLETA!', titulo: s.titulo, cartel: s.caratula);
+      celebrar(
+        context,
+        lema: '¡COMPLETA!',
+        titulo: s.titulo,
+        cartel: s.caratula,
+      );
     }
   }
 
@@ -145,12 +150,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
               title: const Text('Usarla también para la serie'),
               onTap: () {
                 Navigator.pop(hoja);
-                _c.ponerCaratula(
-                  s.id,
-                  portada,
-                  s.mangaUpdatesId,
-                  mia: true,
-                );
+                _c.ponerCaratula(s.id, portada, s.mangaUpdatesId, mia: true);
               },
             ),
             if (s.fichas[_n]?.portada != null)

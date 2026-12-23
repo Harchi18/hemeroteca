@@ -138,6 +138,7 @@ void main() {
             titulo: 'El faro de tinta',
             editorial: 'Ejemplo',
             anio: 2021,
+            publicados: 18,
             cartel: cartel,
           ),
         ),

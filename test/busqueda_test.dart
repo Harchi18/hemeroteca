@@ -302,7 +302,10 @@ void main() {
 
   test('Naruto y Naruto Shippuden son dos', () async {
     final r = await kitsuDe(
-      {1: parte(1, 'Naruto', 220, 2002), 2: parte(2, 'Naruto Shippuden', 500, 2007)},
+      {
+        1: parte(1, 'Naruto', 220, 2002),
+        2: parte(2, 'Naruto Shippuden', 500, 2007),
+      },
       const {
         1: [2],
       },

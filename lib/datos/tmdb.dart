@@ -86,10 +86,12 @@ class Tmdb implements FuenteAnime {
       temporadas: [
         for (final t in j['seasons'] as List? ?? const [])
           // La cero son los especiales.
-          if (t case {
-            'season_number': final int n,
-            'episode_count': final int cuantos,
-          } when n > 0 && cuantos > 0)
+          if (t
+              case {
+                'season_number': final int n,
+                'episode_count': final int cuantos,
+              }
+              when n > 0 && cuantos > 0)
             Temporada(episodios: cuantos, anio: _fecha(t['air_date'])?.year),
       ],
       anio: () => _fecha(j['first_air_date'])?.year ?? a.anio,

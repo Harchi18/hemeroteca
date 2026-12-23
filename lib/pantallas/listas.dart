@@ -181,7 +181,9 @@ class _Tarjeta extends StatelessWidget {
                       Positioned(
                         right: i * 24,
                         child: Portada(
- titulo: x.titulo, cartel: x.cartel, respaldo: x.serie?.cartel,
+                          titulo: x.titulo,
+                          cartel: x.cartel,
+                          respaldo: x.serie?.cartel,
                           ancho: 44,
                         ),
                       ),
@@ -236,10 +238,7 @@ class PaginaLista extends StatelessWidget {
             children: [
               for (final s in coleccion.series)
                 CheckboxListTile(
-                  secondary: Portada.de(
- s,
-                    ancho: 32,
-                  ),
+                  secondary: Portada.de(s, ancho: 32),
                   title: Text(s.titulo),
                   value: l.series.contains(s.id),
                   onChanged: (_) => coleccion.enLista(l.id, serie: s.id),
@@ -303,7 +302,9 @@ class PaginaLista extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Portada(
- titulo: x.titulo, cartel: x.cartel, respaldo: x.serie?.cartel,
+                        titulo: x.titulo,
+                        cartel: x.cartel,
+                        respaldo: x.serie?.cartel,
                         ancho: 38,
                       ),
                       title: Text(

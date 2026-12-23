@@ -154,7 +154,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
               padding: const EdgeInsets.only(top: 12),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(n == 1 ? 'Es un tomo único' : 'La serie tiene $n tomos'),
+                title: Text(
+                  n == 1 ? 'Es un tomo único' : 'La serie tiene $n tomos',
+                ),
                 subtitle: const Text(
                   'Ya terminada en Japón. Quítalo si tu edición es distinta.',
                 ),

@@ -62,13 +62,14 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Marcar tomos'));
     await t.pumpAndSettle();
-    await t.tap(find.text('2'));
-    await t.longPress(find.text('1'));
+    Finder tomo(int n) => find.bySemanticsLabel(RegExp('^Tomo $n,'));
+    await t.tap(tomo(2));
+    await t.longPress(tomo(1));
     await t.pumpAndSettle();
     expect(c.porId('1')!.tengo, {1, 2});
     expect(c.porId('1')!.leidos, {1});
 
-    await t.tap(find.text('1'));
+    await t.tap(tomo(1));
     await t.pumpAndSettle();
     expect(c.porId('1')!.tengo, {2});
     await t.tap(find.text('Deshacer'));

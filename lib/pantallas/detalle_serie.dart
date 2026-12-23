@@ -150,8 +150,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
             numero: n,
             titulo: serie.titulo,
             portada:
-                serie.portadaDe(n) ??
-                (serie.total == 1 ? serie.cartel : null),
+                serie.portadaDe(n) ?? (serie.total == 1 ? serie.cartel : null),
             tengo: serie.tengo.contains(n),
             leido: serie.leidos.contains(n),
             busco: serie.quiero.contains(n),
@@ -309,11 +308,7 @@ class _Cabecera extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(6),
             onTap: alTocarPortada,
-            child: Portada.de(
- serie,
- ancho: 112,
-              vuelo: 'serie-${serie.id}',
-            ),
+            child: Portada.de(serie, ancho: 112, vuelo: 'serie-${serie.id}'),
           ),
         ),
         const SizedBox(width: 16),
