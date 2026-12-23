@@ -395,6 +395,35 @@ void main() {
     expect(casi('naruto', 'Boruto'), isFalse);
   });
 
+  test('«full metal» también busca «fullmetal»', () async {
+    final pedidos = <String>[];
+    final k = Kitsu(
+      cliente: MockClient((r) async {
+        final q = r.url.queryParameters['filter[text]']!;
+        pedidos.add(q);
+        return _json({
+          'data': [
+            parte(2, 'Fullmetal Alchemist', 51, 2003),
+            if (q.startsWith('fullmetal'))
+              parte(1, 'Fullmetal Alchemist: Brotherhood', 64, 2009),
+          ],
+        });
+      }),
+    );
+    final r = await k.buscar('full metal alchemist brotherhod');
+    expect(r.map((a) => a.kitsuId), [1]);
+    expect(pedidos, contains('fullmetal alchemist brotherhod'));
+    final todas = await k.buscar('full metal alchemist');
+    expect(todas.map((a) => a.kitsuId), {1, 2});
+  });
+
+  test('acepta las carátulas nuevas de Kitsu', () {
+    const u =
+        'https://kitsu-production-media.s3.us-west-002.backblazeb2.com/a.png?X-Amz-Date=1';
+    expect(direccionCaratula(u), u);
+    expect(direccionCaratula('https://otra.s3.backblazeb2.com/a.png'), isNull);
+  });
+
   test('una temporada con nombre propio lo dice', () async {
     final r = await kitsuDe(
       {

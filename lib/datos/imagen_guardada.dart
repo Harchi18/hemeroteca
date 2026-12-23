@@ -162,6 +162,10 @@ String? direccionCaratula(String? cartel) {
     'kitsu.io',
     'casadellibro.com',
   ];
-  final buena = fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f'));
+  final buena =
+      fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f')) ||
+      // Donde guarda Kitsu las de los animes más nuevos.
+      (uri.host.startsWith('kitsu-production-media.') &&
+          uri.host.endsWith('.backblazeb2.com'));
   return buena ? cartel : null;
 }

@@ -86,7 +86,7 @@ class Kitsu implements FuenteAnime {
 
   @override
   Future<List<Anime>> buscar(String texto) async {
-    final (directos, mapa) = await _buscar(texto);
+    final (directos, mapa) = await _buscarJuntando(texto);
     final buenos = _obras(texto, [
       for (final f in directos)
         if (f.cercania(texto) < 3) f,
@@ -132,16 +132,46 @@ class Kitsu implements FuenteAnime {
 
   Future<(List<_Ficha>, _Mapa)> _buscar(String texto) async {
     final (fichas, mapa) = await _pedir({'filter[text]': texto});
-    return (
-      ordenar(
-        texto,
-        fichas,
-        titulo: (f) => mejorTitulo(texto, f.principal, f.titulos),
-        fama: (f) => f.fama,
-        famaManda: true,
-      ),
-      mapa,
-    );
+    return (_ordenadas(texto, fichas), mapa);
+  }
+
+  static List<_Ficha> _ordenadas(String texto, List<_Ficha> fichas) => ordenar(
+    texto,
+    fichas,
+    titulo: (f) => mejorTitulo(texto, f.principal, f.titulos),
+    fama: (f) => f.fama,
+    famaManda: true,
+  );
+
+  /// Kitsu no encuentra «Fullmetal Alchemist: Brotherhood» si se escribe «full
+  /// metal», ni «Dandadan» como «dan da dan»: se prueba también junto.
+  Future<(List<_Ficha>, _Mapa)> _buscarJuntando(String texto) async {
+    final (directos, mapa) = await _buscar(texto);
+    final palabras = texto.trim().split(RegExp(r'\s+'));
+    const articulos = {'el', 'la', 'los', 'las', 'un', 'una', 'the', 'a'};
+    if (palabras.length < 2 || articulos.contains(palabras[0].toLowerCase())) {
+      return (directos, mapa);
+    }
+    final formas = {
+      [palabras[0] + palabras[1], ...palabras.skip(2)].join(' '),
+      if (palabras.length == 3) palabras.join(),
+    };
+    final fichas = {for (final f in directos) f.id: f};
+    await Future.wait([
+      for (final forma in formas)
+        () async {
+          try {
+            final (otras, suyo) = await _buscar(forma);
+            mapa.juntar(suyo);
+            for (final f in otras) {
+              fichas[f.id] ??= f;
+            }
+          } on ErrorBusqueda {
+            // Vale con lo que ya se ha encontrado.
+          }
+        }(),
+    ]);
+    return (_ordenadas(texto, [...fichas.values]), mapa);
   }
 
   /// Las fichas, con las temporadas de cada anime juntas en uno solo.
