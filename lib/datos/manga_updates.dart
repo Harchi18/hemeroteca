@@ -245,12 +245,7 @@ List<MangaEncontrado> juntarConCatalogo(
   final todos = [...juntos, ...sobran];
   // Si nadie se llama así, la web ya ha puesto delante lo más probable.
   if (_parecidos(texto, todos).isEmpty) return todos;
-  return ordenar(
-    texto,
-    todos,
-    titulo: (m) => m.titulo,
-    fama: (m) => m.votos,
-  );
+  return ordenar(texto, todos, titulo: (m) => m.titulo, fama: (m) => m.votos);
 }
 
 String? _texto(Object? mapa, String campo) {

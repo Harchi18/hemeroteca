@@ -186,12 +186,20 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: SvgPicture.network(
+              // El color va aquí: el dibujo trae sus estilos en un formato que
+              // la librería no entiende y saldría en negro.
+              child: ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: const LinearGradient(
+                  colors: [Color(0xFF90CEA1), Color(0xFF01B4E4)],
+                ).createShader,
+                child: SvgPicture.network(
                 _logoTmdb,
                 height: 22,
                 semanticsLabel: 'TMDB',
                 placeholderBuilder: (_) => const Text('TMDB'),
                 errorBuilder: (_, _, _) => const Text('TMDB'),
+              ),
               ),
             ),
             const SizedBox(height: 8),

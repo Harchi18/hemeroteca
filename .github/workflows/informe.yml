@@ -20,11 +20,12 @@ jobs:
           flutter analyze > informe/analyze.txt 2>&1 || true
           flutter test --exclude-tags capturas --reporter expanded > informe/pruebas.txt 2>&1 || true
           flutter test --tags capturas --update-goldens > informe/capturas.txt 2>&1 || true
-          flutter build apk --release --split-per-abi --target-platform android-x64 > informe/apk.txt 2>&1 || true
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-x64 > informe/apk.txt 2>&1 || true
           ls -la build/app/outputs/flutter-apk >> informe/apk.txt 2>&1 || true
-          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2" dump badging build/app/outputs/flutter-apk/app-x86_64-release.apk > informe/ficha.txt 2>&1 || true
-          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-x86_64-release.apk >> informe/ficha.txt 2>&1 || true
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2" dump badging build/app/outputs/flutter-apk/app-arm64-v8a-release.apk > informe/ficha.txt 2>&1 || true
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk >> informe/ficha.txt 2>&1 || true
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk informe/hemeroteca.apk || true
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk informe/arm64.apk || true
           cp -r docs/capturas informe/ || true
           cp -r test/tiras informe/ || true
           rm -rf test/tiras test/failures

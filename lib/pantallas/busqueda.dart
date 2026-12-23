@@ -208,23 +208,23 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
   }
 
   Widget _filas(List<T> lista) => ListView.builder(
-        padding: const EdgeInsets.only(bottom: 16),
-        itemCount: lista.length + 1,
-        itemBuilder: (context, i) => i == lista.length
-            ? Center(
-                child: TextButton(
-                  onPressed: () => launchUrl(
-                    widget.pagina,
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  child: Text('Resultados de ${widget.fuente}'),
-                ),
-              )
-            : KeyedSubtree(
-                key: ValueKey(widget.clave(lista[i])),
-                child: widget.fila(context, lista[i]),
+    padding: const EdgeInsets.only(bottom: 16),
+    itemCount: lista.length + 1,
+    itemBuilder: (context, i) => i == lista.length
+        ? Center(
+            child: TextButton(
+              onPressed: () => launchUrl(
+                widget.pagina,
+                mode: LaunchMode.externalApplication,
               ),
-      );
+              child: Text('Resultados de ${widget.fuente}'),
+            ),
+          )
+        : KeyedSubtree(
+            key: ValueKey(widget.clave(lista[i])),
+            child: widget.fila(context, lista[i]),
+          ),
+  );
 }
 
 /// Huecos con la forma de los resultados mientras llegan los primeros.
