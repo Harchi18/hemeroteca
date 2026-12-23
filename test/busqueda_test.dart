@@ -353,6 +353,19 @@ void main() {
     expect(r.map((a) => a.temporadas.length), [2, 2, 1]);
   });
 
+  test('«Baki the Grappler II» sí es otra temporada', () async {
+    final r = await kitsuDe(
+      {
+        1: parte(1, 'Baki the Grappler', 24, 2001),
+        2: parte(2, 'Baki the Grappler II', 24, 2001),
+      },
+      const {
+        1: [2],
+      },
+    ).buscar('baki');
+    expect(r.single.temporadas.map((t) => t.titulo), [null, null]);
+  });
+
   test('si estaban juntas en Baki, se separan con lo visto', () async {
     final c = (await Mundo.nuevo()).coleccion;
     await c.ponerAnime(

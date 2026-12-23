@@ -524,7 +524,7 @@ class _Ficha {
 
   static final _marca = RegExp(
     r'^\W*(?:(?:the|final|first|second|third|fourth|\d+(?:st|nd|rd|th)?)\W+)*'
-    r'(?:season|part|cour)?\W*\d*\W*$',
+    r'(?:season|part|cour|ii+|iv)?\W*\d*\W*$',
     caseSensitive: false,
   );
 
