@@ -115,6 +115,18 @@ void main() {
     await tira(t, 'abrir', [60, 120, 180, 240, 300, 600]);
   });
 
+  testWidgets('leer', (t) async {
+    pantalla(t);
+    await conSeries(t);
+    await t.tap(find.text('Leer'));
+    await t.pumpAndSettle();
+    await verPortadas(t);
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('He leído El faro de tinta 1'));
+    await t.pump();
+    await tira(t, 'leer', [100, 230, 400, 700, 1000]);
+  });
+
   testWidgets('elegir', (t) async {
     pantalla(t);
     final cartel = await dibujarPortada(t, 'El faro de tinta');

@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
 import '../modelo/parecido.dart';
+import 'manga_updates.dart' show MangaEncontrado;
 import 'red.dart';
 import 'wikidata.dart';
 
@@ -102,6 +103,41 @@ class Kitsu implements FuenteAnime {
       anio: () => f.empieza?.year ?? a.anio,
       cartel: () => f.cartel ?? a.cartel,
       estreno: () => f.estreno,
+    );
+  }
+
+  /// Mangas, para cuando MangaUpdates no tiene la carátula.
+  Future<List<MangaEncontrado>> mangas(String texto) async {
+    final json = await pedirJson(
+      _cliente,
+      Uri.https('kitsu.io', '/api/edge/manga', {
+        'fields[manga]':
+            'titles,canonicalTitle,abbreviatedTitles,startDate,posterImage,'
+            'subtype,userCount',
+        'filter[text]': texto,
+        'page[limit]': '20',
+      }),
+      fuente: 'Kitsu',
+      cabeceras: const {'Accept': 'application/vnd.api+json'},
+    );
+    return ordenar(
+      texto,
+      [
+        for (final r in json['data'] as List? ?? const [])
+          if (_Ficha.leer(r as Map<String, dynamic>) case final f?
+              when !const {'novel', 'doujin'}.contains(
+                (r['attributes'] as Map)['subtype'],
+              ))
+            MangaEncontrado(
+              titulo: mejorTitulo(texto, f.principal, f.titulos),
+              original: f.principal,
+              cartel: f.cartel,
+              anio: f.empieza?.year,
+              votos: f.fama,
+            ),
+      ],
+      titulo: (m) => m.titulo,
+      fama: (m) => m.votos,
     );
   }
 }

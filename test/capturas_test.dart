@@ -3,7 +3,12 @@ library;
 
 import 'dart:convert';
 
+import 'package:hemeroteca/datos/caratulas.dart';
+import 'package:hemeroteca/datos/catalogo.dart';
+import 'package:hemeroteca/datos/kitsu.dart';
 import 'package:hemeroteca/datos/manga_updates.dart';
+import 'package:hemeroteca/modelo/ficha_tomo.dart';
+import 'package:hemeroteca/modelo/lista.dart';
 import 'package:hemeroteca/pantallas/buscar_manga.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -43,8 +48,24 @@ void main() {
           editorial: 'Ejemplo',
           tengo: hasta(14),
           leidos: hasta(11),
+          total: 16,
+          precio: 9.5,
+          sitio: 'Balda de arriba',
+          fichas: {
+            for (var i = 1; i <= 14; i++)
+              i: FichaTomo(
+                comprado: DateTime(2026, 5 + i ~/ 2, 3),
+                leido: i > 11 ? null : DateTime(2026, 6 + i ~/ 2, 9),
+                nota: i == 3 ? 9 : null,
+                comentario: i == 3 ? 'El mejor final hasta ahora.' : '',
+              ),
+          },
         ),
       );
+      await c.guardarPortadas('1', {
+        for (var i = 1; i <= 16; i++)
+          if (i != 6) i: await portada('El faro de tinta $i'),
+      });
       await c.poner(
         Serie(
           id: '2',
@@ -80,6 +101,59 @@ void main() {
           total: 8,
         ),
       );
+
+      await c.poner(
+        Serie(
+          id: '6',
+          titulo: 'Diario de un herbolario',
+          editorial: 'Ejemplo',
+          cartel: await portada('Diario de un herbolario'),
+          quiero: const {1, 2},
+          precio: 8.95,
+        ),
+      );
+      await c.ponerLista(
+        const Lista(
+          id: '1',
+          nombre: 'Para releer en verano',
+          series: {'1', '5', '3'},
+          animes: {'2'},
+        ),
+      );
+      await c.ponerLista(
+        const Lista(id: '2', nombre: 'Para prestar', series: {'2', '4'}),
+      );
+      final caratulas = m.caratulas = Caratulas(
+        c,
+        m.prefs,
+        fuente: MangaUpdates(
+          cliente: MockClient((_) async => http.Response('', 429)),
+        ),
+        respaldo: Kitsu(
+          cliente: MockClient((_) async => http.Response('', 429)),
+        ),
+      );
+      addTearDown(caratulas.dispose);
+      c.catalogo = Catalogo([
+        for (final (titulo, editorial, tomo, dia, precio) in [
+          ('Club de té espacial', 'Ejemplo', 4, 23, 9.0),
+          ('Farolillos de papel', 'Otra', 1, 23, 12.5),
+          ('Mecánica de tormentas', 'Ejemplo', 6, 28, 8.95),
+          ('Diario de un herbolario', 'Ejemplo', 1, 28, 8.95),
+          ('El último tranvía', 'Otra', 11, 30, 10.0),
+        ])
+          FichaCatalogo(
+            titulo: titulo,
+            editorial: editorial,
+            lanzamientos: [
+              Lanzamiento(
+                tomo: tomo,
+                fecha: DateTime(2026, 12, dia),
+                precio: precio,
+              ),
+            ],
+          ),
+      ]);
 
       for (final a in [
         Anime(
@@ -134,17 +208,29 @@ void main() {
       await t.tap(find.text('Manga'));
       await t.pumpAndSettle();
       await foto('manga');
-      await t.tap(find.text('Anime'));
-      await t.pumpAndSettle();
-      await foto('anime');
-      await t.tap(find.text('Próximos'));
-      await t.pumpAndSettle();
-      await foto('proximos');
+      Future<void> ir(String donde, String nombre) async {
+        await t.tap(find.text(donde).last);
+        await t.pumpAndSettle();
+        await foto(nombre);
+      }
+
+      await ir('Buscados', 'buscados');
+      await ir('Listas', 'listas');
+      await ir('Leer', 'leer');
+      await ir('Estadísticas', 'estadisticas');
+      await ir('Novedades', 'novedades');
+      await ir('Lo que sigues', 'proximos');
+      await ir('Anime', 'anime');
       await t.tap(find.text('Comprar'));
       await t.pumpAndSettle();
       await t.tap(find.text('El faro de tinta'));
       await t.pumpAndSettle();
       await foto('serie');
+      await t.tap(find.bySemanticsLabel(RegExp('Tomo 3,')));
+      await t.pumpAndSettle();
+      await foto('tomo');
+      await t.tap(find.byTooltip('Atrás'));
+      await t.pumpAndSettle();
       await t.tap(find.byTooltip('Atrás'));
       await t.pumpAndSettle();
       final encontrados = [

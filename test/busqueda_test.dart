@@ -218,6 +218,7 @@ void main() {
     final caratulas = Caratulas(
       c,
       m.prefs,
+      respaldo: Kitsu(cliente: MockClient((_) async => _json({'data': []}))),
       fuente: _mangas((texto) {
         pedidos.add(texto);
         return [

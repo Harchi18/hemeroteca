@@ -9,14 +9,37 @@ import '../tema.dart';
 import 'buscar_manga.dart';
 import 'editar_serie.dart';
 import 'efectos.dart';
+import 'listas.dart';
+import 'pagina_tomo.dart';
 import 'portada.dart';
-import 'tomo.dart';
+import 'tomo_portada.dart';
 
-class DetalleSerie extends StatelessWidget {
+enum _Accion {
+  leidos('Marcar todos como leídos'),
+  listas('Meter en una lista'),
+  editar('Editar serie'),
+  borrar('Borrar serie');
+
+  const _Accion(this.nombre);
+  final String nombre;
+}
+
+class DetalleSerie extends StatefulWidget {
   const DetalleSerie({super.key, required this.coleccion, required this.id});
 
   final Coleccion coleccion;
   final String id;
+
+  @override
+  State<DetalleSerie> createState() => _DetalleSerieState();
+}
+
+class _DetalleSerieState extends State<DetalleSerie> {
+  /// Tocar un tomo lo marca, en vez de abrir su ficha.
+  bool _marcando = false;
+
+  Coleccion get coleccion => widget.coleccion;
+  String get id => widget.id;
 
   Future<void> _borrar(BuildContext context, Serie serie) async {
     final si = await showDialog<bool>(
@@ -62,7 +85,7 @@ class DetalleSerie extends StatelessWidget {
       avisar(
         context,
         'Quitado el $tomo',
-        deshacer: () => coleccion.marcar(id, tomo, tengo: true),
+        deshacer: () => coleccion.restaurarTomo(serie, tomo),
       );
       return;
     }
@@ -77,6 +100,82 @@ class DetalleSerie extends StatelessWidget {
       if (!vista) avisar(context, '${serie.titulo}, completa');
     }
   }
+
+  void _hacer(_Accion accion, Serie serie) {
+    switch (accion) {
+      case _Accion.leidos:
+        coleccion.todoLeido(id);
+        avisar(
+          context,
+          'Todos leídos',
+          deshacer: () async {
+            final ahora = coleccion.porId(id);
+            if (ahora != null) {
+              await coleccion.poner(ahora.copia(leidos: serie.leidos));
+            }
+          },
+        );
+      case _Accion.listas:
+        elegirListas(context, coleccion, id);
+      case _Accion.editar:
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
+          ),
+        );
+      case _Accion.borrar:
+        _borrar(context, serie);
+    }
+  }
+
+  Widget _rejilla(Serie serie) => SliverLayoutBuilder(
+    builder: (context, medidas) {
+      const hueco = 10.0;
+      final libre = medidas.crossAxisExtent;
+      final columnas = (libre / 92).floor().clamp(3, 10);
+      final ancho = (libre - hueco * (columnas - 1)) / columnas;
+      final primero = serie.tengo.contains(0) ? 0 : 1;
+      return SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columnas,
+          crossAxisSpacing: hueco,
+          mainAxisSpacing: hueco,
+          childAspectRatio: 2 / 3,
+        ),
+        itemCount: serie.tomosVisibles - primero + 1,
+        itemBuilder: (context, i) {
+          final n = i + primero;
+          return TomoPortada(
+            key: ValueKey(n),
+            numero: n,
+            titulo: serie.titulo,
+            portada:
+                coleccion.portadaDe(serie, n) ??
+                (serie.total == 1 ? serie.cartel : null),
+            tengo: serie.tengo.contains(n),
+            leido: serie.leidos.contains(n),
+            busco: serie.quiero.contains(n),
+            ancho: ancho,
+            vuelo: 'tomo-$id-$n',
+            alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
+            alMantener: () => _marcando
+                ? coleccion.marcarLeido(
+                    id,
+                    n,
+                    leido: !serie.leidos.contains(n),
+                  )
+                : _tocar(context, serie, n),
+          );
+        },
+      );
+    },
+  );
+
+  void _abrir(int n) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PaginaTomo(coleccion: coleccion, id: id, tomo: n),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -94,19 +193,14 @@ class DetalleSerie extends StatelessWidget {
       return PaginaConFondo(
         cartel: serie.cartel,
         acciones: [
-          IconButton(
-            tooltip: 'Editar serie',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Borrar serie',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _borrar(context, serie),
+          PopupMenuButton<_Accion>(
+            tooltip: 'Más opciones',
+            onSelected: (a) => _hacer(a, serie),
+            itemBuilder: (_) => [
+              for (final a in _Accion.values)
+                if (a != _Accion.leidos || serie.porLeer.isNotEmpty)
+                  PopupMenuItem(value: a, child: Text(a.nombre)),
+            ],
           ),
         ],
         children: [
@@ -119,35 +213,35 @@ class DetalleSerie extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              for (
-                var n = serie.tengo.contains(0) ? 0 : 1;
-                n <= serie.tomosVisibles;
-                n++
-              )
-                Tomo(
-                  numero: n,
-                  titulo: serie.titulo,
-                  tengo: serie.tengo.contains(n),
-                  leido: serie.leidos.contains(n),
-                  alTocar: () => _tocar(context, serie, n),
-                  alMantener: () => coleccion.marcarLeido(
-                    id,
-                    n,
-                    leido: !serie.leidos.contains(n),
-                  ),
+              Expanded(
+                child: Text(
+                  _marcando
+                      ? 'Toca los que tienes. Mantén pulsado los que has leído.'
+                      : 'Toca un tomo para ver su ficha.',
+                  style: t.textTheme.bodyMedium?.copyWith(color: gris),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_marcando)
+                FilledButton(
+                  onPressed: () => setState(() => _marcando = false),
+                  child: const Text('Listo'),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _marcando = true),
+                  icon: const Icon(Icons.checklist),
+                  label: const Text('Marcar tomos'),
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
-            style: t.textTheme.bodyMedium?.copyWith(color: gris),
-          ),
+        ],
+        rejilla: _rejilla(serie),
+        pie: [
           if (puedeSalirOtro && !yaSalio) ...[
             const SizedBox(height: 24),
             if (salida != null)
@@ -253,6 +347,16 @@ class _Cabecera extends StatelessWidget {
                   color: t.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (serie.sitio.isNotEmpty)
+                Text(serie.sitio, style: t.textTheme.bodyLarge),
+              if (serie.total != null && serie.tengo.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Barra(
+                    valor: serie.tengo.length / serie.total!,
+                    alto: 8,
+                  ),
+                ),
             ],
           ),
         ),

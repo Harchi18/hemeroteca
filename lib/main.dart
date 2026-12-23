@@ -10,6 +10,8 @@ import 'datos/avisos.dart';
 import 'datos/caratulas.dart';
 import 'datos/catalogo.dart';
 import 'datos/coleccion.dart';
+import 'datos/documentalista.dart';
+import 'datos/fotos.dart';
 import 'datos/kitsu.dart';
 import 'datos/nube.dart';
 import 'datos/programador_avisos.dart';
@@ -34,6 +36,8 @@ Future<void> main() async {
 
   final sincronizador = Sincronizador(coleccion, prefs);
   final caratulas = Caratulas(coleccion, prefs);
+  final documentalista = Documentalista(coleccion, prefs);
+  await Fotos.preparar();
 
   DateTime? ultimaVez;
   Future<void>? enCurso;
@@ -55,7 +59,7 @@ Future<void> main() async {
 
   Future<void> ponerAlDia() async {
     unawaited(sincronizador.sincronizar());
-    unawaited(caratulas.revisar());
+    unawaited(caratulas.revisar().whenComplete(documentalista.revisar));
     // Abrir la app y volver a ella en seguida no pregunta dos veces.
     await (enCurso ??= buscarNovedades().whenComplete(() => enCurso = null));
   }
@@ -66,6 +70,7 @@ Future<void> main() async {
       ajustes: ajustes,
       avisador: avisador,
       sincronizador: sincronizador,
+      caratulas: caratulas,
       alVolver: ponerAlDia,
     ),
   );
@@ -85,6 +90,7 @@ class HemerotecaApp extends StatelessWidget {
     required this.ajustes,
     required this.avisador,
     required this.sincronizador,
+    this.caratulas,
     this.alVolver,
   });
 
@@ -92,6 +98,7 @@ class HemerotecaApp extends StatelessWidget {
   final Ajustes ajustes;
   final Avisador avisador;
   final Sincronizador sincronizador;
+  final Caratulas? caratulas;
 
   /// Se llama cada vez que la app vuelve a primer plano.
   final VoidCallback? alVolver;
@@ -110,6 +117,7 @@ class HemerotecaApp extends StatelessWidget {
       ajustes: ajustes,
       avisador: avisador,
       sincronizador: sincronizador,
+      caratulas: caratulas,
       alVolver: alVolver,
     ),
   );

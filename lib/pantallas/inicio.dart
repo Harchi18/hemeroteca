@@ -3,15 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/ajustes.dart';
 import '../datos/avisos.dart';
+import '../datos/caratulas.dart';
 import '../datos/coleccion.dart';
 import '../datos/sincronizador.dart';
+import 'buscados.dart';
 import 'buscar_anime.dart';
 import 'buscar_manga.dart';
 import 'efectos.dart';
 import 'escaner.dart';
+import 'listas.dart';
 import 'mi_coleccion.dart';
 import 'mis_animes.dart';
+import 'novedades.dart';
 import 'pantalla_ajustes.dart';
+import 'pantalla_estadisticas.dart';
+import 'pestanas.dart';
+import 'por_leer.dart';
 import 'proximos.dart';
 import 'tienda.dart';
 
@@ -28,8 +35,14 @@ enum _Pestana {
     Icons.collections_bookmark_outlined,
     Icons.collections_bookmark,
   ),
-  anime('Mi anime', 'Anime', Icons.live_tv_outlined, Icons.live_tv),
-  proximos('Próximos', 'Próximos', Icons.event_outlined, Icons.event);
+  leer('Lectura', 'Leer', Icons.menu_book_outlined, Icons.menu_book),
+  novedades(
+    'Novedades',
+    'Novedades',
+    Icons.new_releases_outlined,
+    Icons.new_releases,
+  ),
+  anime('Mi anime', 'Anime', Icons.live_tv_outlined, Icons.live_tv);
 
   const _Pestana(this.titulo, this.nombre, this.icono, this.iconoActivo);
   final String titulo;
@@ -45,6 +58,7 @@ class Inicio extends StatefulWidget {
     required this.ajustes,
     required this.avisador,
     required this.sincronizador,
+    this.caratulas,
     this.alVolver,
   });
 
@@ -52,6 +66,7 @@ class Inicio extends StatefulWidget {
   final Ajustes ajustes;
   final Avisador avisador;
   final Sincronizador sincronizador;
+  final Caratulas? caratulas;
   final VoidCallback? alVolver;
 
   @override
@@ -163,15 +178,41 @@ class _InicioState extends State<Inicio> {
                   key: ValueKey(_pestana),
                   child: switch (_pestana) {
                     _Pestana.comprar => Tienda(coleccion: _c),
-                    _Pestana.manga => MiColeccion(coleccion: _c),
+                    _Pestana.manga => ConPestanas(
+                      pestanas: [
+                        ('Estantería', MiColeccion(coleccion: _c)),
+                        ('Buscados', Buscados(coleccion: _c)),
+                        ('Listas', Listas(coleccion: _c)),
+                      ],
+                    ),
+                    _Pestana.leer => ConPestanas(
+                      pestanas: [
+                        ('Por leer', PorLeer(coleccion: _c)),
+                        ('Estadísticas', PantallaEstadisticas(coleccion: _c)),
+                      ],
+                    ),
                     _Pestana.anime => MisAnimes(
                       coleccion: _c,
                       ajustes: widget.ajustes,
                     ),
-                    _Pestana.proximos => Proximos(
-                      coleccion: _c,
-                      ajustes: widget.ajustes,
-                      avisador: widget.avisador,
+                    _Pestana.novedades => ConPestanas(
+                      pestanas: [
+                        (
+                          'Todas',
+                          Novedades(
+                            coleccion: _c,
+                            caratulas: widget.caratulas,
+                          ),
+                        ),
+                        (
+                          'Lo que sigues',
+                          Proximos(
+                            coleccion: _c,
+                            ajustes: widget.ajustes,
+                            avisador: widget.avisador,
+                          ),
+                        ),
+                      ],
                     ),
                   },
                 ),
@@ -180,7 +221,7 @@ class _InicioState extends State<Inicio> {
           ],
         ),
         floatingActionButton: switch (_pestana) {
-          _Pestana.proximos => null,
+          _Pestana.leer || _Pestana.novedades => null,
           _Pestana.anime => FloatingActionButton.extended(
             onPressed: () =>
                 _abrir(BuscarAnime(coleccion: _c, ajustes: widget.ajustes)),

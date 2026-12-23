@@ -1,7 +1,22 @@
 {
  "version": 1,
- "actualizado": "2026-12-22",
+ "actualizado": "2026-12-23",
  "series": [
+  {
+   "titulo": "Agentes de las cuatro estaciones: La danza de la primavera",
+   "editorial": "Panini Manga",
+   "publicados": 5,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 5,
+     "fecha": "2026-12-17",
+     "precio": 8.95,
+     "isbn": "9791370582272",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
   {
    "titulo": "Akame Ga Kill! Edición Coleccionista",
    "editorial": "Norma Editorial",
@@ -96,6 +111,21 @@
    ]
   },
   {
+   "titulo": "Bleach Bestseller",
+   "editorial": "Panini Manga",
+   "publicados": 35,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 35,
+     "fecha": "2026-12-17",
+     "precio": 7.0,
+     "isbn": "9791370582326",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
+  {
    "titulo": "Blue Period",
    "editorial": "Milky Way Ediciones",
    "publicados": 18,
@@ -110,6 +140,21 @@
    ]
   },
   {
+   "titulo": "Blue Sky Complex",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 9,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 10,
+     "fecha": "2026-12-28",
+     "precio": 9.0,
+     "isbn": "9791388495489",
+     "fuente": "https://www.milkywayediciones.com/products/blue-sky-complex-vol-10"
+    }
+   ]
+  },
+  {
    "titulo": "Bocchi the Rock!: Las borracheras de Kikuri Hiroi",
    "editorial": "Ivrea",
    "publicados": 3,
@@ -118,6 +163,19 @@
     {
      "tomo": 4,
      "fecha": "2026-12-24",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Call of the Night: Paradise Arc",
+   "editorial": "Ivrea",
+   "publicados": 1,
+   "total": 1,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-17",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
    ]
@@ -218,7 +276,7 @@
    "titulo": "Dorohedoro",
    "editorial": "Norma Editorial",
    "publicados": 3,
-   "total": null,
+   "total": 12,
    "lanzamientos": [
     {
      "tomo": 4,
@@ -269,10 +327,40 @@
    ]
   },
   {
+   "titulo": "El Departamento de Asuntos Folkloespirituales del Ayuntamiento de Kamakura",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 0,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-28",
+     "precio": 9.5,
+     "isbn": "9791388495441",
+     "fuente": "https://www.milkywayediciones.com/products/el-departamento-de-asuntos-folkloespirituales-del-ayuntamiento-de-kamakura-vol-1"
+    }
+   ]
+  },
+  {
+   "titulo": "El gran Gaea-Tima",
+   "editorial": "Panini Manga",
+   "publicados": 9,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 9,
+     "fecha": "2026-12-17",
+     "precio": 8.95,
+     "isbn": "9791370582340",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
+  {
    "titulo": "El juego de la muerte",
    "editorial": "Norma Editorial",
    "publicados": 4,
-   "total": null,
+   "total": 6,
    "lanzamientos": [
     {
      "tomo": 5,
@@ -367,6 +455,19 @@
    ]
   },
   {
+   "titulo": "Healing Paradox",
+   "editorial": "Ivrea",
+   "publicados": 1,
+   "total": 1,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-17",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
    "titulo": "Hima-ten!",
    "editorial": "Ivrea",
    "publicados": 5,
@@ -407,6 +508,21 @@
      "tomo": 12,
      "fecha": "2027-01-21",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Holiday Junction",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 0,
+   "total": 1,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-28",
+     "precio": 10.0,
+     "isbn": "9791388495465",
+     "fuente": "https://www.milkywayediciones.com/products/holiday-junction"
     }
    ]
   },
@@ -577,6 +693,19 @@
    ]
   },
   {
+   "titulo": "Leviathan: Aguas profundas",
+   "editorial": "Ivrea",
+   "publicados": 6,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 6,
+     "fecha": "2026-12-10",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
    "titulo": "Llegando a ti",
    "editorial": "Planeta Cómic",
    "publicados": 25,
@@ -700,12 +829,27 @@
    "titulo": "Misión: Familia Yozakura",
    "editorial": "Norma Editorial",
    "publicados": 20,
-   "total": null,
+   "total": 29,
    "lanzamientos": [
     {
      "tomo": 21,
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Morir a manos de tu hermoso ser",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2026-12-28",
+     "precio": 9.5,
+     "isbn": "9791388495496",
+     "fuente": "https://www.milkywayediciones.com/products/morir-a-manos-de-tu-hermoso-ser-vol-3"
     }
    ]
   },
@@ -751,6 +895,21 @@
    ]
   },
   {
+   "titulo": "Overlord",
+   "editorial": "Panini Manga",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2026-12-17",
+     "precio": 16.95,
+     "isbn": "9791370584023",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
+  {
    "titulo": "PPPPPP",
    "editorial": "Ivrea",
    "publicados": 5,
@@ -787,10 +946,23 @@
    ]
   },
   {
+   "titulo": "Return of the Blossoming Blade",
+   "editorial": "Ivrea",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2026-12-17",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
    "titulo": "Rompiendo el hielo",
    "editorial": "Norma Editorial",
    "publicados": 12,
-   "total": null,
+   "total": 14,
    "lanzamientos": [
     {
      "tomo": 13,
@@ -937,12 +1109,42 @@
    "titulo": "Sweet Home",
    "editorial": "Norma Editorial",
    "publicados": 7,
-   "total": null,
+   "total": 12,
    "lanzamientos": [
     {
      "tomo": 8,
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+    }
+   ]
+  },
+  {
+   "titulo": "Takatora y los omegas",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 3,
+     "fecha": "2026-12-28",
+     "precio": 11.0,
+     "isbn": "9791388495502",
+     "fuente": "https://www.milkywayediciones.com/products/takatora-y-los-omegas-vol-3"
+    }
+   ]
+  },
+  {
+   "titulo": "The God of Time",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 1,
+   "total": 2,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2026-12-28",
+     "precio": 10.0,
+     "isbn": "9791388495427",
+     "fuente": "https://www.milkywayediciones.com/products/the-god-of-time-vol-2"
     }
    ]
   },
@@ -960,6 +1162,51 @@
    ]
   },
   {
+   "titulo": "Undead Unluck",
+   "editorial": "Panini Manga",
+   "publicados": 26,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 26,
+     "fecha": "2026-12-17",
+     "precio": 9.95,
+     "isbn": "9791370582357",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
+  {
+   "titulo": "Un violín entre las estrellas",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 0,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-28",
+     "precio": 9.5,
+     "isbn": "9791388495403",
+     "fuente": "https://www.milkywayediciones.com/products/un-violin-entre-las-estrellas-vol-1"
+    }
+   ]
+  },
+  {
+   "titulo": "Vida entre libros",
+   "editorial": "Panini Manga",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2026-12-17",
+     "precio": 12.95,
+     "isbn": "9791370582371",
+     "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
+    }
+   ]
+  },
+  {
    "titulo": "War of the Adults",
    "editorial": "Ivrea",
    "publicados": 3,
@@ -968,6 +1215,34 @@
     {
      "tomo": 4,
      "fecha": "2027-01-29",
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+    }
+   ]
+  },
+  {
+   "titulo": "Witch Watch",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 21,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 22,
+     "fecha": "2026-12-28",
+     "precio": 8.5,
+     "isbn": "9791388495410",
+     "fuente": "https://www.milkywayediciones.com/products/witch-watch-vol-22"
+    }
+   ]
+  },
+  {
+   "titulo": "Yo seré la nueva jefa del clan -Temporada 2-",
+   "editorial": "Ivrea",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-10",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
    ]

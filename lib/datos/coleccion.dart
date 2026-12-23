@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import '../modelo/ficha_tomo.dart';
 import '../modelo/fusion.dart';
+import '../modelo/lista.dart';
 import '../modelo/serie.dart';
 import 'catalogo.dart';
 import 'kitsu.dart' show FuenteAnime;
@@ -37,11 +39,15 @@ class Salida {
   final Anime? anime;
 }
 
+/// Una serie o un anime dentro de una lista: solo uno de los dos.
+typedef EnLista = ({String titulo, String? cartel, Serie? serie, Anime? anime});
+
 /// Todo lo del usuario: vive en memoria y se guarda en el móvil en cada cambio.
 class Coleccion extends ChangeNotifier {
   Coleccion(this._prefs, {DateTime Function()? ahora})
     : _ahora = ahora ?? DateTime.now {
     _ilegibles = _prefs.getString(_claveIlegible);
+    _leerPortadas();
     final guardado = _prefs.getString(_clave);
     if (guardado == null) return;
     try {
@@ -56,15 +62,18 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
+  static const _clavePortadas = 'portadas';
 
-  /// La 2 trae carátulas. Una app vieja las perdería al guardar: con el número
+  /// Sube cuando hay datos nuevos (la 2, carátulas; la 3, fichas de tomo,
+  /// buscados y listas). Una app vieja los perdería al guardar: con el número
   /// más alto, no la toca.
-  static const _version = 2;
+  static const _version = 3;
 
   final SharedPreferences _prefs;
   final DateTime Function() _ahora;
   List<Serie> _series = [];
   List<Anime> _animes = [];
+  List<Lista> _listas = [];
   Catalogo catalogo = const Catalogo([]);
 
   /// Una colección que no se pudo leer al arrancar, guardada aparte.
@@ -87,6 +96,32 @@ class Coleccion extends ChangeNotifier {
   List<Serie> get series =>
       [..._series]
         ..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
+
+  /// Las que se tienen o se siguen, sin las que solo están apuntadas para
+  /// comprar algún tomo.
+  List<Serie> get estanteria => [
+    for (final s in series)
+      if (!s.soloBuscada) s,
+  ];
+
+  /// Series con tomos sin leer. Primero las que ya has empezado.
+  List<Serie> get pila {
+    bool empezada(Serie s) => s.tengo.any(s.leidos.contains);
+    final pendientes = [
+      for (final s in series)
+        if (s.porLeer.isNotEmpty) s,
+    ];
+    return [
+      ...pendientes.where(empezada),
+      ...pendientes.where((s) => !empezada(s)),
+    ];
+  }
+
+  /// Los tomos apuntados para comprar, por título.
+  List<(Serie, int)> get buscados => [
+    for (final s in series)
+      for (final n in s.quiero.toList()..sort()) (s, n),
+  ];
 
   int get totalTomos => _series.fold(0, (n, s) => n + s.tengo.length);
 
@@ -115,20 +150,118 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
-  Future<void> marcar(String id, int tomo, {required bool tengo}) => _cambiar(
+  /// Con [comprado], apunta que se compró hoy. Al marcar los que ya tenías en
+  /// casa no se sabe cuándo fue.
+  Future<void> marcar(
+    String id,
+    int tomo, {
+    required bool tengo,
+    bool comprado = false,
+  }) => _cambiar(id, (s) {
+    final ficha = s.fichas[tomo] ?? const FichaTomo();
+    return s.copia(
+      tengo: tengo ? {...s.tengo, tomo} : ({...s.tengo}..remove(tomo)),
+      quiero: tengo ? ({...s.quiero}..remove(tomo)) : null,
+      fichas: tengo && !comprado
+          ? null
+          : {
+              ...s.fichas,
+              tomo: ficha.copia(comprado: () => tengo ? soloDia(hoy) : null),
+            },
+    );
+  });
+
+  /// Deja un tomo como estaba en [antes]: el botón «Deshacer».
+  Future<void> restaurarTomo(Serie antes, int tomo) => _cambiar(antes.id, (s) {
+    Set<int> como(Set<int> era, Set<int> es) => era.contains(tomo)
+        ? {...es, tomo}
+        : ({...es}..remove(tomo));
+    final ficha = antes.fichas[tomo];
+    return s.copia(
+      tengo: como(antes.tengo, s.tengo),
+      leidos: como(antes.leidos, s.leidos),
+      quiero: como(antes.quiero, s.quiero),
+      fichas: {
+        for (final e in s.fichas.entries)
+          if (e.key != tomo) e.key: e.value,
+        tomo: ?ficha,
+      },
+    );
+  });
+
+  Future<void> querer(String id, int tomo, {required bool quiero}) => _cambiar(
     id,
     (s) => s.copia(
-      tengo: tengo ? {...s.tengo, tomo} : ({...s.tengo}..remove(tomo)),
+      quiero: quiero ? {...s.quiero, tomo} : ({...s.quiero}..remove(tomo)),
     ),
   );
 
-  Future<void> marcarLeido(String id, int tomo, {required bool leido}) =>
-      _cambiar(
-        id,
-        (s) => s.copia(
-          leidos: leido ? {...s.leidos, tomo} : ({...s.leidos}..remove(tomo)),
-        ),
-      );
+  /// Si solo estaba en la colección por ese tomo, se va entera.
+  Future<void> dejarDeBuscar(String id, int tomo) async {
+    final s = porId(id);
+    if (s == null) return;
+    final suelta =
+        s.soloBuscada &&
+        s.quiero.length == 1 &&
+        s.quiero.contains(tomo) &&
+        s.leidos.isEmpty &&
+        !_listas.any((l) => l.series.contains(id));
+    await (suelta ? quitar(id) : querer(id, tomo, quiero: false));
+  }
+
+  /// Lo contrario, con la serie como estaba [antes].
+  Future<void> reponer(Serie antes, int tomo) =>
+      porId(antes.id) == null ? poner(antes) : restaurarTomo(antes, tomo);
+
+  Future<void> cambiarFicha(
+    String id,
+    int tomo,
+    FichaTomo Function(FichaTomo) cambio,
+  ) => _cambiar(
+    id,
+    (s) => s.copia(
+      fichas: {
+        ...s.fichas,
+        tomo: cambio(s.fichas[tomo] ?? const FichaTomo()),
+      },
+    ),
+  );
+
+  Future<void> cambiarPrecio(String id, double? precio) =>
+      _cambiar(id, (s) => s.copia(precio: () => precio));
+
+  Future<void> cambiarSitio(String id, String sitio) =>
+      _cambiar(id, (s) => s.copia(sitio: sitio));
+
+  /// Todos los que tienes de una serie, sin fecha: no se sabe cuándo fue.
+  Future<void> todoLeido(String id) =>
+      _cambiar(id, (s) => s.copia(leidos: {...s.leidos, ...s.tengo}));
+
+  Future<void> todaLaPilaLeida() {
+    _series = [
+      for (final s in _series) s.copia(leidos: {...s.leidos, ...s.tengo}),
+    ];
+    return _guardar();
+  }
+
+  /// Con [hoyMismo], apunta también el día.
+  Future<void> marcarLeido(
+    String id,
+    int tomo, {
+    required bool leido,
+    bool hoyMismo = false,
+  }) => _cambiar(id, (s) {
+    final ficha = s.fichas[tomo] ?? const FichaTomo();
+    return s.copia(
+      leidos: leido ? {...s.leidos, tomo} : ({...s.leidos}..remove(tomo)),
+      fichas: leido && !hoyMismo
+          ? null
+          : {
+              ...s.fichas,
+              tomo: ficha.copia(leido: () => leido ? soloDia(hoy) : null),
+            },
+    );
+  });
 
   /// Apunta a mano cuándo sale un tomo o, con [fecha] a null, lo quita y deja
   /// que mande el catálogo.
@@ -161,6 +294,49 @@ class Coleccion extends ChangeNotifier {
 
   Future<void> recordarIsbn(String id, int tomo, String isbn) =>
       _cambiar(id, (s) => s.copia(isbns: {...s.isbns, isbn: tomo}));
+
+  // Portadas de tomos. Se encuentran solas en internet, así que no van en la
+  // copia ni en la nube: cada móvil busca las suyas.
+
+  final _portadas = <String, Map<int, String>>{};
+
+  void _leerPortadas() {
+    try {
+      final json = jsonDecode(_prefs.getString(_clavePortadas) ?? '{}') as Map;
+      for (final MapEntry(key: id, value: suyas) in json.entries) {
+        _portadas[id as String] = {
+          for (final e in (suyas as Map).entries)
+            int.parse(e.key as String): e.value as String,
+        };
+      }
+    } catch (_) {
+      _portadas.clear(); // Ya se volverán a buscar.
+    }
+  }
+
+  /// La que ha puesto el usuario o, si no, la encontrada.
+  String? portadaDe(Serie s, int tomo) =>
+      s.fichas[tomo]?.portada ?? _portadas[s.id]?[tomo];
+
+  Future<void> guardarPortadas(String id, Map<int, String> portadas) async {
+    _portadas[id] = portadas;
+    _portadas.removeWhere((id, _) => porId(id) == null);
+    notifyListeners();
+    await _prefs.setString(
+      _clavePortadas,
+      jsonEncode({
+        for (final MapEntry(key: id, value: suyas) in _portadas.entries)
+          id: {for (final e in suyas.entries) '${e.key}': e.value},
+      }),
+    );
+  }
+
+  /// Los de una base de datos: lo que asoció el usuario manda.
+  Future<void> aprenderIsbns(String id, Map<String, int> nuevos) async {
+    final s = porId(id);
+    if (s == null || nuevos.keys.every(s.isbns.containsKey)) return;
+    await _cambiar(id, (s) => s.copia(isbns: {...nuevos, ...s.isbns}));
+  }
 
   Future<void> olvidarIsbn(String id, String isbn) =>
       _cambiar(id, (s) => s.sinIsbn(isbn));
@@ -265,6 +441,55 @@ class Coleccion extends ChangeNotifier {
     if (cambios) await _guardar();
   }
 
+  // Listas
+
+  List<Lista> get listas => [..._listas]
+    ..sort((a, b) => normalizar(a.nombre).compareTo(normalizar(b.nombre)));
+
+  Lista? listaPorId(String id) => _listas.where((l) => l.id == id).firstOrNull;
+
+  Future<void> ponerLista(Lista lista) {
+    final i = _listas.indexWhere((l) => l.id == lista.id);
+    if (i < 0) {
+      _listas.add(lista);
+    } else {
+      _listas[i] = lista;
+    }
+    return _guardar();
+  }
+
+  Future<void> quitarLista(String id) {
+    _listas.removeWhere((l) => l.id == id);
+    return _guardar();
+  }
+
+  /// Mete algo en una lista o, si ya estaba, lo saca.
+  Future<void> enLista(String id, {String? serie, String? anime}) async {
+    Set<String> alternar(Set<String> estaban, String? cual) => cual == null
+        ? estaban
+        : estaban.contains(cual)
+        ? ({...estaban}..remove(cual))
+        : {...estaban, cual};
+    final l = listaPorId(id);
+    if (l == null) return;
+    await ponerLista(
+      l.copia(
+        series: alternar(l.series, serie),
+        animes: alternar(l.animes, anime),
+      ),
+    );
+  }
+
+  /// Lo que hay en una lista, sin lo que ya se borró de la colección.
+  List<EnLista> contenido(Lista l) => [
+    for (final id in l.series)
+      if (porId(id) case final s?)
+        (titulo: s.titulo, cartel: s.cartel, serie: s, anime: null),
+    for (final id in l.animes)
+      if (animePorId(id) case final a?)
+        (titulo: a.titulo, cartel: a.cartel, serie: null, anime: a),
+  ];
+
   // Lo que viene
 
   List<Salida> get proximas {
@@ -325,12 +550,17 @@ class Coleccion extends ChangeNotifier {
           for (final a in json['animes'] as List? ?? [])
             Anime.desdeJson(a as Map<String, dynamic>),
         ],
+        [
+          for (final l in json['listas'] as List? ?? [])
+            Lista.desdeJson(l as Map<String, dynamic>),
+        ],
       );
     } catch (_) {
       throw const FormatException('La copia está incompleta o dañada');
     }
     if (datos.$1.map((s) => s.id).toSet().length != datos.$1.length ||
-        datos.$2.map((a) => a.id).toSet().length != datos.$2.length) {
+        datos.$2.map((a) => a.id).toSet().length != datos.$2.length ||
+        datos.$3.map((l) => l.id).toSet().length != datos.$3.length) {
       throw const FormatException('La copia tiene fichas repetidas');
     }
     return datos;
@@ -339,15 +569,17 @@ class Coleccion extends ChangeNotifier {
   void _poner(Datos datos) {
     _series = [...datos.$1];
     _animes = [...datos.$2];
+    _listas = [...datos.$3];
   }
 
   static Map<String, dynamic> escribir(Datos d) => {
     'version': _version,
     'series': [for (final s in d.$1) s.aJson()],
     'animes': [for (final a in d.$2) a.aJson()],
+    'listas': [for (final l in d.$3) l.aJson()],
   };
 
-  Datos get datos => ([..._series], [..._animes]);
+  Datos get datos => ([..._series], [..._animes], [..._listas]);
 
   String exportar() => jsonEncode(escribir(datos));
 
@@ -359,7 +591,7 @@ class Coleccion extends ChangeNotifier {
 
   /// Cuántas series y animes trae una copia, sin restaurarla todavía.
   (int, int) revisarCopia(String texto) {
-    final (series, animes) = leer(texto);
+    final (series, animes, _) = leer(texto);
     return (series.length, animes.length);
   }
 

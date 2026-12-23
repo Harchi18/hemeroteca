@@ -1,4 +1,5 @@
 import 'fechas.dart';
+import 'ficha_tomo.dart';
 import 'tomos.dart';
 
 /// Los datos pueden venir de una copia pegada a mano: se comprueban al leer.
@@ -14,12 +15,14 @@ class Lanzamiento {
     required this.tomo,
     required this.fecha,
     this.isbn,
+    this.precio,
     this.manual = false,
   });
 
   final int tomo;
   final DateTime fecha;
   final String? isbn;
+  final double? precio;
 
   /// Apuntado por el usuario: el catálogo nunca lo pisa.
   final bool manual;
@@ -30,6 +33,7 @@ class Lanzamiento {
     tomo: _tomo(j['tomo']),
     fecha: soloDia(DateTime.parse(j['fecha'] as String)),
     isbn: j['isbn'] as String?,
+    precio: (j['precio'] as num?)?.toDouble(),
     manual: j['manual'] as bool? ?? false,
   );
 
@@ -37,6 +41,7 @@ class Lanzamiento {
     'tomo': tomo,
     'fecha': fechaIso(fecha),
     if (isbn != null) 'isbn': isbn,
+    if (precio != null) 'precio': precio,
     if (manual) 'manual': true,
   };
 }
@@ -70,6 +75,10 @@ class Serie {
     this.lanzamientos = const [],
     this.cartel,
     this.mangaUpdatesId,
+    this.quiero = const {},
+    this.fichas = const {},
+    this.precio,
+    this.sitio = '',
   });
 
   final String id;
@@ -92,6 +101,25 @@ class Serie {
   /// Dirección de la carátula y ficha de donde sale.
   final String? cartel;
   final int? mangaUpdatesId;
+
+  /// Tomos que se buscan aunque no toquen todavía.
+  final Set<int> quiero;
+  final Map<int, FichaTomo> fichas;
+
+  /// Lo que suele costar un tomo, para los que no tengan el suyo.
+  final double? precio;
+
+  /// Dónde está guardada: «Balda de arriba».
+  final String sitio;
+
+  /// De los que tienes, los que te faltan por leer, en orden.
+  List<int> get porLeer => tengo.difference(leidos).toList()..sort();
+
+  /// Solo está apuntada para comprarla.
+  bool get soloBuscada => tengo.isEmpty && quiero.isNotEmpty;
+
+  double? precioDe(int tomo) =>
+      fichas[tomo]?.precio ?? lanzamientoDe(tomo)?.precio ?? precio;
 
   int get ultimoMio => tengo.fold(0, (a, b) => a > b ? a : b);
 
@@ -159,6 +187,10 @@ class Serie {
     List<Lanzamiento>? lanzamientos,
     String? Function()? cartel,
     int? Function()? mangaUpdatesId,
+    Set<int>? quiero,
+    Map<int, FichaTomo>? fichas,
+    double? Function()? precio,
+    String? sitio,
   }) => Serie(
     id: id,
     titulo: titulo ?? this.titulo,
@@ -173,6 +205,10 @@ class Serie {
     mangaUpdatesId: mangaUpdatesId != null
         ? mangaUpdatesId()
         : this.mangaUpdatesId,
+    quiero: quiero ?? this.quiero,
+    fichas: fichas ?? this.fichas,
+    precio: precio != null ? precio() : this.precio,
+    sitio: sitio ?? this.sitio,
   );
 
   factory Serie.desdeJson(Map<String, dynamic> j) => Serie(
@@ -193,6 +229,15 @@ class Serie {
     ],
     cartel: j['cartel'] as String?,
     mangaUpdatesId: j['mangaUpdatesId'] as int?,
+    quiero: {for (final n in j['quiero'] as List? ?? []) _tomo(n)},
+    fichas: {
+      for (final e in (j['fichas'] as Map<String, dynamic>? ?? {}).entries)
+        _tomo(int.tryParse(e.key)): FichaTomo.desdeJson(
+          e.value as Map<String, dynamic>,
+        ),
+    },
+    precio: (j['precio'] as num?)?.toDouble(),
+    sitio: j['sitio'] as String? ?? '',
   );
 
   Map<String, dynamic> aJson() => {
@@ -208,5 +253,14 @@ class Serie {
     'lanzamientos': [for (final l in lanzamientos) l.aJson()],
     if (cartel != null) 'cartel': cartel,
     if (mangaUpdatesId != null) 'mangaUpdatesId': mangaUpdatesId,
+    if (quiero.isNotEmpty) 'quiero': quiero.toList()..sort(),
+    if (_fichasUtiles.isNotEmpty) 'fichas': _fichasUtiles,
+    if (precio != null) 'precio': precio,
+    if (sitio.isNotEmpty) 'sitio': sitio,
+  };
+
+  Map<String, dynamic> get _fichasUtiles => {
+    for (final n in fichas.keys.toList()..sort())
+      if (fichas[n]!.aJson() case final j when j.isNotEmpty) '$n': j,
   };
 }

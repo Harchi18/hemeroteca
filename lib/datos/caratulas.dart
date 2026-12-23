@@ -1,38 +1,74 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../modelo/parecido.dart';
 import 'catalogo.dart' show normalizar;
 import 'coleccion.dart';
+import 'kitsu.dart';
 import 'manga_updates.dart';
 import 'red.dart';
 
-/// Pone carátula sola a las series que no la tienen: las añadidas a mano, las
-/// de una copia o las de antes de que hubiera carátulas.
-class Caratulas {
-  Caratulas(this._coleccion, this._prefs, {MangaUpdates? fuente})
-    : _fuente = fuente ?? MangaUpdates() {
+/// Pone carátula sola a las series que no la tienen, y las busca también para
+/// las novedades, que no son del usuario.
+class Caratulas extends ChangeNotifier {
+  Caratulas(
+    this._coleccion,
+    this._prefs, {
+    MangaUpdates? fuente,
+    Kitsu? respaldo,
+  }) : _fuente = fuente ?? MangaUpdates(),
+       _respaldo = respaldo ?? Kitsu() {
     _coleccion.addListener(_programar);
+    _sueltas.addAll(
+      (jsonDecode(_prefs.getString(_claveSueltas) ?? '{}') as Map)
+          .cast<String, String>(),
+    );
   }
 
-  static const _clave = 'sinCaratula';
+  /// Desde que se busca en dos sitios: las de antes merecen otro intento.
+  static const _clave = 'sinCaratula2';
+  static const _claveSueltas = 'caratulasSueltas';
 
   final Coleccion _coleccion;
   final SharedPreferences _prefs;
   final MangaUpdates _fuente;
+  final Kitsu _respaldo;
   Timer? _espera;
   bool _ocupado = false;
 
+  /// Título -> dirección, o vacío si no hay.
+  final _sueltas = <String, String>{};
+  final _pedidas = <String>[];
+  bool _pidiendo = false;
+  bool _cerrado = false;
+
+  @override
   void dispose() {
+    _cerrado = true;
     _espera?.cancel();
     _coleccion.removeListener(_programar);
     _fuente.cerrar();
+    _respaldo.cerrar();
+    super.dispose();
   }
 
   /// Un momento después del último cambio, para no buscar a medio escribir.
   void _programar() {
     _espera?.cancel();
     _espera = Timer(const Duration(seconds: 2), revisar);
+  }
+
+  Future<MangaEncontrado?> _encontrar(String titulo) async {
+    final m = await _fuente.exacto(titulo);
+    if (m?.cartel != null) return m;
+    for (final t in variantes(titulo)) {
+      final k = (await _respaldo.mangas(t)).firstOrNull;
+      if (k?.cartel != null && parecido(t, k!.titulo) == 0) return k;
+    }
+    return null;
   }
 
   Future<void> revisar() async {
@@ -47,7 +83,7 @@ class Caratulas {
         }
         final MangaEncontrado? m;
         try {
-          m = await _fuente.exacto(s.titulo);
+          m = await _encontrar(s.titulo);
         } catch (e) {
           if (e is ErrorBusqueda && e.pasajero) return;
           continue; // Una que falla no deja sin carátula a las demás.
@@ -57,15 +93,54 @@ class Caratulas {
         if (ahora == null || ahora.cartel != null || ahora.titulo != s.titulo) {
           continue;
         }
-        if (m?.cartel == null) {
+        if (m == null) {
           perdidas.add(normalizar(s.titulo));
           await _prefs.setStringList(_clave, [...perdidas]);
         } else {
-          await _coleccion.ponerCaratula(s.id, m!.cartel, m.id);
+          await _coleccion.ponerCaratula(s.id, m.cartel, m.id);
         }
       }
     } finally {
       _ocupado = false;
+    }
+  }
+
+  /// La de un título cualquiera, si ya se sabe. Si no, la pide y avisa cuando
+  /// llegue.
+  String? de(String titulo) {
+    final clave = normalizar(titulo);
+    final url = _sueltas[clave];
+    if (url != null) return url.isEmpty ? null : url;
+    if (!_pedidas.contains(titulo)) {
+      _pedidas.add(titulo);
+      if (!_pidiendo) scheduleMicrotask(_pedir);
+    }
+    return null;
+  }
+
+  Future<void> _pedir() async {
+    if (_pidiendo) return;
+    _pidiendo = true;
+    try {
+      while (_pedidas.isNotEmpty && !_cerrado) {
+        final titulo = _pedidas.first;
+        String? url;
+        try {
+          url = (await _encontrar(titulo))?.cartel;
+        } catch (e) {
+          if (e is ErrorBusqueda && e.pasajero) {
+            _pedidas.clear(); // Se pedirán otra vez al volver a la pantalla.
+            return;
+          }
+        }
+        if (_cerrado) return;
+        _sueltas[normalizar(titulo)] = url ?? '';
+        _pedidas.remove(titulo);
+        await _prefs.setString(_claveSueltas, jsonEncode(_sueltas));
+        notifyListeners();
+      }
+    } finally {
+      _pidiendo = false;
     }
   }
 }

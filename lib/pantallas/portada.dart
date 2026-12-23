@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../datos/fotos.dart';
 import '../datos/imagen_guardada.dart';
 import '../tema.dart';
 
@@ -10,6 +11,9 @@ final desenfoque = ImageFilter.blur(sigmaX: 22, sigmaY: 22);
 /// La imagen de una carátula. Todas se descodifican al mismo ancho: así, al
 /// viajar de una pantalla a otra, ya está lista y no parpadea.
 ImageProvider? imagenDePortada(String? cartel, {int ancho = 420}) {
+  if (Fotos.archivo(cartel) case final foto?) {
+    return ResizeImage(FileImage(foto), width: ancho);
+  }
   final url = direccionCaratula(cartel);
   return url == null ? null : ResizeImage(ImagenGuardada(url), width: ancho);
 }
@@ -24,6 +28,7 @@ class Portada extends StatelessWidget {
     required this.ancho,
     this.previa,
     this.vuelo,
+    this.texto,
   });
 
   final String titulo;
@@ -34,12 +39,20 @@ class Portada extends StatelessWidget {
   final String? previa;
   final String? vuelo;
 
+  /// Lo que se lee si no hay imagen, en vez de la inicial.
+  final String? texto;
+
   @override
   Widget build(BuildContext context) {
     final cuadro = SizedBox(
       width: ancho,
       height: ancho * 1.5,
-      child: _Lamina(titulo: titulo, cartel: cartel, previa: previa),
+      child: _Lamina(
+        titulo: titulo,
+        cartel: cartel,
+        previa: previa,
+        texto: texto,
+      ),
     );
     return ExcludeSemantics(
       child: vuelo == null ? cuadro : Hero(tag: vuelo!, child: cuadro),
@@ -52,11 +65,13 @@ class _Lamina extends StatelessWidget {
     required this.titulo,
     required this.cartel,
     required this.previa,
+    required this.texto,
   });
 
   final String titulo;
   final String? cartel;
   final String? previa;
+  final String? texto;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +83,10 @@ class _Lamina extends StatelessWidget {
         heightFactor: 0.5,
         child: FittedBox(
           child: Text(
-            titulo.isEmpty ? '' : titulo.characters.first.toUpperCase(),
+            texto ??
+                (titulo.isEmpty
+                    ? ''
+                    : titulo.characters.first.toUpperCase()),
             textScaler: TextScaler.noScaling,
             style: const TextStyle(
               color: tinta,

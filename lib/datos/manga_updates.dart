@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../modelo/parecido.dart';
+import 'bne.dart';
 import 'catalogo.dart';
 import 'red.dart';
 import 'wikidata.dart';
@@ -53,7 +54,7 @@ class MangaEncontrado {
   );
 
   /// Para que la carátula viaje de la lista a la pantalla siguiente.
-  String get vuelo => 'busca-$id-$titulo-$editorial';
+  String get vuelo => 'busca-$id-$titulo-$editorial-${id == null ? cartel : ''}';
 }
 
 /// La búsqueda de MangaUpdates. No pide clave, solo decir quién pregunta,
@@ -271,3 +272,25 @@ List<MangaEncontrado> _parecidos(String texto, List<MangaEncontrado> lista) => [
   for (final m in lista)
     if (parecido(texto, m.titulo) < 3) m,
 ];
+
+/// Las ediciones de la Biblioteca Nacional que se parecen a lo buscado, una
+/// por título y editorial: puede haber un registro por tomo.
+List<MangaEncontrado> mangasDe(String texto, List<EdicionBne> ediciones) {
+  final juntas = <String, MangaEncontrado>{};
+  for (final e in ediciones) {
+    if (parecido(texto, e.titulo) == 3) continue;
+    final clave = normalizar('${e.titulo}${e.editorial}');
+    final antes = juntas[clave];
+    final tomos = e.codigos.values.nonNulls;
+    juntas[clave] = MangaEncontrado(
+      titulo: e.titulo,
+      editorial: e.editorial,
+      anio: antes?.anio ?? e.anio,
+      publicados: [
+        ?antes?.publicados,
+        ...tomos,
+      ].fold<int?>(null, (a, b) => a == null || b > a ? b : a),
+    );
+  }
+  return [...juntas.values];
+}

@@ -25,7 +25,7 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   static final _enCurso = <String, Future<Uint8List>>{};
 
   /// Buscar llena la carpeta de carátulas que no se vuelven a ver.
-  static const _maximo = 400;
+  static const _maximo = 1500;
 
   static Future<Directory?> _abrirCarpeta() async {
     try {
@@ -119,7 +119,12 @@ String? direccionCaratula(String? cartel) {
   if (cartel.startsWith('/')) return 'https://image.tmdb.org/t/p/w342$cartel';
   final uri = Uri.tryParse(cartel);
   if (uri == null || uri.scheme != 'https') return null;
-  const fuentes = ['mangaupdates.com', 'kitsu.app', 'kitsu.io'];
+  const fuentes = [
+    'mangaupdates.com',
+    'kitsu.app',
+    'kitsu.io',
+    'uploads.mangadex.org',
+  ];
   final buena = fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f'));
   return buena ? cartel : null;
 }

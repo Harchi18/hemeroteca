@@ -1,16 +1,19 @@
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../datos/bne.dart';
 import '../datos/coleccion.dart';
+import '../datos/fotos.dart';
+import '../datos/kitsu.dart';
 import '../datos/manga_updates.dart';
 import '../datos/red.dart';
 import '../modelo/parecido.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
+import 'anadir_manga.dart';
 import 'busqueda.dart';
-import 'detalle_serie.dart';
 import 'editar_serie.dart';
 import 'efectos.dart';
-import 'elegir_tomos.dart';
 import 'portada.dart';
 
 /// Buscar un manga, tocarlo y decir por qué tomo vas. Con [paraCaratula] solo
@@ -21,6 +24,7 @@ class BuscarManga extends StatefulWidget {
     required this.coleccion,
     this.paraCaratula,
     this.fuente,
+    this.cliente,
   });
 
   final Coleccion coleccion;
@@ -28,6 +32,7 @@ class BuscarManga extends StatefulWidget {
 
   /// Solo para las pruebas.
   final MangaUpdates? fuente;
+  final http.Client? cliente;
 
   @override
   State<BuscarManga> createState() => _BuscarMangaState();
@@ -35,6 +40,8 @@ class BuscarManga extends StatefulWidget {
 
 class _BuscarMangaState extends State<BuscarManga> {
   late final _fuente = widget.fuente ?? MangaUpdates();
+  late final _respaldo = Kitsu(cliente: widget.cliente);
+  late final _biblioteca = BibliotecaNacional(cliente: widget.cliente);
 
   /// Solo se ha podido mirar lo que trae la app.
   bool _aMedias = false;
@@ -44,71 +51,102 @@ class _BuscarMangaState extends State<BuscarManga> {
   @override
   void dispose() {
     if (widget.fuente == null) _fuente.cerrar();
+    if (widget.cliente == null) {
+      _respaldo.cerrar();
+      _biblioteca.cerrar();
+    }
     super.dispose();
   }
 
   Future<List<MangaEncontrado>> _buscar(String texto) async {
-    if (widget.paraCaratula != null) {
-      return [
-        for (final m in await _fuente.buscar(texto))
-          if (m.cartel != null) m,
-      ];
-    }
+    if (widget.paraCaratula != null) return _caratulas(texto);
     final fichas = _c.catalogo.fichas;
     try {
       final web = await _fuente.buscar(texto);
       _aMedias = false;
-      return juntarConCatalogo(texto, fichas, web);
+      final juntos = juntarConCatalogo(texto, fichas, web);
+      if (juntos.any((m) => parecido(texto, m.titulo) < 3)) return juntos;
+      // Nadie se llama así: puede ser un título que solo existe aquí.
+      return [...await _delPais(texto), ...juntos];
     } on ErrorBusqueda {
       // Sin red, al menos lo que trae la app.
       final suyas = juntarConCatalogo(texto, fichas, const []);
-      if (suyas.isEmpty) rethrow;
-      _aMedias = true;
-      return suyas;
+      if (suyas.isNotEmpty) {
+        _aMedias = true;
+        return suyas;
+      }
+      // Y si solo falla MangaUpdates, la Biblioteca Nacional.
+      final otras = await _delPais(texto);
+      if (otras.isEmpty) rethrow;
+      return otras;
     }
+  }
+
+  /// Ediciones españolas, según la Biblioteca Nacional. No trae carátulas: al
+  /// añadirla, la app le busca una.
+  Future<List<MangaEncontrado>> _delPais(String texto) async {
+    try {
+      return mangasDe(texto, await _biblioteca.porTitulo(texto));
+    } on ErrorBusqueda {
+      return const [];
+    }
+  }
+
+  /// Todas las imágenes que haya, de los dos sitios.
+  Future<List<MangaEncontrado>> _caratulas(String texto) async {
+    ErrorBusqueda? fallo;
+    Future<List<MangaEncontrado>> probar(
+      Future<List<MangaEncontrado>> busqueda,
+    ) async {
+      try {
+        return await busqueda;
+      } on ErrorBusqueda catch (e) {
+        fallo = e;
+        return const [];
+      }
+    }
+
+    final (unas, otras) = await (
+      probar(_fuente.buscar(texto)),
+      probar(_respaldo.mangas(texto)),
+    ).wait;
+    if (unas.isEmpty && otras.isEmpty && fallo != null) throw fallo!;
+    return ordenar(
+      texto,
+      [
+        for (final m in unas.followedBy(otras))
+          if (m.cartel != null) m,
+      ],
+      titulo: (m) => m.titulo,
+      fama: (m) => m.votos,
+    );
   }
 
   Future<void> _elegir(MangaEncontrado m) async {
     final serie = widget.paraCaratula;
     if (serie != null) {
       Navigator.pop(context);
-      return _c.ponerCaratula(serie.id, m.cartel, m.id);
+      return _c.ponerCaratula(serie.id, m.cartel, m.id ?? serie.mangaUpdatesId);
     }
-    final mia = _c.serieComo(m.titulo, m.editorial);
-    if (mia != null) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DetalleSerie(coleccion: _c, id: mia.id),
-        ),
-      );
+    await anadirManga(
+      context,
+      _c,
+      m,
+      total: m.id == null ? null : _fuente.tomosEnTotal(m.id!),
+    );
+  }
+
+  Future<void> _foto(Serie serie) async {
+    final String? foto;
+    try {
+      foto = await Fotos.hacer();
+    } catch (_) {
+      if (mounted) avisar(context, 'No he podido abrir la cámara');
       return;
     }
-    final elegido = await Navigator.of(context).push(
-      MaterialPageRoute<TomosElegidos>(
-        builder: (_) => ElegirTomos(
-          manga: m,
-          total: m.id == null ? null : _fuente.tomosEnTotal(m.id!),
-        ),
-      ),
-    );
-    if (elegido == null || !mounted) return;
-    final id = '${DateTime.now().microsecondsSinceEpoch}';
-    avisar(
-      context,
-      '${m.titulo}, en tu colección',
-      deshacer: () => _c.quitar(id),
-    );
-    await _c.poner(
-      Serie(
-        id: id,
-        titulo: m.titulo,
-        editorial: m.editorial,
-        tengo: elegido.tengo,
-        total: elegido.total,
-        cartel: m.cartel,
-        mangaUpdatesId: m.id,
-      ),
-    );
+    if (foto == null) return;
+    await _c.ponerCaratula(serie.id, foto, serie.mangaUpdatesId);
+    if (mounted) Navigator.pop(context);
   }
 
   void _aMano(String texto) => Navigator.of(context).pushReplacement(
@@ -131,7 +169,9 @@ class _BuscarMangaState extends State<BuscarManga> {
       clave: (m) => m.vuelo,
       fuente: 'MangaUpdates',
       pagina: Uri.https('www.mangaupdates.com'),
-      alAnadirAMano: serie == null ? _aMano : null,
+      boton: serie == null
+          ? ('Añadir a mano', _aMano)
+          : ('Hacer una foto', (_) => _foto(serie)),
       fila: (context, m) =>
           ListenableBuilder(listenable: _c, builder: (context, _) => _fila(m)),
     );
@@ -143,7 +183,7 @@ class _BuscarMangaState extends State<BuscarManga> {
         : null;
     return FilaResultado(
       portada: SelloAlMarcar(
-        marcado: mia != null,
+        marcado: mia != null && !mia.soloBuscada,
         child: Portada(
           titulo: m.titulo,
           cartel: m.miniatura ?? m.cartel,
@@ -158,7 +198,11 @@ class _BuscarMangaState extends State<BuscarManga> {
         if (m.editorial.isNotEmpty) m.editorial,
         if (m.anio != null) '${m.anio}',
       ].join(', '),
-      nota: mia == null ? null : 'La tienes: ${cuantosTomos(mia)}',
+      nota: mia == null
+          ? null
+          : mia.soloBuscada
+          ? 'La buscas'
+          : 'La tienes: ${cuantosTomos(mia)}',
       alTocar: () => _elegir(m),
     );
   }
