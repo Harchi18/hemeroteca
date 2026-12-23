@@ -12,6 +12,10 @@ String fechaIso(DateTime f) =>
 
 String diaYMes(DateTime f) => '${f.day} de ${_meses[f.month - 1]}';
 
+/// «8 ene», para donde no cabe más.
+String diaCorto(DateTime f) =>
+    '${f.day} ${_meses[f.month - 1].substring(0, 3)}';
+
 String mesYAnio(DateTime f) {
   final mes = _meses[f.month - 1];
   return '${mes[0].toUpperCase()}${mes.substring(1)} ${f.year}';

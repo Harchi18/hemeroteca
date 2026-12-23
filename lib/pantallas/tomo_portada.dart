@@ -24,9 +24,12 @@ class TomoPortada extends StatelessWidget {
     required this.leido,
     required this.busco,
     required this.ancho,
-    required this.vuelo,
+    this.vuelo,
     required this.alTocar,
-    required this.alMantener,
+    this.alMantener,
+    this.sale,
+    this.sello = true,
+    this.retraso = Duration.zero,
   });
 
   final int numero;
@@ -36,9 +39,18 @@ class TomoPortada extends StatelessWidget {
   final bool leido;
   final bool busco;
   final double ancho;
-  final String vuelo;
+  final String? vuelo;
   final VoidCallback alTocar;
-  final VoidCallback alMantener;
+  final VoidCallback? alMantener;
+
+  /// Cuándo sale, si aún no ha salido: «8 ene».
+  final String? sale;
+
+  /// Con muchos a la vez, los sellos sobran.
+  final bool sello;
+
+  /// Para marcar muchos en cascada.
+  final Duration retraso;
 
   @override
   Widget build(BuildContext context) {
@@ -51,21 +63,26 @@ class TomoPortada extends StatelessWidget {
       ancho: ancho,
       vuelo: vuelo,
     );
-    void mantener() {
-      HapticFeedback.mediumImpact();
-      alMantener();
-    }
+    final alMantener = this.alMantener;
+    final mantener = alMantener == null
+        ? null
+        : () {
+            HapticFeedback.mediumImpact();
+            alMantener();
+          };
+    final espera = sinMovimiento(context) ? 0 : retraso.inMilliseconds;
 
     return Semantics(
       button: true,
       label:
           'Tomo $numero, ${tengo ? 'lo tienes' : 'te falta'}'
-          '${leido ? ', leído' : ''}${busco ? ', lo buscas' : ''}',
+          '${leido ? ', leído' : ''}${busco ? ', lo buscas' : ''}'
+          '${sale == null ? '' : ', sale el $sale'}',
       excludeSemantics: true,
       onTap: alTocar,
       onLongPress: mantener,
       child: SelloAlMarcar(
-        marcado: tengo,
+        marcado: tengo && sello,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -84,8 +101,12 @@ class TomoPortada extends StatelessWidget {
             ),
             AnimatedOpacity(
               opacity: tengo ? 1 : 0,
-              duration: dura,
-              curve: Curves.easeOut,
+              duration: dura + Duration(milliseconds: espera),
+              curve: Interval(
+                espera / (espera + 320),
+                1,
+                curve: Curves.easeOut,
+              ),
               child: cara,
             ),
             if (!tengo)
@@ -125,6 +146,28 @@ class TomoPortada extends StatelessWidget {
                       fontSize: 15,
                       height: 1.2,
                       color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            if (sale case final sale? when !tengo)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: ColoredBox(
+                  color: bermellon,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text(
+                      sale,
+                      textAlign: TextAlign.center,
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),

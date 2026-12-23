@@ -353,7 +353,9 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
     Pista? pista;
     String? fallo;
     try {
-      pista = await widget.buscar(widget.isbn, _c.series);
+      pista =
+          buscarEnCatalogo(widget.isbn, _c.catalogo.fichas) ??
+          await widget.buscar(widget.isbn, _c.series);
     } on ErrorBusqueda catch (e) {
       fallo = e.mensaje;
     }

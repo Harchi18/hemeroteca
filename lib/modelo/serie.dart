@@ -180,6 +180,9 @@ class Serie {
   /// mal asociado.
   Serie sinIsbn(String isbn) => copia(isbns: {...isbns}..remove(isbn));
 
+  /// Algunas empiezan en el cero.
+  int get primerTomo => tengo.contains(0) || isbnDe(0) != null ? 0 : 1;
+
   /// Hasta qué tomo pintar la cuadrícula: los que hay en España. Si no se sabe
   /// cuántos son, uno más de los que tienes.
   int get tomosVisibles => [

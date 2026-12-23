@@ -1,6 +1,6 @@
 import '../modelo/serie.dart';
 import 'bne.dart';
-import 'catalogo.dart' show normalizar;
+import 'catalogo.dart' show FichaCatalogo, normalizar;
 import 'manga_updates.dart' show variantes;
 
 /// Lo que se ha averiguado de un código desconocido.
@@ -12,6 +12,24 @@ class Pista {
   /// La tuya, si es de una que ya tienes.
   final Serie? serie;
   final int? tomo;
+}
+
+/// Lo que dice el catálogo de la app, sin salir a internet.
+Pista? buscarEnCatalogo(String isbn, List<FichaCatalogo> fichas) {
+  for (final f in fichas) {
+    final codigos = f.codigos;
+    if (codigos[isbn] case final tomo?) {
+      return Pista(
+        edicion: EdicionBne(
+          titulo: f.titulo,
+          editorial: f.editorial,
+          codigos: codigos,
+        ),
+        tomo: tomo,
+      );
+    }
+  }
+  return null;
 }
 
 /// Pregunta a la Biblioteca Nacional qué libro es. Null si no lo conoce;

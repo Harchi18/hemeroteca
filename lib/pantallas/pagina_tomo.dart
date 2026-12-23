@@ -384,7 +384,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (_n > 1)
+              if (_n > s.primerTomo)
                 TextButton.icon(
                   onPressed: () => _ir(_n - 1),
                   icon: const Icon(Icons.chevron_left),

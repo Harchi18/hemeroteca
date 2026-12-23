@@ -124,9 +124,12 @@ class _MiColeccionState extends State<MiColeccion> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.only(bottom: 12),
               sliver: SliverToBoxAdapter(
-                child: Wrap(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
                   spacing: 8,
                   children: [
                     for (final f in _Filtro.values)
@@ -137,6 +140,7 @@ class _MiColeccionState extends State<MiColeccion> {
                         onSelected: (_) => setState(() => _filtro = f),
                       ),
                   ],
+                ),
                 ),
               ),
             ),

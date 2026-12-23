@@ -123,6 +123,7 @@ class Kitsu implements FuenteAnime {
         fichas,
         titulo: (f) => mejorTitulo(texto, f.principal, f.titulos),
         fama: (f) => f.fama,
+        famaManda: true,
       ),
       mapa,
     );
@@ -141,7 +142,9 @@ class Kitsu implements FuenteAnime {
       final partes = mapa.temporadasDe(f);
       obras.putIfAbsent(partes.first.id, () => _obra(texto, partes));
     }
-    final todas = [...obras.values, ...extras];
+    // El que se llama justo así tapa a sus anuncios, que se llaman igual.
+    final exacta = obras.values.any((a) => parecido(texto, a.titulo) == 0);
+    final todas = [...obras.values, if (!exacta) ...extras];
     return todas.isNotEmpty || fichas.isEmpty
         ? todas
         : [
@@ -173,8 +176,9 @@ class Kitsu implements FuenteAnime {
 
   static List<Temporada> _temporadas(List<_Ficha> partes) {
     final lista = <Temporada>[];
+    var titulos = <String>{};
     for (final f in partes) {
-      if (f.esSegundaParte && lista.isNotEmpty) {
+      if (lista.isNotEmpty && f.esSegundaParteDe(titulos)) {
         final t = lista.removeLast();
         lista.add(
           Temporada(
@@ -186,6 +190,7 @@ class Kitsu implements FuenteAnime {
           ),
         );
       } else {
+        titulos = {for (final t in [f.principal, ...f.titulos]) normalizar(t)};
         lista.add(
           Temporada(episodios: f.episodios, anio: f.empieza?.year, ids: [f.id]),
         );
@@ -405,7 +410,7 @@ class _Ficha {
         'movie' => _Clase.peli,
         'TV' => _Clase.serie,
         // En internet se estrenan series enteras, pero también anuncios.
-        'ONA' when (a['episodeCount'] as int? ?? 9) > 3 => _Clase.serie,
+        'ONA' when (a['episodeCount'] as int? ?? 0) > 3 => _Clase.serie,
         _ => _Clase.extra,
       },
       fama: a['userCount'] as int? ?? 0,
@@ -427,12 +432,16 @@ class _Ficha {
     ...titulos,
   ].map((t) => parecido(buscado, t)).reduce((a, b) => a < b ? a : b);
 
-  bool get esSegundaParte => [principal, ...titulos].any(
-    (t) => RegExp(
-      r'\b(?:part|cour)\.?\s*(?:[2-9]|ii+)\b|\b2nd (?:part|cour)\b',
-      caseSensitive: false,
-    ).hasMatch(t),
-  );
+  /// «Season 3 Part 2» es la mitad que faltaba de la «Season 3». [titulos] son
+  /// los de esa, normalizados.
+  bool esSegundaParteDe(Set<String> titulos) =>
+      [principal, ...this.titulos].any((t) {
+        final m = RegExp(
+          r'^(.+?)\W*\b(?:(?:part|cour)\W*(?:[2-9]|ii+)|2nd (?:part|cour))\W*$',
+          caseSensitive: false,
+        ).firstMatch(t);
+        return m != null && titulos.contains(normalizar(m.group(1)!));
+      });
 
   /// Si se llama como [primera] y algo más. «Naruto Shippuden» también empieza
   /// igual, pero dos series tan largas no son temporadas la una de la otra.
@@ -440,6 +449,8 @@ class _Ficha {
     if ((episodios ?? 0) >= 100 && (primera.episodios ?? 0) >= 100) {
       return false;
     }
+    // «Dragon Ball GT» y «Daima» son series aparte aunque continúen la misma.
+    if (normalizar(primera.principal).startsWith('dragonball')) return false;
     final comienzos = {
       for (final t in [primera.principal, ...primera.titulos]) ...[
         normalizar(t),

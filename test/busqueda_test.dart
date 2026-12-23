@@ -313,6 +313,19 @@ void main() {
     expect(r, hasLength(2));
   });
 
+  test('JoJo: «Part 4» es otra temporada, no media', () async {
+    final r = await kitsuDe(
+      {
+        1: parte(1, 'JoJo', 26, 2012),
+        2: parte(2, 'JoJo Part 4: Diamond', 39, 2016),
+      },
+      const {
+        1: [2],
+      },
+    ).buscar('jojo');
+    expect(r.single.temporadas.map((t) => t.episodios), [26, 39]);
+  });
+
   test('las temporadas guardadas sueltas se juntan sin perder nada', () async {
     final c = (await Mundo.nuevo()).coleccion;
     await c.ponerAnime(

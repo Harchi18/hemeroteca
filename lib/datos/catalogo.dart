@@ -112,14 +112,21 @@ class FichaCatalogo {
   /// Código de barras -> tomo.
   final Map<String, int> isbns;
 
-  /// La portada española del primer tomo, si se sabe su código.
-  String? get portada => portadaIsbn(
-    [
-      ...isbns.entries,
-      for (final l in lanzamientos)
-        if (l.isbn case final isbn?) MapEntry(isbn, l.tomo),
-    ].where((e) => e.value == 1).firstOrNull?.key,
-  );
+  /// Código -> tomo, de todas partes.
+  Map<String, int> get codigos => {
+    ...isbns,
+    for (final l in lanzamientos) ?l.isbn: l.tomo,
+  };
+
+  /// Las portadas españolas de los tomos de los que se sabe el código. Si hay
+  /// dos, la del primero.
+  Map<int, String> get portadas => {
+    for (final MapEntry(key: isbn, value: tomo)
+        in codigos.entries.toList().reversed)
+      tomo: ?portadaIsbn(isbn),
+  };
+
+  String? get portada => portadas[1];
 
   factory FichaCatalogo.desdeJson(Map<String, dynamic> j) => FichaCatalogo(
     titulo: j['titulo'] as String,

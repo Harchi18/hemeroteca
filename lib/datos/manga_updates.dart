@@ -16,7 +16,7 @@ class MangaEncontrado {
     this.editorial = '',
     this.cartel,
     this.miniatura,
-    this.portada,
+    this.portadas = const {},
     this.anio,
     this.publicados,
     this.votos = 0,
@@ -34,8 +34,9 @@ class MangaEncontrado {
   /// La misma carátula en pequeño, para las listas.
   final String? miniatura;
 
-  /// La del primer tomo español, cuando se sabe su código.
-  final String? portada;
+  /// Las de los tomos españoles de los que se sabe el código.
+  final Map<int, String> portadas;
+  String? get portada => portadas[1];
   final int? anio;
   final int? publicados;
   final int votos;
@@ -46,7 +47,7 @@ class MangaEncontrado {
     String? editorial,
     int? publicados,
     int? votos,
-    String? portada,
+    Map<int, String>? portadas,
     String? cartel,
   }) => MangaEncontrado(
     id: id,
@@ -55,7 +56,7 @@ class MangaEncontrado {
     editorial: editorial ?? this.editorial,
     cartel: cartel ?? this.cartel,
     miniatura: cartel == null ? miniatura : null,
-    portada: portada ?? this.portada,
+    portadas: portadas ?? this.portadas,
     anio: anio,
     publicados: publicados ?? this.publicados,
     votos: votos ?? this.votos,
@@ -234,10 +235,13 @@ List<MangaEncontrado> juntarConCatalogo(
   final juntos = <MangaEncontrado>[];
   for (final f in fichas) {
     final suTitulo = normalizar(f.titulo);
+    final corto = normalizar(f.titulo.split(': ').first);
     final i = sobran.indexWhere(
       (m) =>
           normalizar(m.titulo) == suTitulo ||
-          normalizar(m.original) == suTitulo,
+          normalizar(m.original) == suTitulo ||
+          // «Ajin: Semihumano» es «Ajin».
+          normalizar(m.titulo) == corto,
     );
     if (i < 0 && parecido(texto, f.titulo) == 3) continue;
     final m = i < 0 ? null : sobran.removeAt(i);
@@ -247,7 +251,7 @@ List<MangaEncontrado> juntarConCatalogo(
         original: m != null && normalizar(m.titulo) != suTitulo ? m.titulo : '',
         editorial: f.editorial,
         publicados: f.publicados,
-        portada: f.portada,
+        portadas: f.portadas,
         // En España se publica seguro: por delante de sus tocayos.
         votos: 1 << 30,
       ),
@@ -296,11 +300,11 @@ List<MangaEncontrado> mangasDe(String texto, List<EdicionBne> ediciones) {
       titulo: e.titulo,
       editorial: e.editorial,
       anio: antes?.anio ?? e.anio,
-      portada:
-          antes?.portada ??
-          portadaIsbn(
-            e.codigos.entries.where((c) => c.value == 1).firstOrNull?.key,
-          ),
+      portadas: {
+        ...?antes?.portadas,
+        for (final MapEntry(key: isbn, value: tomo) in e.codigos.entries)
+          ?tomo: ?portadaIsbn(isbn),
+      },
       publicados: [
         ?antes?.publicados,
         ...tomos,

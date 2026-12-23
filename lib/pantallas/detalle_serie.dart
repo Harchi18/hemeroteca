@@ -134,7 +134,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
       final libre = medidas.crossAxisExtent;
       final columnas = (libre / 92).floor().clamp(3, 10);
       final ancho = (libre - hueco * (columnas - 1)) / columnas;
-      final primero = serie.tengo.contains(0) ? 0 : 1;
+      final primero = serie.primerTomo;
       return SliverGrid.builder(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columnas,
@@ -154,6 +154,10 @@ class _DetalleSerieState extends State<DetalleSerie> {
             tengo: serie.tengo.contains(n),
             leido: serie.leidos.contains(n),
             busco: serie.quiero.contains(n),
+            sale: switch (serie.lanzamientoDe(n)) {
+              final l? when !l.haSalido(coleccion.hoy) => diaCorto(l.fecha),
+              _ => null,
+            },
             ancho: ancho,
             vuelo: 'tomo-$id-$n',
             alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),

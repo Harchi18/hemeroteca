@@ -209,7 +209,7 @@ class _NovedadesState extends State<Novedades> {
           titulo: f.titulo,
           editorial: f.editorial,
           publicados: f.publicados,
-          portada: f.portada,
+          portadas: f.portadas,
           cartel: mia?.cartel ?? widget.caratulas?.de(f.titulo),
         ),
         total: f.total == null ? null : Future.value(f.total),
