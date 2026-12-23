@@ -1,5 +1,6 @@
 import 'fechas.dart';
 import 'ficha_tomo.dart';
+import 'portada_isbn.dart';
 import 'tomos.dart';
 
 /// Los datos pueden venir de una copia pegada a mano: se comprueban al leer.
@@ -79,6 +80,8 @@ class Serie {
     this.fichas = const {},
     this.precio,
     this.sitio = '',
+    this.cartelMio = false,
+    this.isbnsCatalogo = const {},
   });
 
   final String id;
@@ -111,6 +114,27 @@ class Serie {
 
   /// Dónde está guardada: «Balda de arriba».
   final String sitio;
+
+  /// La carátula la ha elegido el usuario: no se cambia por otra.
+  final bool cartelMio;
+
+  /// Los que trae el catálogo. No se guardan: los pone él cada vez.
+  final Map<String, int> isbnsCatalogo;
+
+  String? isbnDe(int tomo) =>
+      lanzamientoDe(tomo)?.isbn ??
+      [
+        ...isbnsCatalogo.entries,
+        ...isbns.entries,
+      ].where((e) => e.value == tomo).map((e) => e.key).firstOrNull;
+
+  /// La que ha puesto el usuario o la de la edición española.
+  String? portadaDe(int tomo) =>
+      fichas[tomo]?.portada ?? portadaIsbn(isbnDe(tomo));
+
+  /// La cara de la serie: la elegida o la de su primer tomo. [cartel] es de
+  /// donde sea, y a veces de un tomo que aquí ni ha salido.
+  String? get caratula => cartelMio ? cartel : portadaDe(1) ?? cartel;
 
   /// De los que tienes, los que te faltan por leer, en orden.
   List<int> get porLeer => tengo.difference(leidos).toList()..sort();
@@ -156,16 +180,16 @@ class Serie {
   /// mal asociado.
   Serie sinIsbn(String isbn) => copia(isbns: {...isbns}..remove(isbn));
 
-  /// Hasta qué tomo pintar la cuadrícula: siempre uno más de los que tienes.
-  int get tomosVisibles {
-    if (total != null) return total! > ultimoMio ? total! : ultimoMio;
-    var maximo = ultimoMio + 1;
-    if ((publicados ?? 0) > maximo) maximo = publicados!;
-    for (final l in lanzamientos) {
-      if (l.tomo > maximo) maximo = l.tomo;
-    }
-    return maximo;
-  }
+  /// Hasta qué tomo pintar la cuadrícula: los que hay en España. Si no se sabe
+  /// cuántos son, uno más de los que tienes.
+  int get tomosVisibles => [
+    ultimoMio,
+    ?publicados,
+    if (publicados == null) total ?? ultimoMio + 1,
+    ...quiero,
+    ...isbns.values,
+    for (final l in lanzamientos) l.tomo,
+  ].reduce((a, b) => a > b ? a : b);
 
   int? tomoConIsbn(String isbn) {
     final guardado = isbns[isbn];
@@ -173,7 +197,7 @@ class Serie {
     for (final l in lanzamientos) {
       if (l.isbn == isbn) return l.tomo;
     }
-    return null;
+    return isbnsCatalogo[isbn];
   }
 
   Serie copia({
@@ -191,6 +215,8 @@ class Serie {
     Map<int, FichaTomo>? fichas,
     double? Function()? precio,
     String? sitio,
+    bool? cartelMio,
+    Map<String, int>? isbnsCatalogo,
   }) => Serie(
     id: id,
     titulo: titulo ?? this.titulo,
@@ -209,6 +235,8 @@ class Serie {
     fichas: fichas ?? this.fichas,
     precio: precio != null ? precio() : this.precio,
     sitio: sitio ?? this.sitio,
+    cartelMio: cartelMio ?? this.cartelMio,
+    isbnsCatalogo: isbnsCatalogo ?? this.isbnsCatalogo,
   );
 
   factory Serie.desdeJson(Map<String, dynamic> j) => Serie(
@@ -238,6 +266,7 @@ class Serie {
     },
     precio: (j['precio'] as num?)?.toDouble(),
     sitio: j['sitio'] as String? ?? '',
+    cartelMio: j['cartelMio'] as bool? ?? false,
   );
 
   Map<String, dynamic> aJson() => {
@@ -257,6 +286,7 @@ class Serie {
     if (_fichasUtiles.isNotEmpty) 'fichas': _fichasUtiles,
     if (precio != null) 'precio': precio,
     if (sitio.isNotEmpty) 'sitio': sitio,
+    if (cartelMio) 'cartelMio': true,
   };
 
   Map<String, dynamic> get _fichasUtiles => {

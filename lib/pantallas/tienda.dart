@@ -52,7 +52,7 @@ class _TiendaState extends State<Tienda> {
       context,
       lema: '¡COMPLETA!',
       titulo: ahora.titulo,
-      cartel: ahora.cartel,
+      cartel: ahora.caratula,
     );
   }
 
@@ -139,9 +139,8 @@ class _TiendaState extends State<Tienda> {
           for (final s in enEspera)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Portada(
-                titulo: s.titulo,
-                cartel: s.cartel,
+              leading: Portada.de(
+ s,
                 ancho: 36,
                 vuelo: 'serie-${s.id}',
               ),
@@ -309,7 +308,7 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
     final numero = compra.siguiente ?? compra.huecos.first;
     final espera = compra.enEspera;
     // La del que toca: es la que hay que encontrar en la tienda.
-    final portada = widget.coleccion.portadaDe(serie, numero) ?? serie.cartel;
+    final portada = serie.portadaDe(numero) ?? serie.caratula;
     final resto = [
       for (final h in compra.huecos)
         if (h != numero) h,
@@ -331,9 +330,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
           child: Row(
             children: [
               if (portada != null) ...[
-                Portada(
-                  titulo: serie.titulo,
-                  cartel: portada,
+                Portada.tomo(
+ serie, numero,
                   ancho: 56,
                   vuelo: 'serie-${serie.id}',
                 ),

@@ -2,10 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/coleccion.dart';
+import '../datos/kitsu.dart' show FuenteAnime;
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
 import 'efectos.dart';
 import 'portada.dart';
+import 'temporadas.dart';
 
 class EditarAnime extends StatefulWidget {
   const EditarAnime({
@@ -14,9 +16,13 @@ class EditarAnime extends StatefulWidget {
     this.anime,
     this.tituloInicial = '',
     this.vuelo,
+    this.fuente,
   });
 
   final Coleccion coleccion;
+
+  /// A quién preguntar por sus temporadas.
+  final FuenteAnime? fuente;
 
   /// Uno guardado, uno recién encontrado (sin `id`) o nada.
   final Anime? anime;
@@ -37,6 +43,57 @@ class _EditarAnimeState extends State<EditarAnime> {
   late final _episodios = TextEditingController(text: _a.episodios?.toString());
 
   bool get _nuevo => _a.id.isEmpty;
+  bool _buscandoTemporadas = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_a.deInternet && _a.tipo == TipoAnime.serie) _traerTemporadas();
+  }
+
+  /// Al buscar solo salen las temporadas más conocidas: aquí, todas.
+  Future<void> _traerTemporadas() async {
+    final fuente = widget.fuente;
+    if (fuente == null) return;
+    _buscandoTemporadas = _a.temporadas.isEmpty;
+    final antes = _a;
+    Anime? nuevo;
+    try {
+      nuevo = await fuente.completar(antes);
+    } catch (_) {
+      // Se quedan las que había; ya se completará solo otro día.
+    }
+    if (!mounted) return;
+    setState(() {
+      _buscandoTemporadas = false;
+      final n = nuevo;
+      if (n == null) return;
+      if (_titulo.text == antes.titulo) _titulo.text = n.titulo;
+      _a = _a.copia(
+        kitsuId: n.kitsuId,
+        temporadas: n.temporadas,
+        episodios: () => n.episodios,
+        cartel: () => n.cartel,
+        anio: () => n.anio,
+        estreno: () => n.estreno,
+        vistos: _a.vistos + n.vistos - antes.vistos,
+      );
+      if (_nuevo && _a.estado == EstadoAnime.vista) {
+        _a = _a.conEstado(EstadoAnime.vista);
+      }
+    });
+  }
+
+  void _ver(int hasta) => setState(() {
+    _a = _a.copia(vistos: hasta);
+    if (_a.episodios != null && hasta >= _a.episodios!) {
+      _a = _a.copia(estado: EstadoAnime.vista);
+    } else if (_a.estado != EstadoAnime.dejada) {
+      _a = _a.copia(
+        estado: hasta == 0 ? EstadoAnime.pendiente : EstadoAnime.viendo,
+      );
+    }
+  });
 
   @override
   void dispose() {
@@ -47,7 +104,7 @@ class _EditarAnimeState extends State<EditarAnime> {
   }
 
   void _elegirEstado(EstadoAnime e) => setState(() {
-    _a = _a.copia(estado: e);
+    _a = _a.temporadas.isEmpty ? _a.copia(estado: e) : _a.conEstado(e);
     if (e == EstadoAnime.vista && _episodios.text.isNotEmpty) {
       _vistos.text = _episodios.text;
     }
@@ -64,14 +121,17 @@ class _EditarAnimeState extends State<EditarAnime> {
     final serie = _a.tipo == TipoAnime.serie;
     // De internet puede haber traído algo nuevo con esta pantalla abierta.
     final ahora = widget.coleccion.animePorId(_a.id) ?? _a;
+    final aMano = _a.temporadas.isEmpty;
+    final vistos = aMano ? int.tryParse(_vistos.text) ?? 0 : _a.vistos;
+    final total = aMano ? int.tryParse(_episodios.text) : _a.episodios;
     await widget.coleccion.ponerAnime(
       _a.copia(
-        cartel: () => ahora.cartel,
-        estreno: () => ahora.estreno,
+        cartel: () => _a.cartel ?? ahora.cartel,
+        estreno: () => _a.estreno ?? ahora.estreno,
         id: _nuevo ? '${DateTime.now().microsecondsSinceEpoch}' : null,
         titulo: _titulo.text.trim(),
-        vistos: serie ? int.tryParse(_vistos.text) ?? 0 : 0,
-        episodios: () => serie ? int.tryParse(_episodios.text) : null,
+        vistos: serie ? vistos : 0,
+        episodios: () => serie ? total : null,
       ),
     );
     if (mounted) Navigator.pop(context);
@@ -184,7 +244,13 @@ class _EditarAnimeState extends State<EditarAnime> {
                 ),
             ],
           ),
-          if (_a.tipo == TipoAnime.serie) ...[
+          if (_buscandoTemporadas) ...[
+            const SizedBox(height: 24),
+            const LinearProgressIndicator(),
+          ] else if (_a.temporadas.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Temporadas(anime: _a, alVer: _ver),
+          ] else if (_a.tipo == TipoAnime.serie) ...[
             const SizedBox(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

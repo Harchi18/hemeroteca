@@ -7,6 +7,7 @@ import '../datos/fotos.dart';
 import '../datos/kitsu.dart';
 import '../datos/manga_updates.dart';
 import '../datos/red.dart';
+import '../modelo/fusion.dart' show normalizar;
 import '../modelo/parecido.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
@@ -62,7 +63,17 @@ class _BuscarMangaState extends State<BuscarManga> {
     if (widget.paraCaratula != null) return _caratulas(texto);
     final fichas = _c.catalogo.fichas;
     try {
-      final web = await _fuente.buscar(texto);
+      final primeras = _primerosTomos(texto);
+      final web = [
+        for (final m in await _fuente.buscar(texto))
+          m.con(
+            titulo: m.titulo,
+            original: m.original,
+            cartel:
+                (await primeras)[normalizar(m.titulo)] ??
+                (await primeras)[normalizar(m.original)],
+          ),
+      ];
       _aMedias = false;
       final juntos = juntarConCatalogo(texto, fichas, web);
       if (juntos.any((m) => parecido(texto, m.titulo) < 3)) return juntos;
@@ -79,6 +90,15 @@ class _BuscarMangaState extends State<BuscarManga> {
       final otras = await _delPais(texto);
       if (otras.isEmpty) rethrow;
       return otras;
+    }
+  }
+
+  /// Las carátulas de Kitsu: MangaUpdates enseña la del último tomo japonés.
+  Future<Map<String, String>> _primerosTomos(String texto) async {
+    try {
+      return await _respaldo.carteles(texto);
+    } on ErrorBusqueda {
+      return const {};
     }
   }
 
@@ -126,14 +146,36 @@ class _BuscarMangaState extends State<BuscarManga> {
     final serie = widget.paraCaratula;
     if (serie != null) {
       Navigator.pop(context);
-      return _c.ponerCaratula(serie.id, m.cartel, m.id ?? serie.mangaUpdatesId);
+      return _c.ponerCaratula(
+        serie.id,
+        m.cartel,
+        m.id ?? serie.mangaUpdatesId,
+        mia: true,
+      );
     }
     await anadirManga(
       context,
       _c,
       m,
       total: m.id == null ? null : _fuente.tomosEnTotal(m.id!),
+      enEspana: m.publicados == null ? _enEspana(m) : null,
     );
+  }
+
+  /// Hasta qué tomo le consta a la Biblioteca Nacional que ha salido aquí.
+  Future<int?> _enEspana(MangaEncontrado m) async {
+    for (final t in {...variantes(m.titulo), ...variantes(m.original)}) {
+      final codigos = codigosDe(
+        await _biblioteca.porTitulo(t),
+        titulo: t,
+        editorial: m.editorial,
+        tomoUnico: false,
+      );
+      if (codigos.isNotEmpty) {
+        return codigos.values.reduce((a, b) => a > b ? a : b);
+      }
+    }
+    return null;
   }
 
   Future<void> _foto(Serie serie) async {
@@ -145,7 +187,12 @@ class _BuscarMangaState extends State<BuscarManga> {
       return;
     }
     if (foto == null) return;
-    await _c.ponerCaratula(serie.id, foto, serie.mangaUpdatesId);
+    await _c.ponerCaratula(
+      serie.id,
+      foto,
+      serie.mangaUpdatesId,
+      mia: true,
+    );
     if (mounted) Navigator.pop(context);
   }
 
@@ -186,7 +233,8 @@ class _BuscarMangaState extends State<BuscarManga> {
         marcado: mia != null && !mia.soloBuscada,
         child: Portada(
           titulo: m.titulo,
-          cartel: m.miniatura ?? m.cartel,
+          cartel: m.portada ?? m.miniatura ?? m.cartel,
+          respaldo: m.miniatura ?? m.cartel,
           ancho: 60,
           vuelo: m.vuelo,
         ),

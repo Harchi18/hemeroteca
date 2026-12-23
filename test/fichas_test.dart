@@ -3,16 +3,16 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/datos/bne.dart';
 import 'package:hemeroteca/datos/catalogo.dart';
-import 'package:hemeroteca/datos/coleccion.dart';
 import 'package:hemeroteca/datos/documentalista.dart';
 import 'package:hemeroteca/datos/libros.dart';
 import 'package:hemeroteca/datos/manga_updates.dart';
-import 'package:hemeroteca/datos/mangadex.dart';
+import 'package:hemeroteca/datos/imagen_guardada.dart';
 import 'package:hemeroteca/modelo/estadisticas.dart';
 import 'package:hemeroteca/modelo/ficha_tomo.dart';
 import 'package:hemeroteca/modelo/fusion.dart';
 import 'package:hemeroteca/modelo/lista.dart';
 import 'package:hemeroteca/modelo/serie.dart';
+import 'package:hemeroteca/pantallas/elegir_tomos.dart';
 import 'package:hemeroteca/pantallas/escaner.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -38,9 +38,6 @@ http.Response _bne(List<String> registros) => http.Response.bytes(
   ),
   200,
 );
-
-http.Response _json(Object o) =>
-    http.Response.bytes(utf8.encode(jsonEncode(o)), 200);
 
 final _entera = _registro([
   ('020', {'a': '978-84-679-0000-2', 'q': '(v. 01)'}),
@@ -117,67 +114,12 @@ void main() {
     expect(isbnValido('9771234567003'), isFalse);
   });
 
-  group('MangaDex', () {
-    MangaDex dex(List<Uri> pedidas) => MangaDex(
-      cliente: MockClient((r) async {
-        pedidas.add(r.url);
-        if (r.url.path == '/manga') {
-          return _json({
-            'data': [
-              for (final (id, mu) in [('otra', 'zz'), ('buena', 'a')])
-                {
-                  'id': id,
-                  'attributes': {
-                    'title': {'en': 'Prueba'},
-                    'altTitles': <Object>[],
-                    'links': {'mu': mu},
-                  },
-                },
-            ],
-          });
-        }
-        return _json({
-          'total': 4,
-          'data': [
-            for (final (tomo, archivo, idioma) in [
-              ('1', 'ja1.jpg', 'ja'),
-              ('1', 'es1.jpg', 'es'),
-              ('2', 'ja2.jpg', 'ja'),
-              (null, 'nada.jpg', 'ja'),
-            ])
-              {
-                'attributes': {
-                  'volume': tomo,
-                  'fileName': archivo,
-                  'locale': idioma,
-                },
-              },
-          ],
-        });
-      }),
-    );
-
-    test('por la ficha de MangaUpdates, con la española delante', () async {
-      final pedidas = <Uri>[];
-      final p = await dex(pedidas).portadas('Prueba', mangaUpdatesId: 10);
-      const raiz = 'https://uploads.mangadex.org/covers/buena';
-      expect(p, {1: '$raiz/es1.jpg.512.jpg', 2: '$raiz/ja2.jpg.512.jpg'});
-      expect(pedidas.last.queryParametersAll['locales[]'], [
-        'es',
-        'es-la',
-        'ja',
-      ]);
-    });
-
-    test('si la ficha es de otra obra, ninguna', () async {
-      expect(await dex([]).portadas('Prueba', mangaUpdatesId: 99), isEmpty);
-    });
-  });
-
-  test('se aprende códigos y portadas una vez, y no se repiten', () async {
+  test('se aprende los códigos una vez y con ellos las portadas', () async {
     final m = await Mundo.nuevo();
     final c = m.coleccion;
-    await c.poner(const Serie(id: '1', titulo: 'Kagura Bachi', tengo: {1}));
+    await c.poner(
+      const Serie(id: '1', titulo: 'Kagura Bachi', tengo: {1}, cartel: 'jp'),
+    );
     var peticiones = 0;
     final d = Documentalista(
       c,
@@ -185,43 +127,83 @@ void main() {
       pausa: Duration.zero,
       cliente: MockClient((r) async {
         peticiones++;
-        if (r.url.host == 'catalogo.bne.es') return _bne([_entera, _suelta]);
-        if (r.url.path == '/manga') {
-          return _json({
-            'data': [
-              {
-                'id': 'x',
-                'attributes': {
-                  'title': {'en': 'Kagura bachi'},
-                },
-              },
-            ],
-          });
-        }
-        return _json({
-          'data': [
-            {
-              'attributes': {
-                'volume': '1',
-                'fileName': 'a.jpg',
-                'locale': 'ja',
-              },
-            },
-          ],
-        });
+        return _bne([_entera, _suelta]);
       }),
     );
     addTearDown(d.dispose);
     await d.revisar();
     expect(c.buscarIsbn('9780000000019')!.tomo, 2);
-    expect(c.portadaDe(c.porId('1')!, 1), endsWith('/x/a.jpg.512.jpg'));
-    // Las encontradas no van en la copia, pero siguen al volver a abrir.
-    expect(c.exportar(), isNot(contains('mangadex')));
-    final otra = Coleccion(m.prefs);
-    expect(otra.portadaDe(otra.porId('1')!, 1), isNotNull);
-    final antes = peticiones;
+    const primera =
+        'https://imagessl2.casadellibro.com/a/l/s7/02/9788467900002.webp';
+    expect(c.porId('1')!.caratula, primera);
+    expect(direccionCaratula(primera), primera);
     await d.revisar();
-    expect(peticiones, antes);
+    expect(peticiones, 1);
+
+    // La que elige el usuario manda.
+    await c.ponerCaratula('1', 'mia', null, mia: true);
+    expect(c.porId('1')!.caratula, 'mia');
+  });
+
+  test('solo se enseñan los tomos que hay en España', () {
+    const s = Serie(id: '1', titulo: 'X', tengo: {1, 2}, total: 30);
+    expect(s.tomosVisibles, 30);
+    expect(s.copia(publicados: () => 7).tomosVisibles, 7);
+    expect(
+      s
+          .copia(
+            publicados: () => 7,
+            lanzamientos: [Lanzamiento(tomo: 8, fecha: DateTime(2027))],
+          )
+          .tomosVisibles,
+      8,
+    );
+  });
+
+  test('el catálogo trae códigos, y corregir uno no lo pisa', () async {
+    final c = (await Mundo.nuevo()).coleccion;
+    await c.usarCatalogo(
+      Catalogo.desdeTexto(
+        '{"version":1,"series":[{"titulo":"X","editorial":"Una",'
+        '"publicados":2,"isbns":{"1":"9788467900002"}}]}',
+      ),
+    );
+    await c.poner(const Serie(id: '1', titulo: 'X', tengo: {1}));
+    expect(c.buscarIsbn('9788467900002')!.tomo, 1);
+    expect(c.porId('1')!.caratula, contains('9788467900002'));
+    expect(c.exportar(), isNot(contains('9788467900002')));
+    await c.recordarIsbn('1', 2, '9788467900002');
+    expect(c.buscarIsbn('9788467900002')!.tomo, 2);
+  });
+
+  testWidgets('al añadir salen los de España, no los de Japón', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: ElegirTomos(
+          manga: const MangaEncontrado(titulo: 'X', publicados: 7),
+          total: Future.value(20),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('En España han salido 7 tomos.'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('8'), findsNothing);
+
+    await t.pumpWidget(
+      MaterialApp(
+        home: ElegirTomos(
+          key: UniqueKey(),
+          manga: const MangaEncontrado(titulo: 'X'),
+          enEspana: Future.value(3),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('4'), findsNothing);
+    await t.tap(find.text('Ver más tomos'));
+    await t.pumpAndSettle();
+    expect(find.text('9'), findsOneWidget);
   });
 
   group('fichas de tomo', () {

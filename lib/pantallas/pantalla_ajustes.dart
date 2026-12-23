@@ -209,15 +209,15 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Series y carátulas de manga de MangaUpdates. Portadas de cada '
-              'tomo de MangaDex. Códigos de barras de la Biblioteca Nacional '
-              'de España. Anime de Kitsu. Títulos en español de Wikidata.',
+              'Series de manga de MangaUpdates. Portadas españolas de Casa del '
+              'Libro. Códigos de barras de la Biblioteca Nacional de España. '
+              'Anime de Kitsu. Títulos en español de Wikidata.',
             ),
             Wrap(
               children: [
                 for (final (nombre, sitio) in const [
                   ('MangaUpdates', 'www.mangaupdates.com'),
-                  ('MangaDex', 'mangadex.org'),
+                  ('Casa del Libro', 'www.casadellibro.com'),
                   ('Biblioteca Nacional', 'www.bne.es'),
                   ('Kitsu', 'kitsu.app'),
                   ('Wikidata', 'www.wikidata.org'),

@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../modelo/parecido.dart';
+import '../modelo/portada_isbn.dart';
 import 'bne.dart';
 import 'catalogo.dart';
 import 'red.dart';
@@ -15,6 +16,7 @@ class MangaEncontrado {
     this.editorial = '',
     this.cartel,
     this.miniatura,
+    this.portada,
     this.anio,
     this.publicados,
     this.votos = 0,
@@ -31,6 +33,9 @@ class MangaEncontrado {
 
   /// La misma carátula en pequeño, para las listas.
   final String? miniatura;
+
+  /// La del primer tomo español, cuando se sabe su código.
+  final String? portada;
   final int? anio;
   final int? publicados;
   final int votos;
@@ -41,13 +46,16 @@ class MangaEncontrado {
     String? editorial,
     int? publicados,
     int? votos,
+    String? portada,
+    String? cartel,
   }) => MangaEncontrado(
     id: id,
     titulo: titulo,
     original: original,
     editorial: editorial ?? this.editorial,
-    cartel: cartel,
-    miniatura: miniatura,
+    cartel: cartel ?? this.cartel,
+    miniatura: cartel == null ? miniatura : null,
+    portada: portada ?? this.portada,
     anio: anio,
     publicados: publicados ?? this.publicados,
     votos: votos ?? this.votos,
@@ -239,6 +247,7 @@ List<MangaEncontrado> juntarConCatalogo(
         original: m != null && normalizar(m.titulo) != suTitulo ? m.titulo : '',
         editorial: f.editorial,
         publicados: f.publicados,
+        portada: f.portada,
         // En España se publica seguro: por delante de sus tocayos.
         votos: 1 << 30,
       ),
@@ -287,6 +296,11 @@ List<MangaEncontrado> mangasDe(String texto, List<EdicionBne> ediciones) {
       titulo: e.titulo,
       editorial: e.editorial,
       anio: antes?.anio ?? e.anio,
+      portada:
+          antes?.portada ??
+          portadaIsbn(
+            e.codigos.entries.where((c) => c.value == 1).firstOrNull?.key,
+          ),
       publicados: [
         ?antes?.publicados,
         ...tomos,

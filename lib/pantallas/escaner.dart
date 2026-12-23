@@ -474,15 +474,14 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
   }
 
   List<Widget> _conocido(TomoEscaneado e, TextTheme t, TextStyle? grande) {
-    final portada = _c.portadaDe(e.serie, e.tomo);
+    final portada = e.serie.portadaDe(e.tomo);
     return [
       Row(
         children: [
           SelloAlMarcar(
             marcado: e.loTengo,
-            child: Portada(
-              titulo: e.serie.titulo,
-              cartel: portada ?? e.serie.cartel,
+            child: Portada.tomo(
+ e.serie, e.tomo,
               ancho: 72,
             ),
           ),

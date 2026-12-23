@@ -57,14 +57,14 @@ class PorLeer extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                '$total ${total == 1 ? 'tomo' : 'tomos'} por leer',
-                style: t.textTheme.bodyLarge?.copyWith(
-                  color: t.colorScheme.onSurfaceVariant,
-                ),
+            Text(
+              '$total ${total == 1 ? 'tomo' : 'tomos'} por leer',
+              style: t.textTheme.bodyLarge?.copyWith(
+                color: t.colorScheme.onSurfaceVariant,
               ),
             ),
             TextButton(
@@ -133,9 +133,8 @@ class _Fila extends StatelessWidget {
               // Cada vez que se lee uno, cae el sello.
               SelloAlCambiar(
                 valor: leidos,
-                child: Portada(
-                  titulo: serie.titulo,
-                  cartel: coleccion.portadaDe(serie, tomo) ?? serie.cartel,
+                child: Portada.tomo(
+ serie, tomo,
                   ancho: 60,
                 ),
               ),

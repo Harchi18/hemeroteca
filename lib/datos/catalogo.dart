@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modelo/fusion.dart' show mismaEditorial, normalizar;
+import '../modelo/portada_isbn.dart';
 import '../modelo/serie.dart';
 
 export '../modelo/fusion.dart' show normalizar;
@@ -99,6 +100,7 @@ class FichaCatalogo {
     this.publicados,
     this.total,
     this.lanzamientos = const [],
+    this.isbns = const {},
   });
 
   final String titulo;
@@ -106,6 +108,18 @@ class FichaCatalogo {
   final int? publicados;
   final int? total;
   final List<Lanzamiento> lanzamientos;
+
+  /// Código de barras -> tomo.
+  final Map<String, int> isbns;
+
+  /// La portada española del primer tomo, si se sabe su código.
+  String? get portada => portadaIsbn(
+    [
+      ...isbns.entries,
+      for (final l in lanzamientos)
+        if (l.isbn case final isbn?) MapEntry(isbn, l.tomo),
+    ].where((e) => e.value == 1).firstOrNull?.key,
+  );
 
   factory FichaCatalogo.desdeJson(Map<String, dynamic> j) => FichaCatalogo(
     titulo: j['titulo'] as String,
@@ -116,6 +130,10 @@ class FichaCatalogo {
       for (final l in j['lanzamientos'] as List? ?? [])
         Lanzamiento.desdeJson(l as Map<String, dynamic>),
     ],
+    isbns: {
+      for (final e in (j['isbns'] as Map<String, dynamic>? ?? {}).entries)
+        e.value as String: int.parse(e.key),
+    },
   );
 
   bool es(Serie s) =>
@@ -129,6 +147,7 @@ class FichaCatalogo {
       // Nunca hacia atrás: un tomo publicado no se despublica.
       publicados: () => _mayor(publicados, s.publicados),
       total: () => total ?? s.total,
+      isbnsCatalogo: isbns,
       lanzamientos: [
         ...manuales,
         for (final l in lanzamientos)

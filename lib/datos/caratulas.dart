@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../modelo/parecido.dart';
+import '../modelo/serie.dart';
 import 'catalogo.dart' show normalizar;
 import 'coleccion.dart';
 import 'kitsu.dart';
@@ -29,7 +29,7 @@ class Caratulas extends ChangeNotifier {
   }
 
   /// Desde que se busca en dos sitios: las de antes merecen otro intento.
-  static const _clave = 'sinCaratula2';
+  static const _clave = 'sinCaratula3';
   static const _claveSueltas = 'caratulasSueltas';
 
   final Coleccion _coleccion;
@@ -61,15 +61,31 @@ class Caratulas extends ChangeNotifier {
     _espera = Timer(const Duration(seconds: 2), revisar);
   }
 
+  /// La ficha de MangaUpdates con la carátula de Kitsu, que suele ser la del
+  /// primer tomo y no la del último japonés.
   Future<MangaEncontrado?> _encontrar(String titulo) async {
     final m = await _fuente.exacto(titulo);
-    if (m?.cartel != null) return m;
-    for (final t in variantes(titulo)) {
-      final k = (await _respaldo.mangas(t)).firstOrNull;
-      if (k?.cartel != null && parecido(t, k!.titulo) == 0) return k;
+    for (final t in {
+      if (m != null && m.original.isNotEmpty) m.original,
+      ...variantes(titulo),
+    }) {
+      final cartel = (await _respaldo.carteles(t))[normalizar(t)];
+      if (cartel != null) {
+        return (m ?? MangaEncontrado(titulo: titulo)).con(
+          titulo: titulo,
+          original: '',
+          cartel: cartel,
+        );
+      }
     }
-    return null;
+    return m?.cartel == null ? null : m;
   }
+
+  /// Le falta, o tiene la de un tomo que a saber si ha salido aquí.
+  static bool _mejorable(Serie s) =>
+      !s.cartelMio &&
+      s.portadaDe(1) == null &&
+      (s.cartel == null || s.cartel!.contains('mangaupdates.com'));
 
   Future<void> revisar() async {
     if (_ocupado) return;
@@ -78,7 +94,7 @@ class Caratulas extends ChangeNotifier {
       // Las que no se encuentran no se vuelven a buscar: se eligen a mano.
       final perdidas = {...?_prefs.getStringList(_clave)};
       for (final s in _coleccion.series) {
-        if (s.cartel != null || perdidas.contains(normalizar(s.titulo))) {
+        if (!_mejorable(s) || perdidas.contains(normalizar(s.titulo))) {
           continue;
         }
         final MangaEncontrado? m;
@@ -90,14 +106,22 @@ class Caratulas extends ChangeNotifier {
         }
         final ahora = _coleccion.porId(s.id);
         // Puede haberla borrado, renombrado o elegido otra mientras tanto.
-        if (ahora == null || ahora.cartel != null || ahora.titulo != s.titulo) {
+        if (ahora == null ||
+            ahora.cartelMio ||
+            ahora.cartel != s.cartel ||
+            ahora.titulo != s.titulo) {
           continue;
         }
-        if (m == null) {
+        if (m == null || m.cartel!.contains('mangaupdates.com')) {
           perdidas.add(normalizar(s.titulo));
           await _prefs.setStringList(_clave, [...perdidas]);
-        } else {
-          await _coleccion.ponerCaratula(s.id, m.cartel, m.id);
+        }
+        if (m != null && (s.cartel == null || m.cartel != s.cartel)) {
+          await _coleccion.ponerCaratula(
+            s.id,
+            m.cartel,
+            m.id ?? s.mangaUpdatesId,
+          );
         }
       }
     } finally {

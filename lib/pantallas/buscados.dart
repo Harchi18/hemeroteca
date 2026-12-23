@@ -67,9 +67,8 @@ class FilaBuscado extends StatelessWidget {
     final precio = serie.precioDe(tomo);
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Portada(
-        titulo: serie.titulo,
-        cartel: coleccion.portadaDe(serie, tomo) ?? serie.cartel,
+      leading: Portada.tomo(
+ serie, tomo,
         ancho: 38,
       ),
       title: Text(

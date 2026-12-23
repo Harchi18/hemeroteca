@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/fotos.dart';
 import '../datos/imagen_guardada.dart';
+import '../modelo/serie.dart';
 import '../tema.dart';
 
 final desenfoque = ImageFilter.blur(sigmaX: 22, sigmaY: 22);
@@ -29,7 +30,24 @@ class Portada extends StatelessWidget {
     this.previa,
     this.vuelo,
     this.texto,
+    this.respaldo,
   });
+
+  /// La de una serie: su primer tomo en España.
+  Portada.de(Serie s, {super.key, required this.ancho, this.vuelo})
+    : titulo = s.titulo,
+      cartel = s.caratula,
+      respaldo = s.cartel,
+      previa = null,
+      texto = null;
+
+  /// La de un tomo; si no se sabe, la de su serie.
+  Portada.tomo(Serie s, int n, {super.key, required this.ancho, this.vuelo})
+    : titulo = s.titulo,
+      cartel = s.portadaDe(n) ?? s.caratula,
+      respaldo = s.caratula,
+      previa = null,
+      texto = null;
 
   final String titulo;
   final String? cartel;
@@ -42,6 +60,9 @@ class Portada extends StatelessWidget {
   /// Lo que se lee si no hay imagen, en vez de la inicial.
   final String? texto;
 
+  /// Otra, por si [cartel] no existe.
+  final String? respaldo;
+
   @override
   Widget build(BuildContext context) {
     final cuadro = SizedBox(
@@ -52,6 +73,7 @@ class Portada extends StatelessWidget {
         cartel: cartel,
         previa: previa,
         texto: texto,
+        respaldo: respaldo,
       ),
     );
     return ExcludeSemantics(
@@ -66,12 +88,14 @@ class _Lamina extends StatelessWidget {
     required this.cartel,
     required this.previa,
     required this.texto,
+    required this.respaldo,
   });
 
   final String titulo;
   final String? cartel;
   final String? previa;
   final String? texto;
+  final String? respaldo;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +129,7 @@ class _Lamina extends StatelessWidget {
             errorBuilder: (_, _, _) => hoja,
           );
     final imagen = imagenDePortada(cartel);
+    final otra = respaldo == cartel ? null : imagenDePortada(respaldo);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: imagen == null
@@ -113,7 +138,14 @@ class _Lamina extends StatelessWidget {
               image: imagen,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              errorBuilder: (_, _, _) => papel,
+              errorBuilder: (_, _, _) => otra == null
+                  ? papel
+                  : Image(
+                      image: otra,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => papel,
+                    ),
               frameBuilder: (_, hija, cuadro, yaEstaba) => yaEstaba
                   ? hija
                   : Stack(

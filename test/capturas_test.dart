@@ -52,9 +52,10 @@ void main() {
           precio: 9.5,
           sitio: 'Balda de arriba',
           fichas: {
-            for (var i = 1; i <= 14; i++)
+            for (var i = 1; i <= 16; i++)
               i: FichaTomo(
-                comprado: DateTime(2026, 5 + i ~/ 2, 3),
+                portada: i == 6 ? null : await portada('El faro de tinta $i'),
+                comprado: i > 14 ? null : DateTime(2026, 5 + i ~/ 2, 3),
                 leido: i > 11 ? null : DateTime(2026, 6 + i ~/ 2, 9),
                 nota: i == 3 ? 9 : null,
                 comentario: i == 3 ? 'El mejor final hasta ahora.' : '',
@@ -62,10 +63,6 @@ void main() {
           },
         ),
       );
-      await c.guardarPortadas('1', {
-        for (var i = 1; i <= 16; i++)
-          if (i != 6) i: await portada('El faro de tinta $i'),
-      });
       await c.poner(
         Serie(
           id: '2',
@@ -161,9 +158,13 @@ void main() {
           titulo: 'Los cartógrafos del cielo',
           cartel: await portada('Los cartógrafos del cielo'),
           estado: EstadoAnime.viendo,
-          vistos: 9,
-          episodios: 24,
-          anio: 2025,
+          vistos: 33,
+          episodios: 48,
+          anio: 2024,
+          temporadas: const [
+            Temporada(episodios: 24, anio: 2024),
+            Temporada(episodios: 24, anio: 2026),
+          ],
         ),
         Anime(
           id: '2',
@@ -188,7 +189,7 @@ void main() {
               ? a
               : a.copia(
                   estreno: () =>
-                      Estreno(fecha: DateTime(2027, 1, 4), etiqueta: 'T1 E10'),
+                      Estreno(fecha: DateTime(2027, 1, 4), etiqueta: 'T2 E10'),
                 ),
         );
       }
@@ -221,6 +222,13 @@ void main() {
       await ir('Novedades', 'novedades');
       await ir('Lo que sigues', 'proximos');
       await ir('Anime', 'anime');
+      await t.tap(find.text('Los cartógrafos del cielo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Temporada 2'));
+      await t.pumpAndSettle();
+      await foto('temporadas');
+      await t.tap(find.byTooltip('Atrás'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Comprar'));
       await t.pumpAndSettle();
       await t.tap(find.text('El faro de tinta'));

@@ -39,7 +39,7 @@ Datos fusionar({
         a.tipo == b.tipo &&
         (a.mismaFicha(b) ?? normalizar(a.titulo) == normalizar(b.titulo)),
     json: (a) => a.aJson(),
-    ajeno: const ['cartel', 'estreno', 'anio', 'episodios'],
+    ajeno: const ['cartel', 'estreno', 'anio', 'episodios', 'temporadas'],
     mezclar: _mezclarAnime,
   ),
   _fusionar(
@@ -214,6 +214,7 @@ Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
     fichas: _fichas(base, mia, otra),
     precio: _elegir(base.precio, mia.precio, otra.precio),
     sitio: _elegir(base.sitio, mia.sitio, otra.sitio),
+    cartelMio: _elegir(base.cartelMio, mia.cartelMio, otra.cartelMio),
   );
 }
 
@@ -235,6 +236,9 @@ Anime _mezclarAnime(Anime? antes, Anime mia, Anime otra) {
     anio: mia.anio ?? otra.anio,
     cartel: mia.cartel ?? otra.cartel,
     estreno: mia.estreno ?? otra.estreno,
+    temporadas: mia.temporadas.length >= otra.temporadas.length
+        ? mia.temporadas
+        : otra.temporadas,
   );
 }
 

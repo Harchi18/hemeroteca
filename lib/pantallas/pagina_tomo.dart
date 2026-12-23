@@ -101,7 +101,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
         deshacer: () => _c.restaurarTomo(s, _n),
       );
     } else if (!s.completa && (_c.porId(s.id)?.completa ?? false)) {
-      celebrar(context, lema: '¡COMPLETA!', titulo: s.titulo, cartel: s.cartel);
+      celebrar(context, lema: '¡COMPLETA!', titulo: s.titulo, cartel: s.caratula);
     }
   }
 
@@ -145,7 +145,12 @@ class _PaginaTomoState extends State<PaginaTomo> {
               title: const Text('Usarla también para la serie'),
               onTap: () {
                 Navigator.pop(hoja);
-                _c.ponerCaratula(s.id, portada, s.mangaUpdatesId);
+                _c.ponerCaratula(
+                  s.id,
+                  portada,
+                  s.mangaUpdatesId,
+                  mia: true,
+                );
               },
             ),
             if (s.fichas[_n]?.portada != null)
@@ -176,7 +181,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
       final s = _c.porId(widget.id);
       if (s == null) return const Scaffold();
       final f = s.fichas[_n] ?? const FichaTomo();
-      final portada = _c.portadaDe(s, _n);
+      final portada = s.portadaDe(_n);
       final tengo = s.tengo.contains(_n);
       final leido = s.leidos.contains(_n);
       final salida = s.lanzamientoDe(_n);
@@ -185,7 +190,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
       final gris = Theme.of(context).colorScheme.onSurfaceVariant;
       final negrita = t.titleSmall?.copyWith(fontWeight: FontWeight.w800);
       return PaginaConFondo(
-        cartel: portada ?? s.cartel,
+        cartel: portada ?? s.caratula,
         acciones: const [],
         children: [
           Row(

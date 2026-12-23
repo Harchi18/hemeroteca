@@ -24,6 +24,9 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   static Future<Directory?>? _carpeta;
   static final _enCurso = <String, Future<Uint8List>>{};
 
+  /// Las que no existen: no se vuelve a preguntar hasta abrir la app otra vez.
+  static final _noEstan = <String>{};
+
   /// Buscar llena la carpeta de carátulas que no se vuelven a ver.
   static const _maximo = 1500;
 
@@ -91,9 +94,11 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   }
 
   static Future<Uint8List> _descargar(String url, File? archivo) async {
+    if (_noEstan.contains(url)) throw HttpException('No existe $url');
     final r = await http
         .get(Uri.parse(url), headers: const {'User-Agent': agente})
         .timeout(const Duration(seconds: 20));
+    if (r.statusCode == 404) _noEstan.add(url);
     if (r.statusCode != 200 || r.bodyBytes.isEmpty) {
       throw HttpException('Imagen no disponible (${r.statusCode})');
     }
@@ -123,7 +128,7 @@ String? direccionCaratula(String? cartel) {
     'mangaupdates.com',
     'kitsu.app',
     'kitsu.io',
-    'uploads.mangadex.org',
+    'casadellibro.com',
   ];
   final buena = fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f'));
   return buena ? cartel : null;

@@ -41,8 +41,15 @@ class _BuscarAnimeState extends State<BuscarAnime> {
 
   @override
   void dispose() {
-    if (widget.fuente == null) _fuente.cerrar();
+    _cerrar();
     super.dispose();
+  }
+
+  /// Se puede salir con una ficha a medio completar: se cierra al acabar.
+  int _pendientes = 0;
+
+  void _cerrar() {
+    if (widget.fuente == null && _pendientes == 0) _fuente.cerrar();
   }
 
   /// Guarda [a] con ese estado. Si ya estaba así, abre su ficha.
@@ -59,28 +66,26 @@ class _BuscarAnimeState extends State<BuscarAnime> {
           antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
     );
     await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
-    // TMDB no dice los episodios al buscar, y hacen falta para «vista».
-    if (antes == null && a.tmdbId != null) await _completar(id);
+    // Al buscar no salen todas las temporadas, y hacen falta para «vista».
+    if (antes == null && a.tipo == TipoAnime.serie) await _completar(id);
   }
 
   Future<void> _completar(String id) async {
     final a = _c.animePorId(id);
     if (a == null) return;
+    _pendientes++;
     try {
-      final lleno = await _fuente.completar(a);
+      await _c.completarAnime(a, await _fuente.completar(a));
+      // «Ya la he visto» es entera, con las temporadas que no salían.
       final ahora = _c.animePorId(id);
-      if (ahora == null || ahora.episodios != null) return;
-      final nuevo = ahora.copia(
-        episodios: () => lleno.episodios,
-        estreno: () => lleno.estreno,
-      );
-      await _c.ponerAnime(
-        nuevo.estado == EstadoAnime.vista
-            ? nuevo.conEstado(EstadoAnime.vista)
-            : nuevo,
-      );
+      if (ahora != null && ahora.nuevos > 0 && ahora.vistos == a.vistos) {
+        await _c.ponerAnime(ahora.conEstado(EstadoAnime.vista));
+      }
     } catch (_) {
       // Se completará solo la próxima vez que se abra la app.
+    } finally {
+      _pendientes--;
+      if (!mounted) _cerrar();
     }
   }
 
@@ -91,7 +96,12 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EditarAnime(coleccion: _c, anime: a, vuelo: vuelo),
+        builder: (_) => EditarAnime(
+          coleccion: _c,
+          anime: a,
+          vuelo: vuelo,
+          fuente: _fuente,
+        ),
       ),
     );
   }
@@ -134,7 +144,10 @@ class _BuscarAnimeState extends State<BuscarAnime> {
       detalle: [
         a.tipo.nombre,
         if (a.anio != null) '${a.anio}',
-        if (a.episodios case final n? when n > 1) '$n episodios',
+        if (a.temporadas.length > 1)
+          '${a.temporadas.length} temporadas'
+        else if (a.episodios case final n? when n > 1)
+          '$n episodios',
       ].join(', '),
       nota: estado?.nombre,
       alTocar: () => _abrir(mio ?? a, _vuelo(a)),

@@ -209,6 +209,183 @@ void main() {
     expect(a.estreno!.fecha, DateTime(2027, 1, 4));
   });
 
+  /// Como contesta Kitsu: cada ficha con sus secuelas.
+  Kitsu kitsuDe(
+    Map<int, Map<String, Object?>> fichas,
+    Map<int, List<int>> secuelas, {
+    List<int>? encontradas,
+    List<Uri>? pedidas,
+  }) => Kitsu(
+    cliente: MockClient((r) async {
+      pedidas?.add(r.url);
+      final ids = r.url.queryParameters['filter[id]'];
+      final salen = ids == null
+          ? (encontradas ?? fichas.keys.toList())
+          : [for (final i in ids.split(',')) int.parse(i)];
+      final incluidas = <Object>[];
+      final datos = [
+        for (final i in salen)
+          {
+            ...fichas[i]!,
+            'relationships': {
+              'mediaRelationships': {
+                'data': [
+                  for (final MapEntry(key: a, value: bs) in secuelas.entries)
+                    for (final b in bs)
+                      if (a == i || b == i)
+                        () {
+                          final otra = a == i ? b : a;
+                          incluidas
+                            ..add({
+                              'type': 'mediaRelationships',
+                              'id': '$i-$otra',
+                              'attributes': {
+                                'role': a == i ? 'sequel' : 'prequel',
+                              },
+                              'relationships': {
+                                'destination': {
+                                  'data': {'type': 'anime', 'id': '$otra'},
+                                },
+                              },
+                            })
+                            ..add({'type': 'anime', ...fichas[otra]!});
+                          return {
+                            'type': 'mediaRelationships',
+                            'id': '$i-$otra',
+                          };
+                        }(),
+                ],
+              },
+            },
+          },
+      ];
+      return _json({'data': datos, 'included': incluidas});
+    }),
+  );
+
+  Map<String, Object?> parte(
+    int id,
+    String titulo,
+    int? episodios,
+    int anio, {
+    String tipo = 'TV',
+  }) {
+    final f = _anime('$id', titulo, episodios: episodios, tipo: tipo);
+    (f['attributes']! as Map)['startDate'] = '$anio-04-01';
+    return f;
+  }
+
+  final titanes = {
+    1: parte(1, 'Titan', 25, 2013),
+    2: parte(2, 'Titan Season 2', 12, 2017),
+    3: parte(3, 'Titan Season 3', 12, 2018),
+    4: parte(4, 'Titan Season 3 Part 2', 10, 2019),
+    5: parte(5, 'Titan: The Final Season', 16, 2020),
+    6: parte(6, 'Titan: La peli', 1, 2015, tipo: 'movie'),
+    7: parte(7, 'Titan PV', 1, 2020, tipo: 'ONA'),
+    8: parte(8, 'Titan Junior', 12, 2015),
+  };
+  const enlaces = {
+    1: [2],
+    2: [3],
+    3: [4],
+    4: [5],
+  };
+
+  test('un anime sale una vez, con sus temporadas dentro', () async {
+    final r = await kitsuDe(titanes, enlaces).buscar('titan');
+    expect(r.map((a) => a.titulo), ['Titan', 'Titan: La peli', 'Titan Junior']);
+    // La tercera va en dos fichas, pero es una sola.
+    expect(r.first.temporadas.map((t) => t.episodios), [25, 12, 22, 16]);
+    expect((r.first.episodios, r.first.anio), (75, 2013));
+  });
+
+  test('Naruto y Naruto Shippuden son dos', () async {
+    final r = await kitsuDe(
+      {1: parte(1, 'Naruto', 220, 2002), 2: parte(2, 'Naruto Shippuden', 500, 2007)},
+      const {
+        1: [2],
+      },
+    ).buscar('naruto');
+    expect(r, hasLength(2));
+  });
+
+  test('las temporadas guardadas sueltas se juntan sin perder nada', () async {
+    final c = (await Mundo.nuevo()).coleccion;
+    await c.ponerAnime(
+      const Anime(
+        id: 'a',
+        titulo: 'Titan',
+        kitsuId: 1,
+        episodios: 25,
+        vistos: 25,
+        estado: EstadoAnime.vista,
+        nota: 9,
+      ),
+    );
+    await c.ponerAnime(
+      const Anime(
+        id: 'b',
+        titulo: 'Titan Season 3',
+        kitsuId: 3,
+        episodios: 12,
+        vistos: 4,
+        estado: EstadoAnime.viendo,
+      ),
+    );
+    await c.actualizarAnimes((_) => kitsuDe(titanes, enlaces));
+    final a = c.animes.single;
+    expect((a.titulo, a.nota, a.estado), ('Titan', 9, EstadoAnime.viendo));
+    expect(a.vistos, 25 + 12 + 4);
+    expect(a.episodio(a.vistos), 'T3 E4');
+    expect(Anime.desdeJson(a.aJson()).aJson(), a.aJson());
+  });
+
+  test('una temporada nueva no se da por vista', () {
+    const a = Anime(
+      id: '1',
+      titulo: 'X',
+      estado: EstadoAnime.vista,
+      vistos: 12,
+      episodios: 24,
+      temporadas: [Temporada(episodios: 12), Temporada(episodios: 12)],
+    );
+    expect(a.nuevos, 12);
+    expect(a.conUnoMas(hoyDePrueba).estado, EstadoAnime.viendo);
+    expect(a.episodio(13), 'T2 E1');
+  });
+
+  testWidgets('marcar temporadas y episodios', (t) async {
+    final m = await Mundo.nuevo();
+    await m.coleccion.ponerAnime(
+      const Anime(
+        id: '1',
+        titulo: 'Prueba',
+        episodios: 24,
+        temporadas: [Temporada(episodios: 12), Temporada(episodios: 12)],
+      ),
+    );
+    await t.pumpWidget(m.app);
+    await t.tap(find.text('Anime'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Prueba'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Temporada 1: vista entera'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Temporada 2'));
+    await t.tap(find.text('Temporada 2'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.bySemanticsLabel('Episodio 3'));
+    await t.tap(find.bySemanticsLabel('Episodio 3'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Guardar'));
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    final a = m.coleccion.animes.single;
+    expect((a.vistos, a.estado), (15, EstadoAnime.viendo));
+    expect(find.text('Vas por T2 E3'), findsOneWidget);
+  });
+
   test('las series sin carátula la reciben solas, una vez', () async {
     final m = await Mundo.nuevo();
     final c = m.coleccion;
@@ -358,6 +535,7 @@ void main() {
       final caratulas = Caratulas(
         m.coleccion,
         m.prefs,
+        respaldo: Kitsu(cliente: MockClient((_) async => _json({'data': []}))),
         fuente: MangaUpdates(
           cliente: MockClient(
             (_) async => ocupado

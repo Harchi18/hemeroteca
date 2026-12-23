@@ -9,14 +9,11 @@ import '../modelo/serie.dart';
 import 'bne.dart';
 import 'coleccion.dart';
 import 'manga_updates.dart' show variantes;
-import 'mangadex.dart';
 import 'red.dart';
 
-/// Lo que la app se aprende sola de cada serie, con calma y en segundo plano:
-///
-/// - los códigos de barras de sus tomos, para que en la tienda el escáner
-///   responda al momento y sin cobertura;
-/// - la portada de cada tomo.
+/// Se aprende de antemano los códigos de barras de tus series, con calma y en
+/// segundo plano. Con ellos el escáner responde al momento y sin cobertura, y
+/// se sabe la portada de cada tomo.
 class Documentalista {
   Documentalista(
     this._coleccion,
@@ -27,8 +24,7 @@ class Documentalista {
     _coleccion.addListener(_programar);
   }
 
-  static const _claveCodigos = 'codigosMirados';
-  static const _clavePortadas = 'portadasMiradas';
+  static const _clave = 'codigosMirados';
 
   /// Salen tomos nuevos: cada tanto se vuelve a mirar.
   static const _cada = 21;
@@ -38,7 +34,6 @@ class Documentalista {
   final http.Client _cliente;
   final Duration pausa;
   late final _bne = BibliotecaNacional(cliente: _cliente);
-  late final _mangadex = MangaDex(cliente: _cliente);
   Timer? _espera;
   bool _ocupado = false;
   bool _cerrado = false;
@@ -59,22 +54,17 @@ class Documentalista {
     if (_ocupado || _cerrado) return;
     _ocupado = true;
     try {
-      // Una fuente caída no deja sin la otra.
-      await _repasar(_clavePortadas, _portadasDe);
-      await _repasar(_claveCodigos, _codigosDe);
+      await _repasar();
     } finally {
       _ocupado = false;
     }
   }
 
-  Future<void> _repasar(
-    String clave,
-    Future<void> Function(Serie) buscar,
-  ) async {
+  Future<void> _repasar() async {
     final miradas = <String, String>{};
     try {
       miradas.addAll(
-        (jsonDecode(_prefs.getString(clave) ?? '{}') as Map)
+        (jsonDecode(_prefs.getString(_clave) ?? '{}') as Map)
             .cast<String, String>(),
       );
     } on FormatException {
@@ -83,13 +73,13 @@ class Documentalista {
     for (final s in _coleccion.series) {
       if (_cerrado) return;
       // El título va en la marca: si lo cambias, se mira otra vez.
-      final marca = '${s.id} ${s.titulo} ${s.mangaUpdatesId ?? ''}';
+      final marca = '${s.id} ${s.titulo}';
       final cuando = DateTime.tryParse(miradas[marca] ?? '');
       if (cuando != null && -diasHasta(cuando, _coleccion.hoy) < _cada) {
         continue;
       }
       try {
-        await buscar(s);
+        await _codigosDe(s);
       } on ErrorBusqueda catch (e) {
         // Sin red u ocupada: se sigue la próxima vez que se abra la app.
         if (e.pasajero) return;
@@ -97,7 +87,7 @@ class Documentalista {
         // Una respuesta rara no frena a las demás.
       }
       miradas[marca] = fechaIso(_coleccion.hoy);
-      await _prefs.setString(clave, jsonEncode(miradas));
+      await _prefs.setString(_clave, jsonEncode(miradas));
       await Future<void>.delayed(pausa);
     }
   }
@@ -115,14 +105,5 @@ class Documentalista {
       }
       await Future<void>.delayed(pausa);
     }
-  }
-
-  Future<void> _portadasDe(Serie s) async {
-    if (otraEdicion(s.titulo)) return;
-    final portadas = await _mangadex.portadas(
-      s.titulo,
-      mangaUpdatesId: s.mangaUpdatesId,
-    );
-    if (portadas.isNotEmpty) await _coleccion.guardarPortadas(s.id, portadas);
   }
 }

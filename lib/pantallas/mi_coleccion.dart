@@ -204,9 +204,8 @@ class _Serie extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Portada(
-                titulo: serie.titulo,
-                cartel: serie.cartel,
+              Portada.de(
+ serie,
                 ancho: ancho,
                 vuelo: 'serie-${serie.id}',
               ),

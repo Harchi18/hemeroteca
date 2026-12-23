@@ -13,6 +13,7 @@ Future<void> anadirManga(
   Coleccion coleccion,
   MangaEncontrado m, {
   Future<int?>? total,
+  Future<int?>? enEspana,
 }) async {
   final mia = coleccion.serieComo(m.titulo, m.editorial);
   if (mia != null && !mia.soloBuscada) {
@@ -25,7 +26,7 @@ Future<void> anadirManga(
   }
   final elegido = await Navigator.of(context).push(
     MaterialPageRoute<TomosElegidos>(
-      builder: (_) => ElegirTomos(manga: m, total: total),
+      builder: (_) => ElegirTomos(manga: m, total: total, enEspana: enEspana),
     ),
   );
   if (elegido == null || !context.mounted) return;

@@ -7,6 +7,7 @@ import '../datos/manga_updates.dart';
 import '../modelo/fechas.dart';
 import '../modelo/ficha_tomo.dart';
 import '../modelo/fusion.dart' show mismaEditorial;
+import '../modelo/portada_isbn.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
 import 'anadir_manga.dart';
@@ -155,6 +156,12 @@ class _NovedadesState extends State<Novedades> {
     );
   }
 
+  /// La de su primer tomo y, si no se sabe, la que se encuentre por el título.
+  String? _caratula(FichaCatalogo f) =>
+      f.portada ??
+      _c.serieComo(f.titulo, f.editorial)?.caratula ??
+      widget.caratulas?.de(f.titulo);
+
   Widget _fila(FichaCatalogo f, Lanzamiento l) {
     final mia = _c.serieComo(f.titulo, f.editorial);
     final tengo = mia?.tengo.contains(l.tomo) ?? false;
@@ -165,7 +172,8 @@ class _NovedadesState extends State<Novedades> {
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
       leading: Portada(
         titulo: f.titulo,
-        cartel: mia?.cartel ?? widget.caratulas?.de(f.titulo),
+        cartel: portadaIsbn(l.isbn) ?? _caratula(f),
+        respaldo: l.isbn == null ? null : _caratula(f),
         ancho: 42,
       ),
       title: Text(
@@ -201,6 +209,7 @@ class _NovedadesState extends State<Novedades> {
           titulo: f.titulo,
           editorial: f.editorial,
           publicados: f.publicados,
+          portada: f.portada,
           cartel: mia?.cartel ?? widget.caratulas?.de(f.titulo),
         ),
         total: f.total == null ? null : Future.value(f.total),

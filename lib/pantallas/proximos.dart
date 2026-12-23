@@ -123,7 +123,8 @@ class Proximos extends StatelessWidget {
           ),
           trailing: Portada(
             titulo: s.titulo,
-            cartel: s.serie?.cartel ?? s.anime?.cartel,
+            cartel: s.serie?.caratula ?? s.anime?.cartel,
+ respaldo: s.serie?.cartel,
             ancho: 36,
           ),
           onTap: () => _abrir(context, s),

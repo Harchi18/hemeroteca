@@ -95,7 +95,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
         context,
         lema: '¡COMPLETA!',
         titulo: serie.titulo,
-        cartel: serie.cartel,
+        cartel: serie.caratula,
       );
       if (!vista) avisar(context, '${serie.titulo}, completa');
     }
@@ -150,7 +150,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
             numero: n,
             titulo: serie.titulo,
             portada:
-                coleccion.portadaDe(serie, n) ??
+                serie.portadaDe(n) ??
                 (serie.total == 1 ? serie.cartel : null),
             tengo: serie.tengo.contains(n),
             leido: serie.leidos.contains(n),
@@ -187,7 +187,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
       // De uno que ya está en las tiendas no hay fecha que apuntar.
       final yaSalio = (serie.publicados ?? 0) >= toca;
       return PaginaConFondo(
-        cartel: serie.cartel,
+        cartel: serie.caratula,
         acciones: [
           PopupMenuButton<_Accion>(
             tooltip: 'Más opciones',
@@ -309,10 +309,9 @@ class _Cabecera extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(6),
             onTap: alTocarPortada,
-            child: Portada(
-              titulo: serie.titulo,
-              cartel: serie.cartel,
-              ancho: 112,
+            child: Portada.de(
+ serie,
+ ancho: 112,
               vuelo: 'serie-${serie.id}',
             ),
           ),

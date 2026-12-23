@@ -14,22 +14,41 @@ typedef TomosElegidos = ({Set<int> tengo, int? total});
 /// Al añadir una serie: tocas el último tomo que tienes y se marcan todos los
 /// de antes. Si te falta alguno, lo quitas tocándolo.
 class ElegirTomos extends StatefulWidget {
-  const ElegirTomos({super.key, required this.manga, this.total});
+  const ElegirTomos({
+    super.key,
+    required this.manga,
+    this.total,
+    this.enEspana,
+  });
 
   final MangaEncontrado manga;
 
   /// Los tomos de la edición japonesa si ya ha terminado. Llega después.
   final Future<int?>? total;
 
+  /// Los que constan publicados aquí, si no lo dice ya [manga]. Puede faltar
+  /// alguno muy nuevo.
+  final Future<int?>? enEspana;
+
   @override
   State<ElegirTomos> createState() => _ElegirTomosState();
 }
 
 class _ElegirTomosState extends State<ElegirTomos> {
-  static const _tanda = 24;
+  /// Los que se enseñan si nadie sabe cuántos hay.
+  static const _aCiegas = 12;
+  static const _tanda = 6;
 
   final _tengo = <int>{};
-  late int _hasta = _alMenos(widget.manga.publicados ?? 0);
+
+  /// Los que han salido en España, si se sabe.
+  late int? _publicados = switch (widget.manga.publicados) {
+    final n? when n > 0 => n,
+    _ => null,
+  };
+
+  /// Los que se han pedido de más.
+  int _extra = 0;
 
   /// Los de la edición japonesa, y si la tuya termina en el mismo.
   int? _total;
@@ -42,15 +61,25 @@ class _ElegirTomosState extends State<ElegirTomos> {
       if (!mounted || n == null || n > maximoTomo) return;
       setState(() {
         _total = n;
-        // Si ya ha marcado más allá, su edición es otra.
-        _termina = _tengo.every((x) => x <= n);
+        // Si ya ha marcado más allá, o aquí hay más, su edición es otra.
+        _termina = n >= _maximo && n >= (_publicados ?? 0);
+      });
+    }, onError: (_) {});
+    widget.enEspana?.then((n) {
+      if (!mounted || n == null || n > maximoTomo) return;
+      setState(() {
+        _publicados = n;
+        if (_total case final t? when t < n) _termina = false;
       });
     }, onError: (_) {});
   }
 
-  int get _visibles => _termina ? _total! : _hasta;
+  int get _maximo => _tengo.fold(0, max);
 
-  static int _alMenos(int n) => n > _tanda ? n : _tanda;
+  int get _visibles => [
+    (_publicados ?? (_termina ? _total! : _aCiegas)) + _extra,
+    _maximo,
+  ].reduce(max);
 
   /// El primer toque rellena muchos: uno detrás de otro.
   bool _cascada = false;
@@ -85,8 +114,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
             children: [
               Portada(
                 titulo: m.titulo,
-                cartel: m.cartel,
+                cartel: m.portada ?? m.cartel,
                 previa: m.miniatura,
+                respaldo: m.cartel,
                 ancho: 112,
                 vuelo: m.vuelo,
               ),
@@ -124,7 +154,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
               padding: const EdgeInsets.only(top: 12),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(n == 1 ? 'Es un tomo único' : 'Son $n tomos'),
+                title: Text(n == 1 ? 'Es un tomo único' : 'La serie tiene $n tomos'),
                 subtitle: const Text(
                   'Ya terminada en Japón. Quítalo si tu edición es distinta.',
                 ),
@@ -143,6 +173,13 @@ class _ElegirTomosState extends State<ElegirTomos> {
               fontWeight: FontWeight.w800,
             ),
           ),
+          if (_publicados case final n?)
+            Text(
+              n == 1
+                  ? 'En España ha salido 1 tomo.'
+                  : 'En España han salido $n tomos.',
+              style: t.textTheme.bodyMedium?.copyWith(color: gris),
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -164,9 +201,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
           Wrap(
             spacing: 8,
             children: [
-              if (!_termina && _hasta < 200)
+              if (_visibles < (_termina ? _total! : maximoTomo))
                 TextButton(
-                  onPressed: () => setState(() => _hasta += _tanda),
+                  onPressed: () => setState(() => _extra += _tanda),
                   child: const Text('Ver más tomos'),
                 ),
               if (_tengo.isNotEmpty)

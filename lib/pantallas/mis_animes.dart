@@ -166,23 +166,26 @@ class _Fila extends StatelessWidget {
                     [
                       a.tipo.nombre,
                       if (a.anio != null) '${a.anio}',
+                      if (a.temporadas.length > 1)
+                        '${a.temporadas.length} temporadas',
                       a.estado.nombre.toLowerCase(),
                       if (a.nota != null) '${a.nota}/10',
                     ].join(', '),
                     style: t.textTheme.bodyMedium?.copyWith(color: gris),
                   ),
                   if (a.tipo == TipoAnime.serie &&
-                      a.estado != EstadoAnime.vista &&
+                      (a.estado != EstadoAnime.vista || a.nuevos > 0) &&
                       a.vistos > 0)
                     _Progreso(anime: a),
                 ],
               ),
             ),
             if (a.tipo == TipoAnime.serie &&
-                a.estado == EstadoAnime.viendo &&
-                quedan)
+                (a.estado == EstadoAnime.viendo && quedan || a.nuevos > 0))
               IconButton(
-                tooltip: 'He visto el episodio ${a.vistos + 1}',
+                tooltip: a.temporadas.length < 2
+                    ? 'He visto el episodio ${a.vistos + 1}'
+                    : 'He visto ${a.episodio(a.vistos + 1)}',
                 icon: const Icon(Icons.exposure_plus_1),
                 onPressed: () => _unoMas(context),
               )
@@ -232,7 +235,11 @@ class _Progreso extends StatelessWidget {
               ),
             ),
           Text(
-            total == null
+            anime.nuevos > 0
+                ? '${anime.nuevos} sin ver'
+                : anime.temporadas.length > 1
+                ? 'Vas por ${anime.episodio(anime.vistos)}'
+                : total == null
                 ? 'Visto hasta el ${anime.vistos}'
                 : '${anime.vistos} de $total episodios',
             style: Theme.of(context).textTheme.bodyMedium,
