@@ -128,23 +128,10 @@ class _DetalleSerieState extends State<DetalleSerie> {
     }
   }
 
-  Widget _rejilla(Serie serie) => SliverLayoutBuilder(
-    builder: (context, medidas) {
-      const hueco = 10.0;
-      final libre = medidas.crossAxisExtent;
-      final columnas = (libre / 92).floor().clamp(3, 10);
-      final ancho = (libre - hueco * (columnas - 1)) / columnas;
-      final primero = serie.primerTomo;
-      return SliverGrid.builder(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columnas,
-          crossAxisSpacing: hueco,
-          mainAxisSpacing: hueco,
-          childAspectRatio: 2 / 3,
-        ),
-        itemCount: serie.tomosVisibles - primero + 1,
-        itemBuilder: (context, i) {
-          final n = i + primero;
+  Widget _rejilla(Serie serie) => RejillaTomos(
+    cuantos: serie.tomosVisibles - serie.primerTomo + 1,
+    tomo: (i, ancho) {
+      final n = i + serie.primerTomo;
           return TomoPortada(
             key: ValueKey(n),
             numero: n,
@@ -166,8 +153,6 @@ class _DetalleSerieState extends State<DetalleSerie> {
                 ? coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n))
                 : _tocar(context, serie, n),
           );
-        },
-      );
     },
   );
 

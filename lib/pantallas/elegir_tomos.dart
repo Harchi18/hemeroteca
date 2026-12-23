@@ -113,37 +113,25 @@ class _ElegirTomosState extends State<ElegirTomos> {
       ? Duration(milliseconds: min((n - 1) * 24, 480).clamp(0, 480))
       : Duration.zero;
 
-  Widget _conPortadas(MangaEncontrado m) => LayoutBuilder(
-    builder: (context, medidas) {
-      const hueco = 10.0;
-      final columnas = (medidas.maxWidth / 92).floor().clamp(3, 10);
-      final ancho =
-          (medidas.maxWidth - hueco * (columnas - 1)) / columnas - 0.01;
-      return Wrap(
-        spacing: hueco,
-        runSpacing: hueco,
-        children: [
-          for (var n = _primero; n <= _visibles; n++)
-            SizedBox(
-              width: ancho,
-              height: ancho * 1.5,
-              child: TomoPortada(
-                numero: n,
-                titulo: m.titulo,
-                portada: _portadas[n],
-                tengo: _tengo.contains(n),
-                leido: false,
-                busco: false,
-                ancho: ancho,
-                sello: false,
-                retraso: _retraso(n),
-                alTocar: () {
-                  HapticFeedback.selectionClick();
-                  _tocar(n);
-                },
-              ),
-            ),
-        ],
+  Widget _conPortadas(MangaEncontrado m) => RejillaTomos(
+    cuantos: _visibles - _primero + 1,
+    tomo: (i, ancho) {
+      final n = i + _primero;
+      return TomoPortada(
+        key: ValueKey(n),
+        numero: n,
+        titulo: m.titulo,
+        portada: _portadas[n],
+        tengo: _tengo.contains(n),
+        leido: false,
+        busco: false,
+        ancho: ancho,
+        sello: false,
+        retraso: _retraso(n),
+        alTocar: () {
+          HapticFeedback.selectionClick();
+          _tocar(n);
+        },
       );
     },
   );
@@ -155,8 +143,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
     final gris = t.colorScheme.onSurfaceVariant;
     return Scaffold(
       appBar: AppBar(title: const Text('Tus tomos')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      body: CustomScrollView(slivers: [
+        for (final trozo in [
+        SliverList.list(
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,8 +223,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
               final n => 'En España han salido $n tomos.',
             }, style: t.textTheme.bodyMedium?.copyWith(color: gris)),
           const SizedBox(height: 12),
+          ]),
           if (_portadas.isEmpty)
-            Wrap(
+            SliverToBoxAdapter(child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -248,9 +238,10 @@ class _ElegirTomosState extends State<ElegirTomos> {
                     alTocar: () => _tocar(n),
                   ),
               ],
-            )
+            ))
           else
             _conPortadas(m),
+          SliverList.list(children: [
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -270,8 +261,14 @@ class _ElegirTomosState extends State<ElegirTomos> {
                 ),
             ],
           ),
-        ],
-      ),
+          const SizedBox(height: 24),
+        ]),
+        ])
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: trozo,
+          ),
+      ]),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

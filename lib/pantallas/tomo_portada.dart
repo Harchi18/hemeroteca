@@ -61,7 +61,7 @@ class TomoPortada extends StatelessWidget {
     final cara = Portada(
       titulo: titulo,
       cartel: portada,
- respaldo: respaldo,
+      respaldo: respaldo,
       texto: portada == null ? '' : '$numero',
       ancho: ancho,
       vuelo: vuelo,
@@ -97,7 +97,7 @@ class TomoPortada extends StatelessWidget {
                 child: Portada(
                   titulo: titulo,
                   cartel: portada,
- respaldo: respaldo,
+                  respaldo: respaldo,
                   texto: portada == null ? '' : '$numero',
                   ancho: ancho,
                 ),
@@ -207,6 +207,35 @@ class TomoPortada extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La cuadrícula de los tomos de una serie. Va dentro de una vista con
+/// `slivers`: con cien tomos, solo se montan los que se ven.
+class RejillaTomos extends StatelessWidget {
+  const RejillaTomos({super.key, required this.cuantos, required this.tomo});
+
+  final int cuantos;
+  final Widget Function(int i, double ancho) tomo;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, medidas) {
+      const hueco = 10.0;
+      final libre = medidas.crossAxisExtent;
+      final columnas = (libre / 92).floor().clamp(3, 10);
+      final ancho = (libre - hueco * (columnas - 1)) / columnas;
+      return SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columnas,
+          crossAxisSpacing: hueco,
+          mainAxisSpacing: hueco,
+          childAspectRatio: 2 / 3,
+        ),
+        itemCount: cuantos,
+        itemBuilder: (_, i) => tomo(i, ancho),
+      );
+    },
+  );
 }
 
 /// La etiqueta del número, como la del lomo de un tomo.

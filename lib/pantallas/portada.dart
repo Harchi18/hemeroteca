@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../datos/fotos.dart';
 import '../datos/imagen_guardada.dart';
+import '../modelo/portada_isbn.dart';
 import '../modelo/serie.dart';
 import '../tema.dart';
 
@@ -65,13 +66,16 @@ class Portada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // La pequeña mide 229 píxeles de ancho.
+    final cabe = ancho * MediaQuery.devicePixelRatioOf(context) <= 280;
+    final mini = miniaturaDe(cartel);
     final cuadro = SizedBox(
       width: ancho,
       height: ancho * 1.5,
       child: _Lamina(
         titulo: titulo,
-        cartel: cartel,
-        previa: previa,
+        cartel: cabe ? mini ?? cartel : cartel,
+        previa: cabe ? previa : previa ?? mini,
         texto: texto,
         respaldo: respaldo,
       ),
