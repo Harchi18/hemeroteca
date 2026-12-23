@@ -1866,6 +1866,28 @@
    }
   },
   {
+   "titulo": "Jujutsu Kaisen Modulo",
+   "alias": [
+    "Jujutsu Kaisen Módulo",
+    "Jujutsu Kaisen ≡"
+   ],
+   "editorial": "Norma Editorial",
+   "publicados": 1,
+   "total": 3,
+   "lanzamientos": [
+    {
+     "tomo": 1,
+     "fecha": "2026-12-04",
+     "precio": 9.0,
+     "isbn": "9788467985313",
+     "fuente": "https://www.normaeditorial.com/ficha/manga/jujutsu-kaisen-modulo/jujutsu-kaisen-modulo-1"
+    }
+   ],
+   "isbns": {
+    "1": ["9788467985313"]
+   }
+  },
+  {
    "titulo": "Kagurabachi",
    "editorial": "Planeta Cómic",
    "publicados": 7,

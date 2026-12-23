@@ -74,7 +74,9 @@ class _ElegirTomosState extends State<ElegirTomos> {
   int get _maximo => _tengo.fold(0, max);
 
   int get _visibles => [
-    (_publicados ?? (_termina ? _total! : _aCiegas)) + _extra,
+    // Aquí nunca hay más que en Japón.
+    (_publicados ?? (_termina ? _total! : min(_aCiegas, _total ?? _aCiegas))) +
+        _extra,
     _maximo,
     if (_publicados == null && !_termina) ..._portadas.keys,
   ].reduce(max);

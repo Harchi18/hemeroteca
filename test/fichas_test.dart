@@ -225,6 +225,21 @@ void main() {
     expect(c.buscarIsbn('9788467900002')!.tomo, 2);
   });
 
+  testWidgets('sin saber los de aquí, nunca más que en Japón', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: ElegirTomos(
+          manga: const MangaEncontrado(titulo: 'X'),
+          total: Future.value(3),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('No sé cuántos'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('4'), findsNothing);
+  });
+
   testWidgets('al añadir salen los de España, no los de Japón', (t) async {
     await t.pumpWidget(
       MaterialApp(
