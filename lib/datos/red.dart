@@ -43,7 +43,7 @@ Future<String> pedirTexto(
   if (r.statusCode == 401) {
     throw ErrorBusqueda('$fuente no acepta la clave. Revísala en Ajustes.');
   }
-  if (r.statusCode == 429 || r.statusCode == 503) {
+  if (r.statusCode == 429 || r.statusCode >= 500) {
     throw ErrorBusqueda(
       '$fuente está ocupada. Prueba en unos segundos.',
       pasajero: true,

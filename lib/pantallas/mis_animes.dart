@@ -103,11 +103,13 @@ class _Fila extends StatelessWidget {
   void _unoMas(BuildContext context) {
     HapticFeedback.selectionClick();
     final nuevo = anime.conUnoMas(coleccion.hoy);
-    if (nuevo.estado == EstadoAnime.vista) return _acabar(context, nuevo);
-    coleccion.ponerAnime(nuevo);
+    if (nuevo.estado == EstadoAnime.vista) {
+      return _acabar(context);
+    }
+    coleccion.cambiarAnime(anime.id, (a) => a.conUnoMas(coleccion.hoy));
   }
 
-  void _acabar(BuildContext context, Anime nuevo) {
+  void _acabar(BuildContext context) {
     final antes = anime;
     celebrar(
       context,
@@ -120,7 +122,10 @@ class _Fila extends StatelessWidget {
       '${antes.titulo}, vista',
       deshacer: () => coleccion.desmarcarAnime(antes),
     );
-    coleccion.ponerAnime(nuevo);
+    coleccion.cambiarAnime(
+      antes.id,
+      (a) => a.conEstado(EstadoAnime.vista),
+    );
   }
 
   @override
@@ -193,8 +198,7 @@ class _Fila extends StatelessWidget {
               IconButton(
                 tooltip: 'Marcar como vista',
                 icon: const Icon(Icons.check_circle_outline),
-                onPressed: () =>
-                    _acabar(context, a.conEstado(EstadoAnime.vista)),
+                onPressed: () => _acabar(context),
               ),
           ],
         ),

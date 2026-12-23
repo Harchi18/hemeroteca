@@ -159,6 +159,7 @@ void main() {
     );
     expect(f.es(serie('Milky Way Ediciones')), isTrue);
     expect(f.es(serie('Norma')), isFalse);
-    expect(f.aplicar(serie('Milky Way', publicados: 5)).publicados, 5);
+    // Un error del catálogo tiene que poder corregirse.
+    expect(f.aplicar(serie('Milky Way', publicados: 5)).publicados, 3);
   });
 }

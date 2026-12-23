@@ -45,25 +45,28 @@ class _NovedadesState extends State<Novedades> {
   }
 
   Future<void> _querer(FichaCatalogo f, int tomo) async {
-    final serie = _c.serieComo(f.titulo, f.editorial);
-    if (serie != null) {
-      final si = !serie.quiero.contains(tomo);
-      if (si) {
-        await _c.querer(serie.id, tomo, quiero: true);
-      } else {
-        await _c.dejarDeBuscar(serie.id, tomo);
-      }
-      return;
+    final serie = _c.series.where(f.es).firstOrNull;
+    if (serie == null) {
+      return _c.poner(
+        Serie(
+          id: '${DateTime.now().microsecondsSinceEpoch}',
+          titulo: f.titulo,
+          editorial: f.editorial,
+          quiero: {tomo},
+          soloBuscada: true,
+          cartel: widget.caratulas?.de(f.titulo),
+        ),
+      );
     }
-    await _c.poner(
-      Serie(
-        id: '${DateTime.now().microsecondsSinceEpoch}',
-        titulo: f.titulo,
-        editorial: f.editorial,
-        quiero: {tomo},
-        cartel: widget.caratulas?.de(f.titulo),
-      ),
+    if (!serie.quiero.contains(tomo)) {
+      return _c.querer(serie.id, tomo, quiero: true);
+    }
+    avisar(
+      context,
+      'Ya no buscas ${f.titulo} $tomo',
+      deshacer: () => _c.reponer(serie, tomo),
     );
+    await _c.dejarDeBuscar(serie.id, tomo);
   }
 
   @override
@@ -159,11 +162,11 @@ class _NovedadesState extends State<Novedades> {
   /// La de su primer tomo y, si no se sabe, la que se encuentre por el título.
   String? _caratula(FichaCatalogo f) =>
       f.portada ??
-      _c.serieComo(f.titulo, f.editorial)?.caratula ??
+      _c.series.where(f.es).firstOrNull?.caratula ??
       widget.caratulas?.de(f.titulo);
 
   Widget _fila(FichaCatalogo f, Lanzamiento l) {
-    final mia = _c.serieComo(f.titulo, f.editorial);
+    final mia = _c.series.where(f.es).firstOrNull;
     final tengo = mia?.tengo.contains(l.tomo) ?? false;
     final quiero = mia?.quiero.contains(l.tomo) ?? false;
     final unico = f.total == 1;
@@ -182,14 +185,13 @@ class _NovedadesState extends State<Novedades> {
       ),
       subtitle: Text(
         [
-          f.editorial,
-          diaYMes(l.fecha),
+          '${f.editorial}, ${diaYMes(l.fecha)}',
           if (l.precio != null) escribirPrecio(l.precio!),
           if (tengo)
-            'lo tienes'
+            'Lo tienes'
           else if (mia != null && !mia.soloBuscada)
-            'la sigues',
-        ].join(', '),
+            'La sigues',
+        ].join('. '),
       ),
       trailing: tengo
           ? null
@@ -208,7 +210,7 @@ class _NovedadesState extends State<Novedades> {
         MangaEncontrado(
           titulo: f.titulo,
           editorial: f.editorial,
-          publicados: f.publicados,
+          publicados: f.publicadosA(_c.hoy),
           portadas: f.portadas,
           cartel: mia?.cartel ?? widget.caratulas?.de(f.titulo),
         ),

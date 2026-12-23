@@ -325,6 +325,9 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
   String? _errorSerie;
   String? _errorTomo;
 
+  /// El número que ha puesto la app, no el usuario.
+  String? _propuesto;
+
   /// Se rellena a mano, aunque se sepa qué libro es.
   bool _aMano = false;
 
@@ -354,7 +357,7 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
     String? fallo;
     try {
       pista =
-          buscarEnCatalogo(widget.isbn, _c.catalogo.fichas) ??
+          buscarEnCatalogo(widget.isbn, _c.catalogo, _c.series) ??
           await widget.buscar(widget.isbn, _c.series);
     } on ErrorBusqueda catch (e) {
       fallo = e.mensaje;
@@ -381,9 +384,9 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
   void _elegir(Serie? serie) => setState(() {
     _serie = serie;
     _errorSerie = null;
-    if (serie != null && _tomo.text.isEmpty) {
+    if (serie != null && (_tomo.text.isEmpty || _tomo.text == _propuesto)) {
       // Lo más normal es estar mirando el que toca.
-      _tomo.text = '${serie.ultimoMio + 1}';
+      _tomo.text = _propuesto = '${serie.ultimoMio + 1}';
     }
   });
 
@@ -422,9 +425,11 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
         titulo: pista.edicion.titulo,
         editorial: pista.edicion.editorial,
         quiero: comprado ? const {} : {n},
-        isbns: {..._codigos(pista), widget.isbn: n},
+        soloBuscada: !comprado,
+        isbns: {widget.isbn: n},
       ),
     );
+    await _c.aprenderIsbns(id, _codigos(pista));
     if (comprado) await _comprar(id, n);
   }
 

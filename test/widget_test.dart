@@ -24,7 +24,7 @@ void main() {
     await t.pumpWidget(m.app);
     expect(find.text('Aún no hay series'), findsOneWidget);
 
-    await t.tap(find.text('Añadir manga'));
+    await t.tap(find.byTooltip('Añadir manga'));
     await t.pumpAndSettle();
     await t.tap(find.text('Añadir a mano'));
     await t.pumpAndSettle();
@@ -130,6 +130,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('No conozco este tomo'), findsOneWidget);
     expect(c.buscarIsbn('9780000000002'), isNull);
+    // Y aunque se vuelva a aprender, ya ha dicho que no.
+    await c.aprenderIsbns('1', {'9780000000002': 1});
+    await t.pumpAndSettle();
+    expect(c.buscarIsbn('9780000000002'), isNull);
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();
     expect(find.text('Elige la serie'), findsOneWidget);
@@ -209,7 +213,7 @@ void main() {
     await t.pumpWidget(m.app);
     await t.tap(find.text('Anime'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Añadir anime'));
+    await t.tap(find.byTooltip('Añadir anime'));
     await t.pumpAndSettle();
     await t.tap(find.text('Añadir a mano'));
     await t.pumpAndSettle();

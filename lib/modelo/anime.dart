@@ -138,10 +138,15 @@ class Anime {
         // Quien ha visto parte de la tercera ha visto las dos primeras.
         ? (otra.vistos == 0 ? 0 : antesDe(i) + otra.vistos)
         : otra.vistos;
+    final visto = suyos > vistos ? suyos : vistos;
     return copia(
-      vistos: suyos > vistos ? suyos : vistos,
+      vistos: visto,
       nota: () => nota ?? otra.nota,
-      estado: otra.estado == EstadoAnime.viendo ? otra.estado : null,
+      estado:
+          otra.estado == EstadoAnime.viendo ||
+              (estado == EstadoAnime.pendiente && visto > 0)
+          ? EstadoAnime.viendo
+          : null,
     );
   }
 

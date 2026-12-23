@@ -160,7 +160,11 @@ class Caratulas extends ChangeNotifier {
         if (_cerrado) return;
         _sueltas[normalizar(titulo)] = url ?? '';
         _pedidas.remove(titulo);
-        await _prefs.setString(_claveSueltas, jsonEncode(_sueltas));
+        // Las que no se encuentran, solo hasta cerrar la app: puede que mañana sí.
+        await _prefs.setString(
+          _claveSueltas,
+          jsonEncode({..._sueltas}..removeWhere((_, url) => url.isEmpty)),
+        );
         notifyListeners();
       }
     } finally {

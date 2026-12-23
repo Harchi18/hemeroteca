@@ -1,6 +1,6 @@
 import '../modelo/serie.dart';
 import 'bne.dart';
-import 'catalogo.dart' show FichaCatalogo, normalizar;
+import 'catalogo.dart' show Catalogo, normalizar;
 import 'manga_updates.dart' show variantes;
 
 /// Lo que se ha averiguado de un código desconocido.
@@ -15,21 +15,18 @@ class Pista {
 }
 
 /// Lo que dice el catálogo de la app, sin salir a internet.
-Pista? buscarEnCatalogo(String isbn, List<FichaCatalogo> fichas) {
-  for (final f in fichas) {
-    final codigos = f.codigos;
-    if (codigos[isbn] case final tomo?) {
-      return Pista(
-        edicion: EdicionBne(
-          titulo: f.titulo,
-          editorial: f.editorial,
-          codigos: codigos,
-        ),
-        tomo: tomo,
-      );
-    }
-  }
-  return null;
+Pista? buscarEnCatalogo(String isbn, Catalogo catalogo, List<Serie> series) {
+  final f = catalogo.conIsbn(isbn);
+  if (f == null) return null;
+  return Pista(
+    edicion: EdicionBne(
+      titulo: f.titulo,
+      editorial: f.editorial,
+      codigos: f.codigos,
+    ),
+    serie: series.where(f.es).firstOrNull,
+    tomo: f.codigos[isbn],
+  );
 }
 
 /// Pregunta a la Biblioteca Nacional qué libro es. Null si no lo conoce;
@@ -60,20 +57,13 @@ Pista pistaDe(EdicionBne e, String isbn, List<Serie> series) {
   );
 }
 
-/// Tu serie con ese título, contando que la española lleve coletilla:
-/// «Kagurabachi (Edición especial)».
+/// Tu serie con ese título, aunque el tuyo lleve la edición detrás:
+/// «Kagurabachi (Edición especial)». Al revés no: el libro «Boruto: Two Blue
+/// Vortex» no es de tu serie «Boruto».
 Serie? serieLlamada(String titulo, List<Serie> series) {
-  for (final t in variantes(titulo)) {
-    for (final s in series) {
-      if (normalizar(s.titulo) == normalizar(t)) return s;
-    }
-  }
-  final entero = normalizar(titulo);
-  for (final s in series) {
-    // Solo la primera variante es el título entero de la tuya.
-    if (variantes(s.titulo).skip(1).any((v) => normalizar(v) == entero)) {
-      return s;
-    }
-  }
-  return null;
+  final n = normalizar(titulo);
+  return series.where((s) => normalizar(s.titulo) == n).firstOrNull ??
+      series
+          .where((s) => variantes(s.titulo).any((v) => normalizar(v) == n))
+          .firstOrNull;
 }

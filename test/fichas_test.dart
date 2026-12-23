@@ -108,6 +108,55 @@ void main() {
     });
   });
 
+  test('el subtítulo distingue series', () async {
+    String registro(String a, String? b, String isbn) => _registro([
+      ('020', {'a': isbn, 'q': 'v. 1'}),
+      ('245', {'a': a, 'b': ?b}),
+      ('264', {'b': 'Planeta Cómic'}),
+      ('655', {'a': 'Mangas'}),
+    ]);
+    final bne = BibliotecaNacional(
+      cliente: MockClient(
+        (_) async => _bne([
+          registro('Boruto /', null, '9788467900002'),
+          registro('Boruto :', 'two blue vortex /', '9780000000019'),
+        ]),
+      ),
+    );
+    final todas = await bne.porTitulo('boruto');
+    Map<String, int> de(String titulo) => codigosDe(
+      todas,
+      titulo: titulo,
+      editorial: 'Planeta',
+      tomoUnico: false,
+    );
+    expect(de('Boruto').keys, ['9788467900002']);
+    expect(de('Boruto: Two Blue Vortex').keys, ['9780000000019']);
+    // Y el libro de una no es de la otra.
+    const mia = Serie(id: '1', titulo: 'Boruto', editorial: 'Planeta');
+    expect(pistaDe(todas.last, '9780000000019', [mia]).serie, isNull);
+  });
+
+  test('una serie con otro nombre recibe su ficha del catálogo', () async {
+    final c = (await Mundo.nuevo()).coleccion;
+    await c.poner(const Serie(id: '1', titulo: 'Ajin', tengo: {1}));
+    await c.usarCatalogo(
+      const Catalogo([
+        FichaCatalogo(
+          titulo: 'Ajin: Semihumano',
+          alias: ['Ajin'],
+          editorial: 'Norma',
+          publicados: 17,
+          isbns: {'9788467900002': 2},
+        ),
+      ]),
+    );
+    expect(c.porId('1')!.publicados, 17);
+    expect(c.serieComo('Ajin: Semihumano', 'Norma')!.id, '1');
+    final p = buscarEnCatalogo('9788467900002', c.catalogo, c.series);
+    expect((p!.serie!.id, p.tomo), ('1', 2));
+  });
+
   test('las cifras del código tienen que cuadrar', () {
     expect(isbnValido('9791387779290'), isTrue);
     expect(isbnValido('9791387779291'), isFalse);
@@ -239,6 +288,25 @@ void main() {
       expect(r.quiero, {3, 4});
     });
 
+    test('la serie que cambia de id sigue en su lista', () {
+      const l = Lista(id: 'l', nombre: 'Favoritos', series: {'a'});
+      final r = fusionar(
+        base: sinDatos,
+        mia: (
+          const [Serie(id: 'a', titulo: 'X', quiero: {2})],
+          const [],
+          const [l],
+        ),
+        otra: (
+          const [Serie(id: 'b', titulo: 'x', tengo: {2})],
+          const [],
+          const [],
+        ),
+      );
+      expect((r.$1.single.id, r.$1.single.quiero), ('b', isEmpty));
+      expect(r.$3.single.series, {'b'});
+    });
+
     test('las listas se juntan sin perder nada', () {
       Datos d(List<Lista> l) => (const [], const [], l);
       Lista l(Set<String> series) =>
@@ -261,7 +329,7 @@ void main() {
 
   test('dejar de buscar quita la serie si solo estaba por eso', () async {
     final c = (await Mundo.nuevo()).coleccion;
-    await c.poner(const Serie(id: '1', titulo: 'A', quiero: {3}));
+    await c.poner(const Serie(id: '1', titulo: 'A', quiero: {3}, soloBuscada: true));
     await c.poner(const Serie(id: '2', titulo: 'B', tengo: {1}, quiero: {3}));
     final antes = c.porId('1')!;
     await c.dejarDeBuscar('1', 3);
@@ -333,7 +401,7 @@ void main() {
     await t.pumpWidget(m.app);
     await t.tap(find.text('Novedades'));
     await t.pumpAndSettle();
-    expect(find.text('Norma, 21 de diciembre, 9,50 €'), findsOneWidget);
+    expect(find.text('Norma, 21 de diciembre. 9,50 €'), findsOneWidget);
     await t.tap(find.byTooltip('Buscar Prueba 7'));
     await t.pumpAndSettle();
     await t.tap(find.text('Comprar'));

@@ -39,6 +39,9 @@
   },
   {
    "titulo": "Ajin: Semihumano",
+   "alias": [
+    "Ajin"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 17,
    "total": 17,
@@ -107,6 +110,9 @@
   },
   {
    "titulo": "Aoha Ride",
+   "alias": [
+    "Ao Haru Ride"
+   ],
    "editorial": "Ivrea",
    "publicados": 13,
    "total": 13,
@@ -155,6 +161,9 @@
   },
   {
    "titulo": "A Silent Voice",
+   "alias": [
+    "Koe no Katachi"
+   ],
    "editorial": "Milky Way Ediciones",
    "publicados": 7,
    "total": 7,
@@ -171,6 +180,9 @@
   },
   {
    "titulo": "Assassination Classroom",
+   "alias": [
+    "Ansatsu Kyoushitsu"
+   ],
    "editorial": "Panini Manga",
    "publicados": 21,
    "total": 21,
@@ -199,6 +211,10 @@
   },
   {
    "titulo": "Ataque a los titanes",
+   "alias": [
+    "Attack on Titan",
+    "Shingeki no Kyojin"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 34,
    "total": 34,
@@ -242,6 +258,10 @@
   },
   {
    "titulo": "Atelier of Witch Hat",
+   "alias": [
+    "Witch Hat Atelier",
+    "Tongari Boushi no Atelier"
+   ],
    "editorial": "Milky Way Ediciones",
    "publicados": 15,
    "total": null,
@@ -356,6 +376,9 @@
   },
   {
    "titulo": "Black Butler",
+   "alias": [
+    "Kuroshitsuji"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 35,
    "total": null,
@@ -497,6 +520,9 @@
   },
   {
    "titulo": "Blue Exorcist",
+   "alias": [
+    "Ao no Exorcist"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 33,
    "total": null,
@@ -693,6 +719,10 @@
   },
   {
    "titulo": "Buenas noches, Punpun",
+   "alias": [
+    "Oyasumi Punpun",
+    "Goodnight Punpun"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 13,
    "total": 13,
@@ -1126,6 +1156,10 @@
   },
   {
    "titulo": "El pecado original de Takopi",
+   "alias": [
+    "Takopi's Original Sin",
+    "Takopii no Genzai"
+   ],
    "editorial": "Distrito Manga",
    "publicados": 2,
    "total": 2,
@@ -1237,6 +1271,10 @@
   },
   {
    "titulo": "Frieren",
+   "alias": [
+    "Sousou no Frieren",
+    "Frieren: Beyond Journey's End"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 15,
    "total": null,
@@ -1424,6 +1462,11 @@
   },
   {
    "titulo": "Guardianes de la noche",
+   "alias": [
+    "Kimetsu no Yaiba",
+    "Demon Slayer",
+    "Guardianes de la noche: Kimetsu no Yaiba"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 23,
    "total": 23,
@@ -1739,6 +1782,9 @@
   },
   {
    "titulo": "Jigokuraku",
+   "alias": [
+    "Hell's Paradise"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 13,
    "total": 13,
@@ -1778,6 +1824,9 @@
   },
   {
    "titulo": "Jujutsu Kaisen - Guerra de Hechiceros",
+   "alias": [
+    "Jujutsu Kaisen"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 30,
    "total": 30,
@@ -1841,6 +1890,9 @@
   },
   {
    "titulo": "Kaguya-sama: Love is War",
+   "alias": [
+    "Kaguya-sama wa Kokurasetai"
+   ],
    "editorial": "Ivrea",
    "publicados": 28,
    "total": 28,
@@ -1877,6 +1929,9 @@
   },
   {
    "titulo": "Kaiju 8",
+   "alias": [
+    "Kaiju No. 8"
+   ],
    "editorial": "Planeta Cómic",
    "publicados": 16,
    "total": 16,
@@ -1946,6 +2001,10 @@
   },
   {
    "titulo": "Kiyoshi el exorcista",
+   "alias": [
+    "Kiyoshi the Exorcist",
+    "Kiyoshi, el exorcista"
+   ],
    "editorial": "Distrito Manga",
    "publicados": 3,
    "total": null,
@@ -1958,6 +2017,10 @@
   },
   {
    "titulo": "Komi-san no puede comunicarse",
+   "alias": [
+    "Komi Can't Communicate",
+    "Komi-san wa Komyushou desu"
+   ],
    "editorial": "Ivrea",
    "publicados": 18,
    "total": 18,
@@ -2066,6 +2129,9 @@
   },
   {
    "titulo": "Llegando a ti",
+   "alias": [
+    "Kimi ni Todoke"
+   ],
    "editorial": "Planeta Cómic",
    "publicados": 25,
    "total": null,
@@ -2117,6 +2183,10 @@
   },
   {
    "titulo": "Los apuntes de Vanitas",
+   "alias": [
+    "The Case Study of Vanitas",
+    "Vanitas no Carte"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 11,
    "total": null,
@@ -2137,6 +2207,10 @@
   },
   {
    "titulo": "Los diarios de la boticaria",
+   "alias": [
+    "The Apothecary Diaries",
+    "Kusuriya no Hitorigoto"
+   ],
    "editorial": "Devir",
    "publicados": 15,
    "total": null,
@@ -2437,6 +2511,9 @@
   },
   {
    "titulo": "My Hero Academia",
+   "alias": [
+    "Boku no Hero Academia"
+   ],
    "editorial": "Planeta Cómic",
    "publicados": 42,
    "total": 42,
@@ -3208,6 +3285,9 @@
   },
   {
    "titulo": "Slam Dunk New Edition",
+   "alias": [
+    "Slam Dunk"
+   ],
    "editorial": "Ivrea",
    "publicados": 20,
    "total": 20,
@@ -3489,6 +3569,9 @@
   },
   {
    "titulo": "The Promised Neverland",
+   "alias": [
+    "Yakusoku no Neverland"
+   ],
    "editorial": "Norma Editorial",
    "publicados": 20,
    "total": 20,
@@ -3602,6 +3685,10 @@
   },
   {
    "titulo": "Tragones y mazmorras",
+   "alias": [
+    "Dungeon Meshi",
+    "Delicious in Dungeon"
+   ],
    "editorial": "Milky Way Ediciones",
    "publicados": 14,
    "total": 14,
@@ -3805,6 +3892,9 @@
   },
   {
    "titulo": "Your Lie in April",
+   "alias": [
+    "Shigatsu wa Kimi no Uso"
+   ],
    "editorial": "Milky Way Ediciones",
    "publicados": 11,
    "total": 11,

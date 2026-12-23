@@ -57,32 +57,42 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     final antes = _c.animeComo(a);
     if (antes?.estado == estado) return _abrir(antes!, _vuelo(a));
     final id = antes?.id ?? '${DateTime.now().microsecondsSinceEpoch}';
+    // Temporadas que estaban sueltas y se junten con esta.
+    final recogidas = <Anime>[];
     avisar(
       context,
       estado == EstadoAnime.vista
           ? '${a.titulo}, vista'
           : '${a.titulo}, en tus pendientes',
-      deshacer: () =>
-          antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
+      deshacer: () async {
+        if (antes != null) return _c.desmarcarAnime(antes);
+        await _c.quitarAnime(id);
+        for (final x in recogidas) {
+          await _c.ponerAnime(x);
+        }
+      },
     );
     await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
     // Al buscar no salen todas las temporadas, y hacen falta para «vista».
-    if (antes == null && a.tipo == TipoAnime.serie) await _completar(id);
+    if (a.tipo == TipoAnime.serie && (antes?.temporadas.isEmpty ?? true)) {
+      recogidas.addAll(await _completar(id));
+    }
   }
 
-  Future<void> _completar(String id) async {
+  Future<List<Anime>> _completar(String id) async {
     final a = _c.animePorId(id);
-    if (a == null) return;
+    if (a == null) return const [];
     _pendientes++;
     try {
-      await _c.completarAnime(a, await _fuente.completar(a));
+      final recogidas = await _c.completarAnime(a, await _fuente.completar(a));
       // «Ya la he visto» es entera, con las temporadas que no salían.
       final ahora = _c.animePorId(id);
       if (ahora != null && ahora.nuevos > 0 && ahora.vistos == a.vistos) {
         await _c.ponerAnime(ahora.conEstado(EstadoAnime.vista));
       }
+      return recogidas;
     } catch (_) {
-      // Se completará solo la próxima vez que se abra la app.
+      return const []; // Se completará solo cuando se abra la app.
     } finally {
       _pendientes--;
       if (!mounted) _cerrar();

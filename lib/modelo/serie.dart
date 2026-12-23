@@ -49,7 +49,12 @@ class Lanzamiento {
 
 /// Qué comprar de una serie, ya decidido.
 class Compra {
-  const Compra({required this.huecos, this.siguiente, this.enEspera});
+  const Compra({
+    required this.huecos,
+    this.siguiente,
+    this.enEspera,
+    this.seguro = true,
+  });
 
   /// Tomos que faltan por debajo del último que tienes.
   final List<int> huecos;
@@ -59,6 +64,9 @@ class Compra {
 
   /// El tomo que toca, pero que aún no ha salido.
   final Lanzamiento? enEspera;
+
+  /// Consta que [siguiente] ya ha salido. Si no, solo se supone.
+  final bool seguro;
 
   bool get hayAlgo => huecos.isNotEmpty || siguiente != null;
 }
@@ -82,6 +90,8 @@ class Serie {
     this.sitio = '',
     this.cartelMio = false,
     this.isbnsCatalogo = const {},
+    this.ajenos = const {},
+    this.soloBuscada = false,
   });
 
   final String id;
@@ -118,14 +128,21 @@ class Serie {
   /// La carátula la ha elegido el usuario: no se cambia por otra.
   final bool cartelMio;
 
-  /// Los que trae el catálogo. No se guardan: los pone él cada vez.
+  /// Los que trae el catálogo o se aprenden de la Biblioteca Nacional. No van
+  /// en la copia: no son del usuario.
   final Map<String, int> isbnsCatalogo;
+
+  /// Códigos que el usuario ha dicho que no son de esta serie.
+  final Set<String> ajenos;
+
+  /// Está solo porque busca algún tomo: no se cuenta como suya.
+  final bool soloBuscada;
 
   /// Un tomo reimpreso puede tener más de uno.
   Set<String> isbnsDe(int tomo) => {
     ?lanzamientoDe(tomo)?.isbn,
     for (final e in isbnsCatalogo.entries)
-      if (e.value == tomo) e.key,
+      if (e.value == tomo && !ajenos.contains(e.key)) e.key,
     for (final e in isbns.entries)
       if (e.value == tomo) e.key,
   };
@@ -134,9 +151,11 @@ class Serie {
   String? portadaDe(int tomo) =>
       fichas[tomo]?.portada ?? portadaIsbn(isbnsDe(tomo).firstOrNull);
 
-  /// La de otra tirada, por si la primera no existe.
-  String? otraPortadaDe(int tomo) =>
-      portadaIsbn(isbnsDe(tomo).elementAtOrNull(1));
+  /// Otra, por si esa no existe: la de otra tirada o, si es una foto hecha con
+  /// otro móvil, la de siempre.
+  String? otraPortadaDe(int tomo) => portadaIsbn(
+    isbnsDe(tomo).elementAtOrNull(fichas[tomo]?.portada == null ? 1 : 0),
+  );
 
   /// La cara de la serie: la elegida o la de su primer tomo. [cartel] es de
   /// donde sea, y a veces de un tomo que aquí ni ha salido.
@@ -144,9 +163,6 @@ class Serie {
 
   /// De los que tienes, los que te faltan por leer, en orden.
   List<int> get porLeer => tengo.difference(leidos).toList()..sort();
-
-  /// Solo está apuntada para comprarla.
-  bool get soloBuscada => tengo.isEmpty && quiero.isNotEmpty;
 
   double? precioDe(int tomo) =>
       fichas[tomo]?.precio ?? lanzamientoDe(tomo)?.precio ?? precio;
@@ -178,13 +194,18 @@ class Serie {
           ? Compra(huecos: huecos, siguiente: toca)
           : Compra(huecos: huecos, enEspera: salida);
     }
-    if (publicados != null && toca > publicados!) return Compra(huecos: huecos);
-    return Compra(huecos: huecos, siguiente: toca);
+    // Si ya hay uno posterior en las tiendas, este también.
+    final consta =
+        (publicados ?? 0) >= toca ||
+        lanzamientos.any((l) => l.tomo > toca && l.haSalido(hoy));
+    if (publicados != null && !consta) return Compra(huecos: huecos);
+    return Compra(huecos: huecos, siguiente: toca, seguro: consta);
   }
 
   /// Con las prisas de la tienda se marca lo que no es: esto quita un código
   /// mal asociado.
-  Serie sinIsbn(String isbn) => copia(isbns: {...isbns}..remove(isbn));
+  Serie sinIsbn(String isbn) =>
+      copia(isbns: {...isbns}..remove(isbn), ajenos: {...ajenos, isbn});
 
   /// Algunas empiezan en el cero.
   int get primerTomo => tengo.contains(0) || isbnsDe(0).isNotEmpty ? 0 : 1;
@@ -194,15 +215,15 @@ class Serie {
   int get tomosVisibles => [
     ultimoMio,
     ?publicados,
-    if (publicados == null) total ?? ultimoMio + 1,
+    if (publicados == null) ...[total ?? ultimoMio + 1, ...isbns.values],
     ...quiero,
-    ...isbns.values,
     for (final l in lanzamientos) l.tomo,
   ].reduce((a, b) => a > b ? a : b);
 
   int? tomoConIsbn(String isbn) {
     final guardado = isbns[isbn];
     if (guardado != null) return guardado;
+    if (ajenos.contains(isbn)) return null;
     for (final l in lanzamientos) {
       if (l.isbn == isbn) return l.tomo;
     }
@@ -226,6 +247,8 @@ class Serie {
     String? sitio,
     bool? cartelMio,
     Map<String, int>? isbnsCatalogo,
+    Set<String>? ajenos,
+    bool? soloBuscada,
   }) => Serie(
     id: id,
     titulo: titulo ?? this.titulo,
@@ -246,6 +269,8 @@ class Serie {
     sitio: sitio ?? this.sitio,
     cartelMio: cartelMio ?? this.cartelMio,
     isbnsCatalogo: isbnsCatalogo ?? this.isbnsCatalogo,
+    ajenos: ajenos ?? this.ajenos,
+    soloBuscada: soloBuscada ?? this.soloBuscada,
   );
 
   factory Serie.desdeJson(Map<String, dynamic> j) => Serie(
@@ -276,6 +301,8 @@ class Serie {
     precio: (j['precio'] as num?)?.toDouble(),
     sitio: j['sitio'] as String? ?? '',
     cartelMio: j['cartelMio'] as bool? ?? false,
+    ajenos: {...(j['ajenos'] as List? ?? const []).cast<String>()},
+    soloBuscada: j['soloBuscada'] as bool? ?? false,
   );
 
   Map<String, dynamic> aJson() => {
@@ -296,6 +323,8 @@ class Serie {
     if (precio != null) 'precio': precio,
     if (sitio.isNotEmpty) 'sitio': sitio,
     if (cartelMio) 'cartelMio': true,
+    if (ajenos.isNotEmpty) 'ajenos': ajenos.toList()..sort(),
+    if (soloBuscada) 'soloBuscada': true,
   };
 
   Map<String, dynamic> get _fichasUtiles => {

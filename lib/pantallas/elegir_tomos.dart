@@ -43,10 +43,7 @@ class _ElegirTomosState extends State<ElegirTomos> {
   final _tengo = <int>{};
 
   /// Los que han salido en España, si se sabe.
-  late final int? _publicados = switch (widget.manga.publicados) {
-    final n? when n > 0 => n,
-    _ => null,
-  };
+  int? get _publicados => widget.manga.publicados;
   late Map<int, String> _portadas = widget.manga.portadas;
 
   /// Los que se han pedido de más.
@@ -64,7 +61,8 @@ class _ElegirTomosState extends State<ElegirTomos> {
       setState(() {
         _total = n;
         // Si ya ha marcado más allá, o aquí hay más, su edición es otra.
-        _termina = n >= _maximo && n >= (_publicados ?? 0);
+        // Que haya acabado en Japón no quiere decir que aquí esté entera.
+        _termina = n == 1 || n == _publicados;
         _siEsUnico();
       });
     }, onError: (_) {});
@@ -143,132 +141,140 @@ class _ElegirTomosState extends State<ElegirTomos> {
     final gris = t.colorScheme.onSurfaceVariant;
     return Scaffold(
       appBar: AppBar(title: const Text('Tus tomos')),
-      body: CustomScrollView(slivers: [
-        for (final trozo in [
-        SliverList.list(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Portada(
-                titulo: m.titulo,
-                cartel: _portadas[1] ?? m.cartel,
-                previa: m.miniatura,
-                respaldo: m.cartel,
-                ancho: 112,
-                vuelo: m.vuelo,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
+      body: CustomScrollView(
+        slivers: [
+          for (final trozo in [
+            SliverList.list(
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        m.titulo,
-                        style: const TextStyle(
-                          fontFamily: letraRotulo,
-                          fontSize: 21,
-                          height: 1.2,
-                        ),
-                      ),
+                    Portada(
+                      titulo: m.titulo,
+                      cartel: _portadas[1] ?? m.cartel,
+                      previa: m.miniatura,
+                      respaldo: m.cartel,
+                      ancho: 112,
+                      vuelo: m.vuelo,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      [
-                        if (m.editorial.isNotEmpty) m.editorial,
-                        if (m.anio != null) '${m.anio}',
-                      ].join(', '),
-                      style: t.textTheme.bodyLarge?.copyWith(color: gris),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              m.titulo,
+                              style: const TextStyle(
+                                fontFamily: letraRotulo,
+                                fontSize: 21,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if (m.editorial.isNotEmpty) m.editorial,
+                              if (m.anio != null) '${m.anio}',
+                            ].join(', '),
+                            style: t.textTheme.bodyLarge?.copyWith(color: gris),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          // Si aquí ya han salido todos, no hay nada que preguntar.
-          if (_total case final n? when n != _publicados)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  n == 1 ? 'Es un tomo único' : 'La serie tiene $n tomos',
-                ),
-                subtitle: const Text(
-                  'Ya terminada en Japón. Quítalo si tu edición es distinta.',
-                ),
-                value: _termina,
-                onChanged: _tengo.any((x) => x > n)
-                    ? null
-                    : (si) => setState(() => _termina = si),
-              ),
-            ),
-          const SizedBox(height: 24),
-          Text(
-            _tengo.isEmpty
-                ? 'Toca el último tomo que tienes'
-                : _visibles == 1
-                ? 'Tócalo si no lo tienes'
-                : 'Si te falta alguno, tócalo',
-            style: t.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (_publicados != null || !_termina)
-            Text(switch (_publicados) {
-              null => 'No sé cuántos han salido en España.',
-              1 => 'En España ha salido 1 tomo.',
-              final n => 'En España han salido $n tomos.',
-            }, style: t.textTheme.bodyMedium?.copyWith(color: gris)),
-          const SizedBox(height: 12),
-          ]),
-          if (_portadas.isEmpty)
-            SliverToBoxAdapter(child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var n = 1; n <= _visibles; n++)
-                  Tomo(
-                    numero: n,
-                    titulo: m.titulo,
-                    tengo: _tengo.contains(n),
-                    retraso: _retraso(n),
-                    alTocar: () => _tocar(n),
+                // Si aquí ya han salido todos, no hay nada que preguntar.
+                if (_total case final n? when n != _publicados)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        n == 1 ? 'Es un tomo único' : 'En España también son $n',
+                      ),
+                      subtitle: const Text(
+                        'En Japón ya ha acabado. Actívalo si tu edición tiene los mismos.',
+                      ),
+                      value: _termina,
+                      onChanged: _tengo.any((x) => x > n)
+                          ? null
+                          : (si) => setState(() => _termina = si),
+                    ),
                   ),
+                const SizedBox(height: 24),
+                Text(
+                  _tengo.isEmpty
+                      ? 'Toca el último tomo que tienes'
+                      : _visibles == 1
+                      ? 'Tócalo si no lo tienes'
+                      : 'Si te falta alguno, tócalo',
+                  style: t.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (!(_termina && _publicados == null))
+                  Text(switch (_publicados) {
+                    null => 'No sé cuántos han salido en España.',
+                    0 => 'Todavía no ha salido en España.',
+              1 => 'En España ha salido 1 tomo.',
+                    final n => 'En España han salido $n tomos.',
+                  }, style: t.textTheme.bodyMedium?.copyWith(color: gris)),
+                const SizedBox(height: 12),
               ],
-            ))
-          else
-            _conPortadas(m),
-          SliverList.list(children: [
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (_visibles < (_termina ? _total! : maximoTomo))
-                TextButton(
-                  onPressed: () => setState(() => _extra += _tanda),
-                  child: const Text('Ver más tomos'),
+            ),
+            if (_portadas.isEmpty)
+              SliverToBoxAdapter(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var n = 1; n <= _visibles; n++)
+                      Tomo(
+                        numero: n,
+                        titulo: m.titulo,
+                        tengo: _tengo.contains(n),
+                        retraso: _retraso(n),
+                        alTocar: () => _tocar(n),
+                      ),
+                  ],
                 ),
-              if (_tengo.isNotEmpty)
-                TextButton(
-                  onPressed: () => setState(() {
-                    _tocado = true;
-                    _tengo.clear();
-                  }),
-                  child: const Text('Empezar de cero'),
+              )
+            else
+              _conPortadas(m),
+            SliverList.list(
+              children: [
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (_visibles < (_termina ? _total! : maximoTomo))
+                      TextButton(
+                        onPressed: () => setState(() => _extra += _tanda),
+                        child: const Text('Ver más tomos'),
+                      ),
+                    if (_tengo.isNotEmpty)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _tocado = true;
+                          _tengo.clear();
+                        }),
+                        child: const Text('Empezar de cero'),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 24),
-        ]),
-        ])
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: trozo,
-          ),
-      ]),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ])
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: trozo,
+            ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

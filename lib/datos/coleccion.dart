@@ -47,6 +47,7 @@ class Coleccion extends ChangeNotifier {
   Coleccion(this._prefs, {DateTime Function()? ahora})
     : _ahora = ahora ?? DateTime.now {
     _ilegibles = _prefs.getString(_claveIlegible);
+    _leerAprendidos();
     final guardado = _prefs.getString(_clave);
     if (guardado == null) return;
     try {
@@ -61,7 +62,8 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
-  static const _claveAnimes = 'animesAlDia2';
+  static const _claveAnimes = 'animesAlDia3';
+  static const _claveAprendidos = 'codigosAprendidos';
 
   /// Sube cuando hay datos nuevos (la 2, carátulas; la 3, fichas de tomo,
   /// buscados y listas). Una app vieja los perdería al guardar: con el número
@@ -127,7 +129,7 @@ class Coleccion extends ChangeNotifier {
   Serie? porId(String id) => _series.where((s) => s.id == id).firstOrNull;
 
   Future<void> poner(Serie serie) {
-    final completa = catalogo.aplicar(serie);
+    final completa = _completar(serie);
     final i = _series.indexWhere((s) => s.id == serie.id);
     if (i < 0) {
       _series.add(completa);
@@ -135,6 +137,27 @@ class Coleccion extends ChangeNotifier {
       _series[i] = completa;
     }
     return _guardar();
+  }
+
+  /// La serie con lo que saben de ella el catálogo y la Biblioteca Nacional.
+  Serie _completar(Serie s) {
+    final aprendidos = _aprendidos[s.id];
+    final suyos =
+        aprendidos != null && aprendidos.$1 == '${s.titulo} ${s.editorial}'
+        ? {
+            for (final MapEntry(key: isbn, value: tomo)
+                in aprendidos.$2.entries)
+              // Lo que diga el catálogo va por delante.
+              if (catalogo.conIsbn(isbn) == null) isbn: tomo,
+          }
+        : const <String, int>{};
+    return catalogo.aplicar(
+      s.copia(
+        isbnsCatalogo: suyos,
+        quiero: s.quiero.difference(s.tengo),
+        soloBuscada: s.soloBuscada && s.tengo.isEmpty,
+      ),
+    );
   }
 
   /// Cambia una serie partiendo siempre de como está ahora mismo, no de la
@@ -200,9 +223,8 @@ class Coleccion extends ChangeNotifier {
     if (s == null) return;
     final suelta =
         s.soloBuscada &&
-        s.quiero.length == 1 &&
-        s.quiero.contains(tomo) &&
-        s.leidos.isEmpty &&
+        s.quiero.difference({tomo}).isEmpty &&
+        s.fichas.isEmpty &&
         !_listas.any((l) => l.series.contains(id));
     await (suelta ? quitar(id) : querer(id, tomo, quiero: false));
   }
@@ -272,13 +294,19 @@ class Coleccion extends ChangeNotifier {
   );
 
   /// Si ya la tiene, la del catálogo o la de otra edición con el mismo nombre.
-  Serie? serieComo(String titulo, String editorial) => _series
-      .where(
-        (s) =>
-            normalizar(s.titulo) == normalizar(titulo) &&
-            mismaEditorial(s.editorial, editorial),
-      )
-      .firstOrNull;
+  Serie? serieComo(String titulo, String editorial) {
+    final buscada = Serie(id: '', titulo: titulo, editorial: editorial);
+    // «Ajin» y «Ajin: Semihumano» son la misma ficha del catálogo.
+    final ficha = catalogo.fichaDe(buscada);
+    return _series
+        .where(
+          (s) =>
+              (normalizar(s.titulo) == normalizar(titulo) &&
+                  mismaEditorial(s.editorial, editorial)) ||
+              (ficha?.es(s) ?? false),
+        )
+        .firstOrNull;
+  }
 
   /// [mia] si la ha elegido el usuario y no la app.
   Future<void> ponerCaratula(
@@ -296,13 +324,49 @@ class Coleccion extends ChangeNotifier {
   );
 
   Future<void> recordarIsbn(String id, int tomo, String isbn) =>
-      _cambiar(id, (s) => s.copia(isbns: {...s.isbns, isbn: tomo}));
+      _cambiar(
+        id,
+        (s) => s.copia(
+          isbns: {...s.isbns, isbn: tomo},
+          ajenos: {...s.ajenos}..remove(isbn),
+        ),
+      );
 
-  /// Los de una base de datos: lo que asoció el usuario manda.
+  /// `id` -> con qué título y editorial se buscaron, y sus códigos. Se guardan
+  /// aparte: no son del usuario, y si corrige la serie dejan de valer.
+  final _aprendidos = <String, (String, Map<String, int>)>{};
+
+  void _leerAprendidos() {
+    try {
+      final json = jsonDecode(_prefs.getString(_claveAprendidos) ?? '{}');
+      for (final MapEntry(key: id, value: v) in (json as Map).entries) {
+        _aprendidos[id as String] = (
+          v['de'] as String,
+          (v['codigos'] as Map).cast<String, int>(),
+        );
+      }
+    } catch (_) {
+      _aprendidos.clear(); // Ya se volverán a buscar.
+    }
+  }
+
   Future<void> aprenderIsbns(String id, Map<String, int> nuevos) async {
     final s = porId(id);
-    if (s == null || nuevos.keys.every(s.isbns.containsKey)) return;
-    await _cambiar(id, (s) => s.copia(isbns: {...nuevos, ...s.isbns}));
+    if (s == null || nuevos.isEmpty) return;
+    final de = '${s.titulo} ${s.editorial}';
+    final antes = _aprendidos[id];
+    _aprendidos[id] = (de, {if (antes?.$1 == de) ...antes!.$2, ...nuevos});
+    _aprendidos.removeWhere((id, _) => porId(id) == null);
+    _series = [for (final x in _series) x.id == id ? _completar(x) : x];
+    notifyListeners();
+    await _prefs.setString(
+      _claveAprendidos,
+      jsonEncode({
+        for (final MapEntry(key: id, value: (de, codigos))
+            in _aprendidos.entries)
+          id: {'de': de, 'codigos': codigos},
+      }),
+    );
   }
 
   Future<void> olvidarIsbn(String id, String isbn) =>
@@ -318,7 +382,7 @@ class Coleccion extends ChangeNotifier {
 
   Future<void> usarCatalogo(Catalogo nuevo) {
     catalogo = nuevo;
-    _series = [for (final s in _series) nuevo.aplicar(s)];
+    _series = _series.map(_completar).toList();
     return _guardar();
   }
 
@@ -368,15 +432,18 @@ class Coleccion extends ChangeNotifier {
     return _guardar();
   }
 
-  /// Pone al día [id] con lo que ha dicho internet, partiendo de [antes]. Si
-  /// alguna de sus temporadas estaba apuntada aparte, la recoge.
-  Future<void> completarAnime(Anime antes, Anime nuevo) async {
-    if (_ponerAlDia(antes, nuevo)) await _guardar();
+  /// Como las series: siempre desde como está ahora mismo.
+  Future<void> cambiarAnime(String id, Anime Function(Anime) cambio) async {
+    final a = animePorId(id);
+    if (a != null) await ponerAnime(cambio(a));
   }
 
-  bool _ponerAlDia(Anime antes, Anime nuevo) {
+  /// Pone al día un anime con lo que ha dicho internet, partiendo de [antes].
+  /// Si alguna de sus temporadas estaba apuntada aparte, la recoge: devuelve
+  /// las que ha recogido.
+  Future<List<Anime>> completarAnime(Anime antes, Anime nuevo) async {
     final i = _animes.indexWhere((x) => x.id == antes.id);
-    if (i < 0) return false;
+    if (i < 0) return const [];
     final actual = _animes[i];
     // Solo lo de fuera: el usuario puede haber tocado el resto mientras.
     var a = actual.copia(
@@ -403,40 +470,40 @@ class Coleccion extends ChangeNotifier {
               : l,
       ];
     }
-    _animes[_animes.indexWhere((x) => x.id == a.id)] = a.repasada;
-    return true;
+    // Se avisa cada vez, y no al final: una pantalla abierta no puede seguir
+    // enseñando un anime que ya no está.
+    await ponerAnime(a.repasada);
+    return sueltas;
   }
 
   /// Pregunta por episodios nuevos, como mucho una vez al día. [fuenteDe] dice
-  /// a quién preguntar por cada anime, o null si no se puede.
-  Future<void> actualizarAnimes(FuenteAnime? Function(Anime) fuenteDe) async {
+  /// a quién preguntar por cada anime, o null si no se puede. Devuelve false si
+  /// se ha quedado a medias; la próxima vez sigue por donde iba.
+  Future<bool> actualizarAnimes(FuenteAnime? Function(Anime) fuenteDe) async {
     final dia = fechaIso(hoy);
-    if (_prefs.getString(_claveAnimes) == dia) return;
-    final pendientes = [
-      for (final a in _animes)
-        if (a.deInternet &&
-            a.estado != EstadoAnime.dejada &&
-            (a.tipo == TipoAnime.serie || a.estado != EstadoAnime.vista))
-          a,
-    ];
-    var cambios = false;
-    var cortado = false;
-    for (final a in pendientes) {
+    final guardado = _prefs.getStringList(_claveAnimes) ?? const [];
+    final hechos = {if (guardado.firstOrNull == dia) ...guardado.skip(1)};
+    for (final a in [..._animes]) {
+      if (hechos.contains(a.id) ||
+          animePorId(a.id) == null ||
+          !a.deInternet ||
+          a.estado == EstadoAnime.dejada ||
+          (a.tipo == TipoAnime.peli && a.estado == EstadoAnime.vista)) {
+        continue;
+      }
       final fuente = fuenteDe(a);
       if (fuente == null) continue;
-      final Anime nuevo;
       try {
-        nuevo = await fuente.completar(a);
-      } catch (e) {
-        cortado = e is ErrorBusqueda && e.pasajero;
-        if (cortado) break;
-        continue; // Una ficha rota no frena a las demás.
+        await completarAnime(a, await fuente.completar(a));
+      } on ErrorBusqueda catch (e) {
+        if (e.pasajero) return false;
+      } catch (_) {
+        // Una ficha rota no frena a las demás.
       }
-      if (_ponerAlDia(a, nuevo)) cambios = true;
+      hechos.add(a.id);
+      await _prefs.setStringList(_claveAnimes, [dia, ...hechos]);
     }
-    // Sin red se reintenta la próxima vez que se abra la app.
-    if (!cortado) await _prefs.setString(_claveAnimes, dia);
-    if (cambios) await _guardar();
+    return true;
   }
 
   // Listas

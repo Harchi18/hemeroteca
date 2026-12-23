@@ -33,7 +33,7 @@ Future<void> anadirManga(
   final nueva =
       mia?.copia(
         tengo: elegido.tengo,
-        quiero: mia.quiero.difference(elegido.tengo),
+        soloBuscada: false,
         total: () => elegido.total ?? mia.total,
       ) ??
       Serie(

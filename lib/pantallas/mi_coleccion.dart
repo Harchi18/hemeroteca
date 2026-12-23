@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:collection/collection.dart' show mergeSort;
 import 'package:material_ui/material_ui.dart';
 
@@ -210,13 +208,11 @@ class _Serie extends StatelessWidget {
             children: [
               Portada.de(serie, ancho: ancho, vuelo: 'serie-${serie.id}'),
               const SizedBox(height: 6),
-              Barra(
-                valor:
-                    serie.tengo.length /
-                    (serie.total ?? max(serie.publicados ?? 0, serie.ultimoMio))
-                        .clamp(1, 9999),
-                alto: 4,
-              ),
+              // Sin saber cuántos hay, una barra llena parecería completa.
+              if (serie.total ?? serie.publicados case final n? when n > 0)
+                Barra(valor: serie.tengo.length / n, alto: 4)
+              else
+                const SizedBox(height: 4),
               const SizedBox(height: 6),
               Text(
                 serie.titulo,

@@ -5,6 +5,7 @@ import '../datos/coleccion.dart';
 import '../datos/kitsu.dart' show FuenteAnime;
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import '../tema.dart';
 import 'efectos.dart';
 import 'portada.dart';
 import 'temporadas.dart';
@@ -35,20 +36,56 @@ class EditarAnime extends StatefulWidget {
 
 class _EditarAnimeState extends State<EditarAnime> {
   final _formulario = GlobalKey<FormState>();
-  late Anime _a = widget.anime ?? Anime(id: '', titulo: widget.tituloInicial);
-  late final _titulo = TextEditingController(text: _a.titulo);
-  late final _vistos = TextEditingController(
-    text: _a.vistos == 0 ? '' : '${_a.vistos}',
-  );
-  late final _episodios = TextEditingController(text: _a.episodios?.toString());
 
-  bool get _nuevo => _a.id.isEmpty;
+  /// Mientras no esté guardado, vive aquí. Después manda la colección: cada
+  /// toque se guarda al momento, partiendo de como esté.
+  late Anime _borrador =
+      widget.anime ?? Anime(id: '', titulo: widget.tituloInicial);
+  late String? _id = _borrador.id.isEmpty ? null : _borrador.id;
+
+  late final _titulo = TextEditingController(text: _borrador.titulo);
+  late final _vistos = TextEditingController(
+    text: _borrador.vistos == 0 ? '' : '${_borrador.vistos}',
+  );
+  late final _episodios = TextEditingController(
+    text: _borrador.episodios?.toString(),
+  );
   bool _buscandoTemporadas = false;
+
+  Coleccion get _c => widget.coleccion;
+  bool get _nuevo => _id == null;
+
+  Anime get _a {
+    final id = _id;
+    if (id == null) return _borrador;
+    // Si era una temporada suelta, puede haberse juntado con su anime.
+    final a = _c.animePorId(id) ?? _c.animeComo(_borrador);
+    if (a == null) return _borrador;
+    _id = a.id;
+    return _borrador = a;
+  }
 
   @override
   void initState() {
     super.initState();
     if (_a.deInternet && _a.tipo == TipoAnime.serie) _traerTemporadas();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_titulo, _vistos, _episodios]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _cambiar(Anime Function(Anime) cambio) {
+    final id = _id;
+    if (id == null) {
+      setState(() => _borrador = cambio(_borrador));
+    } else {
+      _c.cambiarAnime(id, cambio);
+    }
   }
 
   /// Al buscar solo salen las temporadas más conocidas: aquí, todas.
@@ -64,51 +101,68 @@ class _EditarAnimeState extends State<EditarAnime> {
       // Se quedan las que había; ya se completará solo otro día.
     }
     if (!mounted) return;
+    setState(() => _buscandoTemporadas = false);
+    final n = nuevo;
+    if (n == null) return;
+    if (_titulo.text == antes.titulo) _titulo.text = n.titulo;
+    if (!_nuevo) {
+      await _c.completarAnime(antes, n);
+      return;
+    }
     setState(() {
-      _buscandoTemporadas = false;
-      final n = nuevo;
-      if (n == null) return;
-      if (_titulo.text == antes.titulo) _titulo.text = n.titulo;
-      _a = _a.copia(
+      _borrador = _borrador.copia(
         kitsuId: n.kitsuId,
         temporadas: n.temporadas,
         episodios: () => n.episodios,
         cartel: () => n.cartel,
         anio: () => n.anio,
         estreno: () => n.estreno,
-        vistos: _a.vistos + n.vistos - antes.vistos,
       );
-      if (_nuevo && _a.estado == EstadoAnime.vista) {
-        _a = _a.conEstado(EstadoAnime.vista);
+      if (_borrador.estado == EstadoAnime.vista) {
+        _borrador = _borrador.conEstado(EstadoAnime.vista);
       }
     });
   }
 
-  void _ver(int hasta) => setState(() {
-    _a = _a.copia(vistos: hasta);
-    if (_a.episodios != null && hasta >= _a.episodios!) {
-      _a = _a.copia(estado: EstadoAnime.vista);
-    } else if (_a.estado != EstadoAnime.dejada) {
-      _a = _a.copia(
+  void _ver(int hasta) {
+    final antes = _a;
+    _cambiar((a) {
+      final b = a.copia(vistos: hasta);
+      if (b.episodios != null && hasta >= b.episodios!) {
+        return b.copia(estado: EstadoAnime.vista);
+      }
+      if (b.estado == EstadoAnime.dejada) return b;
+      return b.copia(
         estado: hasta == 0 ? EstadoAnime.pendiente : EstadoAnime.viendo,
       );
+    });
+    // Quitar una temporada quita también las de después.
+    if (hasta < antes.vistos - 1) {
+      avisar(
+        context,
+        hasta == 0
+            ? 'Sin empezar'
+            : 'Visto hasta ${antes.temporadas.length < 2 ? 'el ' : ''}'
+                  '${antes.episodio(hasta)}',
+        deshacer: () {
+          if (mounted) {
+            _cambiar(
+              (a) => a.copia(vistos: antes.vistos, estado: antes.estado),
+            );
+          } else {
+            _c.desmarcarAnime(antes);
+          }
+        },
+      );
     }
-  });
-
-  @override
-  void dispose() {
-    for (final c in [_titulo, _vistos, _episodios]) {
-      c.dispose();
-    }
-    super.dispose();
   }
 
-  void _elegirEstado(EstadoAnime e) => setState(() {
-    _a = _a.temporadas.isEmpty ? _a.copia(estado: e) : _a.conEstado(e);
+  void _elegirEstado(EstadoAnime e) {
     if (e == EstadoAnime.vista && _episodios.text.isNotEmpty) {
       _vistos.text = _episodios.text;
     }
-  });
+    _cambiar((a) => a.conEstado(e));
+  }
 
   String? _validarVistos(String? texto) {
     final vistos = int.tryParse(texto ?? '') ?? 0;
@@ -116,23 +170,24 @@ class _EditarAnimeState extends State<EditarAnime> {
     return total != null && vistos > total ? 'Son más que el total' : null;
   }
 
+  /// Lo que se escribe. Si no vale, se espera a que se corrija.
+  void _escrito() {
+    if (!_formulario.currentState!.validate()) return;
+    _cambiar((a) {
+      final aMano = a.tipo == TipoAnime.serie && a.temporadas.isEmpty;
+      return a.copia(
+        titulo: _titulo.text.trim(),
+        vistos: aMano ? int.tryParse(_vistos.text) ?? 0 : null,
+        episodios: aMano ? () => int.tryParse(_episodios.text) : null,
+      );
+    });
+  }
+
   Future<void> _guardar() async {
     if (!_formulario.currentState!.validate()) return;
-    final serie = _a.tipo == TipoAnime.serie;
-    // De internet puede haber traído algo nuevo con esta pantalla abierta.
-    final ahora = widget.coleccion.animePorId(_a.id) ?? _a;
-    final aMano = _a.temporadas.isEmpty;
-    final vistos = aMano ? int.tryParse(_vistos.text) ?? 0 : _a.vistos;
-    final total = aMano ? int.tryParse(_episodios.text) : _a.episodios;
-    await widget.coleccion.ponerAnime(
-      _a.copia(
-        cartel: () => _a.cartel ?? ahora.cartel,
-        estreno: () => _a.estreno ?? ahora.estreno,
-        id: _nuevo ? '${DateTime.now().microsecondsSinceEpoch}' : null,
-        titulo: _titulo.text.trim(),
-        vistos: serie ? vistos : 0,
-        episodios: () => serie ? total : null,
-      ),
+    _escrito();
+    await _c.ponerAnime(
+      _borrador.copia(id: '${DateTime.now().microsecondsSinceEpoch}'),
     );
     if (mounted) Navigator.pop(context);
   }
@@ -161,7 +216,10 @@ class _EditarAnimeState extends State<EditarAnime> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: _c, builder: _pintar);
+
+  Widget _pintar(BuildContext context, Widget? _) {
     final t = Theme.of(context);
     final rotulo = t.textTheme.titleSmall;
     final estreno = _a.estreno;
@@ -173,7 +231,7 @@ class _EditarAnimeState extends State<EditarAnime> {
       key: _formulario,
       child: PaginaConFondo(
         cartel: _a.cartel,
-        titulo: Text(_nuevo ? 'Añadir anime' : 'Editar anime'),
+        titulo: Text(_nuevo ? 'Añadir anime' : 'Ficha de anime'),
         acciones: [
           if (!_nuevo)
             IconButton(
@@ -203,6 +261,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                       minLines: 1,
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: 'Título'),
+                      onChanged: (_) => _escrito(),
                       validator: (v) => v == null || v.trim().isEmpty
                           ? 'Escribe el título'
                           : null,
@@ -216,7 +275,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                         ],
                         selected: {_a.tipo},
                         onSelectionChanged: (s) =>
-                            setState(() => _a = _a.copia(tipo: s.single)),
+                            _cambiar((a) => a.copia(tipo: s.single)),
                       )
                     else
                       Text(
@@ -264,6 +323,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                       labelText: 'Episodios vistos',
                     ),
                     validator: _validarVistos,
+                    onChanged: (_) => _escrito(),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -273,6 +333,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                     keyboardType: TextInputType.number,
                     inputFormatters: numeros,
                     decoration: const InputDecoration(labelText: 'Total'),
+                    onChanged: (_) => _escrito(),
                   ),
                 ),
               ],
@@ -294,7 +355,7 @@ class _EditarAnimeState extends State<EditarAnime> {
                   showCheckmark: false,
                   selected: _a.nota == n,
                   onSelected: (si) =>
-                      setState(() => _a = _a.copia(nota: () => si ? n : null)),
+                      _cambiar((a) => a.copia(nota: () => si ? n : null)),
                 ),
             ],
           ),
@@ -307,8 +368,10 @@ class _EditarAnimeState extends State<EditarAnime> {
               style: t.textTheme.bodyLarge,
             ),
           ],
-          const SizedBox(height: 28),
-          FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+          if (_nuevo) ...[
+            const SizedBox(height: 28),
+            FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+          ],
         ],
       ),
     );

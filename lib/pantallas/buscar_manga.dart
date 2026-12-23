@@ -75,13 +75,21 @@ class _BuscarMangaState extends State<BuscarManga> {
           ),
       ];
       _aMedias = false;
-      final juntos = juntarConCatalogo(texto, fichas, web);
-      if (juntos.any((m) => parecido(texto, m.titulo) < 3)) return juntos;
+      final juntos = juntarConCatalogo(texto, fichas, web, hoy: _c.hoy);
+      if (juntos.any(
+        (m) =>
+            parecido(texto, m.titulo) < 3 || parecido(texto, m.original) < 3,
+      )) return juntos;
       // Nadie se llama así: puede ser un título que solo existe aquí.
       return [...await _delPais(texto), ...juntos];
     } on ErrorBusqueda {
       // Sin red, al menos lo que trae la app.
-      final suyas = juntarConCatalogo(texto, fichas, const []);
+      final suyas = juntarConCatalogo(
+        texto,
+        fichas,
+        const [],
+        hoy: _c.hoy,
+      );
       if (suyas.isNotEmpty) {
         _aMedias = true;
         return suyas;
@@ -130,8 +138,11 @@ class _BuscarMangaState extends State<BuscarManga> {
       probar(_fuente.buscar(texto)),
       probar(_respaldo.mangas(texto)),
     ).wait;
-    if (unas.isEmpty && otras.isEmpty && fallo != null) throw fallo!;
-    return ordenar(
+    final tomos = _deTusTomos(widget.paraCaratula!);
+    if (tomos.isEmpty && unas.isEmpty && otras.isEmpty && fallo != null) {
+      throw fallo!;
+    }
+    final fuera = ordenar(
       texto,
       [
         for (final m in unas.followedBy(otras))
@@ -140,7 +151,19 @@ class _BuscarMangaState extends State<BuscarManga> {
       titulo: (m) => m.titulo,
       fama: (m) => m.votos,
     );
+    return [...tomos, ...fuera];
   }
+
+  /// Las portadas españolas, que son las que suelen querer.
+  static List<MangaEncontrado> _deTusTomos(Serie s) => [
+    for (var n = s.primerTomo; n <= s.tomosVisibles; n++)
+      if (s.portadaDe(n) case final portada?)
+        MangaEncontrado(
+          titulo: 'Tomo $n',
+          editorial: s.editorial,
+          cartel: portada,
+        ),
+  ];
 
   Future<void> _elegir(MangaEncontrado m) async {
     final serie = widget.paraCaratula;

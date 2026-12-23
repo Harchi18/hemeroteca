@@ -357,6 +357,47 @@ void main() {
     expect(Anime.desdeJson(a.aJson()).aJson(), a.aJson());
   });
 
+  testWidgets('tocar una ficha mientras se junta no pierde nada', (t) async {
+    final m = await Mundo.nuevo();
+    final c = m.coleccion;
+    await c.ponerAnime(
+      const Anime(id: 'a', titulo: 'Titan', kitsuId: 1, episodios: 25, vistos: 25),
+    );
+    await c.ponerAnime(
+      const Anime(
+        id: 'b',
+        titulo: 'Titan Season 2',
+        kitsuId: 2,
+        episodios: 12,
+        vistos: 4,
+        estado: EstadoAnime.viendo,
+      ),
+    );
+    await t.pumpWidget(m.app);
+    await t.tap(find.text('Anime'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Titan Season 2'));
+    await t.pumpAndSettle();
+    // Por detrás, su anime la recoge.
+    final a = c.animePorId('a')!;
+    await c.completarAnime(
+      a,
+      a.copia(
+        episodios: () => 37,
+        temporadas: const [
+          Temporada(episodios: 25, ids: [1]),
+          Temporada(episodios: 12, ids: [2]),
+        ],
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.widgetWithText(ChoiceChip, '9'));
+    await t.tap(find.widgetWithText(ChoiceChip, '9'));
+    await t.pumpAndSettle();
+    final r = c.animes.single;
+    expect((r.id, r.nota, r.vistos, r.temporadas.length), ('a', 9, 29, 2));
+  });
+
   test('una temporada nueva no se da por vista', () {
     const a = Anime(
       id: '1',
@@ -394,11 +435,18 @@ void main() {
     await t.ensureVisible(find.bySemanticsLabel('Episodio 3'));
     await t.tap(find.bySemanticsLabel('Episodio 3'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Guardar'));
-    await t.tap(find.text('Guardar'));
-    await t.pumpAndSettle();
     final a = m.coleccion.animes.single;
     expect((a.vistos, a.estado), (15, EstadoAnime.viendo));
+    // Quitar la primera quita la segunda: se puede deshacer.
+    await t.ensureVisible(find.byTooltip('Temporada 1: quitar'));
+    await t.tap(find.byTooltip('Temporada 1: quitar'));
+    await t.pumpAndSettle();
+    expect(m.coleccion.animes.single.vistos, 0);
+    await t.tap(find.text('Deshacer'));
+    await t.pumpAndSettle();
+    expect(m.coleccion.animes.single.vistos, 15);
+    await t.tap(find.byTooltip('Atrás'));
+    await t.pumpAndSettle();
     expect(find.text('Vas por T2 E3'), findsOneWidget);
   });
 

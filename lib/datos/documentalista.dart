@@ -8,7 +8,6 @@ import '../modelo/fechas.dart';
 import '../modelo/serie.dart';
 import 'bne.dart';
 import 'coleccion.dart';
-import 'manga_updates.dart' show variantes;
 import 'red.dart';
 
 /// Se aprende de antemano los códigos de barras de tus series, con calma y en
@@ -72,8 +71,10 @@ class Documentalista {
     }
     for (final s in _coleccion.series) {
       if (_cerrado) return;
-      // El título va en la marca: si lo cambias, se mira otra vez.
-      final marca = '${s.id} ${s.titulo}';
+      // De las del catálogo ya se saben.
+      if (_coleccion.catalogo.fichaDe(s)?.isbns.isNotEmpty ?? false) continue;
+      // Si cambias el título o la editorial, se mira otra vez.
+      final marca = '${s.id} ${s.titulo} ${s.editorial}';
       final cuando = DateTime.tryParse(miradas[marca] ?? '');
       if (cuando != null && -diasHasta(cuando, _coleccion.hoy) < _cada) {
         continue;
@@ -93,17 +94,13 @@ class Documentalista {
   }
 
   Future<void> _codigosDe(Serie s) async {
-    for (final t in variantes(s.titulo)) {
-      final codigos = codigosDe(
-        await _bne.porTitulo(t),
-        titulo: t,
-        editorial: s.editorial,
-        tomoUnico: s.total == 1,
-      );
-      if (codigos.isNotEmpty) {
-        return _coleccion.aprenderIsbns(s.id, codigos);
-      }
-      await Future<void>.delayed(pausa);
-    }
+    // Solo por el título entero: «Boruto» no es «Boruto: Two Blue Vortex».
+    final codigos = codigosDe(
+      await _bne.porTitulo(s.titulo),
+      titulo: s.titulo,
+      editorial: s.editorial,
+      tomoUnico: s.total == 1,
+    );
+    if (codigos.isNotEmpty) await _coleccion.aprenderIsbns(s.id, codigos);
   }
 }

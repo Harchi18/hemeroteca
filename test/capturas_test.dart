@@ -39,7 +39,6 @@ void main() {
       final c = m.coleccion;
       Future<String> portada(String titulo) => dibujarPortada(t, titulo);
       Set<int> hasta(int n) => {for (var i = 1; i <= n; i++) i};
-      final ene = DateTime(2027, 1, 15);
       await c.poner(
         Serie(
           id: '1',
@@ -77,8 +76,7 @@ void main() {
           titulo: 'Mecánica de tormentas',
           cartel: await portada('Mecánica de tormentas'),
           tengo: hasta(5).difference({3}),
-          lanzamientos: [Lanzamiento(tomo: 6, fecha: ene)],
-        ),
+                  ),
       );
       await c.poner(
         Serie(
@@ -105,7 +103,8 @@ void main() {
           titulo: 'Diario de un herbolario',
           editorial: 'Ejemplo',
           cartel: await portada('Diario de un herbolario'),
-          quiero: const {1, 2},
+          quiero: const {2},
+          soloBuscada: true,
           precio: 8.95,
         ),
       );
@@ -131,12 +130,12 @@ void main() {
         ),
       );
       addTearDown(caratulas.dispose);
-      c.catalogo = Catalogo([
+      await c.usarCatalogo(Catalogo([
         for (final (titulo, editorial, tomo, dia, precio) in [
           ('Club de té espacial', 'Ejemplo', 4, 23, 9.0),
           ('Farolillos de papel', 'Otra', 1, 23, 12.5),
-          ('Mecánica de tormentas', 'Ejemplo', 6, 28, 8.95),
-          ('Diario de un herbolario', 'Ejemplo', 1, 28, 8.95),
+          ('Mecánica de tormentas', 'Ejemplo', 6, 30, 8.95),
+          ('Diario de un herbolario', 'Ejemplo', 2, 16, 8.95),
           ('El último tranvía', 'Otra', 11, 30, 10.0),
         ])
           FichaCatalogo(
@@ -150,7 +149,7 @@ void main() {
               ),
             ],
           ),
-      ]);
+      ]));
 
       for (final a in [
         Anime(

@@ -75,6 +75,9 @@ class Inicio extends StatefulWidget {
 
 class _InicioState extends State<Inicio> {
   _Pestana _pestana = _Pestana.comprar;
+
+  /// Y no en Buscados ni en Listas, donde «Añadir manga» confunde.
+  bool _enEstanteria = true;
   late final AppLifecycleListener _ciclo;
 
   Coleccion get _c => widget.coleccion;
@@ -179,6 +182,7 @@ class _InicioState extends State<Inicio> {
                   child: switch (_pestana) {
                     _Pestana.comprar => Tienda(coleccion: _c),
                     _Pestana.manga => ConPestanas(
+                      alCambiar: (i) => setState(() => _enEstanteria = i == 0),
                       pestanas: [
                         ('Estantería', MiColeccion(coleccion: _c)),
                         ('Buscados', Buscados(coleccion: _c)),
@@ -198,7 +202,7 @@ class _InicioState extends State<Inicio> {
                     _Pestana.novedades => ConPestanas(
                       pestanas: [
                         (
-                          'Todas',
+                          'Todo lo que sale',
                           Novedades(coleccion: _c, caratulas: widget.caratulas),
                         ),
                         (
@@ -219,13 +223,20 @@ class _InicioState extends State<Inicio> {
         ),
         floatingActionButton: switch (_pestana) {
           _Pestana.leer || _Pestana.novedades => null,
+          _Pestana.manga when !_enEstanteria => null,
           _Pestana.anime => FloatingActionButton.extended(
+            // Con cosas en la lista, el nombre taparía demasiado.
+            isExtended: _c.numeroDeAnimes == 0,
+            tooltip: 'Añadir anime',
             onPressed: () =>
                 _abrir(BuscarAnime(coleccion: _c, ajustes: widget.ajustes)),
             icon: const Icon(Icons.add),
             label: const Text('Añadir anime'),
           ),
           _ => FloatingActionButton.extended(
+            // Con cosas en la lista, el nombre taparía demasiado.
+            isExtended: _c.numeroDeSeries == 0,
+            tooltip: 'Añadir manga',
             onPressed: () => _abrir(BuscarManga(coleccion: _c)),
             icon: const Icon(Icons.add),
             label: const Text('Añadir manga'),
@@ -237,7 +248,10 @@ class _InicioState extends State<Inicio> {
           child: NavigationBar(
             selectedIndex: _pestana.index,
             onDestinationSelected: (i) =>
-                setState(() => _pestana = _Pestana.values[i]),
+                setState(() {
+                _pestana = _Pestana.values[i];
+                _enEstanteria = true;
+              }),
             destinations: [
               for (final p in _Pestana.values)
                 NavigationDestination(

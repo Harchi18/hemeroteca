@@ -366,6 +366,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
                         '${enumerarTomos(resto)}',
                         style: cuerpo.copyWith(fontWeight: FontWeight.w700),
                       ),
+                    if (compra.siguiente != null && !compra.seguro)
+                      Text('No sé si el $numero ha salido ya', style: cuerpo),
                     if (espera != null)
                       Text(
                         'El ${espera.tomo} sale el ${diaYMes(espera.fecha)}',

@@ -132,27 +132,24 @@ class _DetalleSerieState extends State<DetalleSerie> {
     cuantos: serie.tomosVisibles - serie.primerTomo + 1,
     tomo: (i, ancho) {
       final n = i + serie.primerTomo;
-          return TomoPortada(
-            key: ValueKey(n),
-            numero: n,
-            titulo: serie.titulo,
-            portada:
-                serie.portadaDe(n) ?? (serie.total == 1 ? serie.cartel : null),
-            respaldo: serie.otraPortadaDe(n),
-            tengo: serie.tengo.contains(n),
-            leido: serie.leidos.contains(n),
-            busco: serie.quiero.contains(n),
-            sale: switch (serie.lanzamientoDe(n)) {
-              final l? when !l.haSalido(coleccion.hoy) => diaCorto(l.fecha),
-              _ => null,
-            },
-            ancho: ancho,
-            vuelo: 'tomo-$id-$n',
-            alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
-            alMantener: () => _marcando
-                ? coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n))
-                : _tocar(context, serie, n),
-          );
+      return TomoPortada(
+        key: ValueKey(n),
+        numero: n,
+        titulo: serie.titulo,
+        portada: serie.portadaDe(n) ?? (serie.total == 1 ? serie.cartel : null),
+        respaldo: serie.otraPortadaDe(n),
+        tengo: serie.tengo.contains(n),
+        leido: serie.leidos.contains(n),
+        busco: serie.quiero.contains(n),
+        sale: switch (serie.lanzamientoDe(n)) {
+          final l? when !l.haSalido(coleccion.hoy) => diaCorto(l.fecha),
+          _ => null,
+        },
+        ancho: ancho,
+        vuelo: 'tomo-$id-$n',
+        alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
+        alMantener: _marcando ? () => coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n)) : null,
+      );
     },
   );
 

@@ -38,7 +38,8 @@ class Portada extends StatelessWidget {
   Portada.de(Serie s, {super.key, required this.ancho, this.vuelo})
     : titulo = s.titulo,
       cartel = s.caratula,
-      respaldo = s.otraPortadaDe(1) ?? s.cartel,
+      respaldo =
+          (s.cartelMio ? s.portadaDe(1) : s.otraPortadaDe(1)) ?? s.cartel,
       previa = null,
       texto = null;
 
@@ -132,7 +133,8 @@ class _Lamina extends StatelessWidget {
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => hoja,
           );
-    final imagen = imagenDePortada(cartel);
+    // Una foto hecha con otro móvil no está aquí.
+    final imagen = imagenDePortada(cartel) ?? imagenDePortada(respaldo);
     final otra = respaldo == cartel ? null : imagenDePortada(respaldo);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),

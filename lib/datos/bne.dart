@@ -61,7 +61,7 @@ class BibliotecaNacional {
         'maximumRecords': '30',
         'query': consulta,
       }),
-      fuente: 'La Biblioteca Nacional',
+      fuente: 'Biblioteca Nacional',
     );
     final XmlDocument xml;
     try {
@@ -94,10 +94,15 @@ class BibliotecaNacional {
           ].join(' ').trim(),
     ];
 
-    final entero = campo('245', 'anp').firstOrNull;
-    if (entero == null) return null;
-    final (titulo, suTomo) = separarTomo(entero);
-    if (titulo.isEmpty) return null;
+    final principal = campo('245', 'anp').firstOrNull;
+    if (principal == null) return null;
+    final (corto, suTomo) = separarTomo(principal);
+    if (corto.isEmpty) return null;
+    // El subtítulo distingue series: «Boruto» y «Boruto: Two Blue Vortex».
+    final (subtitulo, otroTomo) = separarTomo(
+      campo('245', 'b').firstOrNull ?? '',
+    );
+    final titulo = subtitulo.isEmpty ? corto : '$corto: $subtitulo';
     final codigos = <String, int?>{};
     for (final c in campo('020', 'aq')) {
       final isbn = RegExp(r'97[89][\d -]{10,14}').firstMatch(c)?.group(0);
@@ -108,7 +113,7 @@ class BibliotecaNacional {
         r'(?:v|vol|t|n[.ºo°]*)\.?\s*0*(\d{1,3})\b',
         caseSensitive: false,
       ).firstMatch(c.substring(c.indexOf(isbn) + isbn.length));
-      codigos[cifras] = v == null ? suTomo : _valido(int.parse(v.group(1)!));
+      codigos[cifras] = v == null ? suTomo ?? otroTomo : _valido(int.parse(v.group(1)!));
     }
     final publicacion = [...campo('264', 'b'), ...campo('260', 'b')];
     final editorial = (publicacion.firstOrNull ?? '').replaceAll(
@@ -151,19 +156,28 @@ class BibliotecaNacional {
 }
 
 /// Los códigos de barras de una serie, de todas las ediciones que se llaman
-/// igual (y son de su editorial, si se sabe).
+/// igual y son de su editorial. Si no se sabe cuál es, solo si no hay duda.
 Map<String, int> codigosDe(
   Iterable<EdicionBne> ediciones, {
   required String titulo,
   required String editorial,
   required bool tomoUnico,
-}) => {
-  for (final e in ediciones)
-    if (normalizar(e.titulo) == normalizar(titulo) &&
-        (editorial.isEmpty || mismaCasa(e.editorial, editorial)))
+}) {
+  final suyas = [
+    for (final e in ediciones)
+      if (normalizar(e.titulo) == normalizar(titulo) &&
+          (editorial.isEmpty || mismaCasa(e.editorial, editorial)))
+        e,
+  ];
+  if (suyas.any((e) => !mismaCasa(e.editorial, suyas.first.editorial))) {
+    return const {};
+  }
+  return {
+    for (final e in suyas)
       for (final MapEntry(key: isbn, value: tomo) in e.codigos.entries)
         isbn: ?(tomo ?? (tomoUnico ? 1 : null)),
-};
+  };
+}
 
 /// «Planeta DeAgostini» y «Planeta Cómic», «Norma» y «Norma Editorial».
 bool mismaCasa(String a, String b) {

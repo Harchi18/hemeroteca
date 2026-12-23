@@ -79,7 +79,7 @@ class FilaBuscado extends StatelessWidget {
           else if (serie.editorial.isNotEmpty)
             serie.editorial,
           if (precio != null) escribirPrecio(precio),
-        ].join(', '),
+        ].join('. '),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

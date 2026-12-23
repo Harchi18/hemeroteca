@@ -85,12 +85,14 @@ class Catalogo {
     return a.actualizado.compareTo(b.actualizado) >= 0 ? a : b;
   }
 
-  Serie aplicar(Serie serie) {
-    for (final f in fichas) {
-      if (f.es(serie)) return f.aplicar(serie);
-    }
-    return serie;
-  }
+  Serie aplicar(Serie serie) => fichaDe(serie)?.aplicar(serie) ?? serie;
+
+  FichaCatalogo? fichaDe(Serie serie) =>
+      fichas.where((f) => f.es(serie)).firstOrNull;
+
+  /// De quién es un código, si se sabe.
+  FichaCatalogo? conIsbn(String isbn) =>
+      fichas.where((f) => f.codigos.containsKey(isbn)).firstOrNull;
 }
 
 class FichaCatalogo {
@@ -101,9 +103,13 @@ class FichaCatalogo {
     this.total,
     this.lanzamientos = const [],
     this.isbns = const {},
+    this.alias = const [],
   });
 
   final String titulo;
+
+  /// Otros nombres de lo mismo: «Kimetsu no Yaiba».
+  final List<String> alias;
   final String editorial;
   final int? publicados;
   final int? total;
@@ -130,6 +136,7 @@ class FichaCatalogo {
 
   factory FichaCatalogo.desdeJson(Map<String, dynamic> j) => FichaCatalogo(
     titulo: j['titulo'] as String,
+    alias: [...(j['alias'] as List? ?? const []).cast<String>()],
     editorial: j['editorial'] as String,
     publicados: j['publicados'] as int?,
     total: j['total'] as int?,
@@ -145,15 +152,25 @@ class FichaCatalogo {
   );
 
   bool es(Serie s) =>
-      normalizar(s.titulo) == normalizar(titulo) &&
-      mismaEditorial(s.editorial, editorial);
+      seLlama(s.titulo) && mismaEditorial(s.editorial, editorial);
+
+  bool seLlama(String otro) {
+    final n = normalizar(otro);
+    return normalizar(titulo) == n || alias.any((a) => normalizar(a) == n);
+  }
+
+  /// Los que ya están en las tiendas, contando lo que ha salido desde que se
+  /// escribió el catálogo.
+  int? publicadosA(DateTime hoy) => lanzamientos
+      .where((l) => l.haSalido(hoy))
+      .map((l) => l.tomo)
+      .fold(publicados, _mayor);
 
   Serie aplicar(Serie s) {
     final manuales = s.lanzamientos.where((l) => l.manual).toList();
     final mios = {for (final l in manuales) l.tomo};
     return s.copia(
-      // Nunca hacia atrás: un tomo publicado no se despublica.
-      publicados: () => _mayor(publicados, s.publicados),
+      publicados: () => publicados ?? s.publicados,
       total: () => total ?? s.total,
       isbnsCatalogo: isbns,
       lanzamientos: [
@@ -165,7 +182,4 @@ class FichaCatalogo {
   }
 }
 
-int? _mayor(int? a, int? b) {
-  if (a == null || b == null) return a ?? b;
-  return a > b ? a : b;
-}
+int? _mayor(int? a, int b) => a == null || b > a ? b : a;

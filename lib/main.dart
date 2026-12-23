@@ -45,13 +45,14 @@ Future<void> main() async {
     final ahora = DateTime.now();
     if (ultimaVez != null && ahora.difference(ultimaVez!).inHours < 6) return;
     final nuevo = await Catalogo.descargar(prefs, coleccion.catalogo);
-    if (nuevo != null) {
-      ultimaVez = ahora; // Sin red, se vuelve a probar al abrir.
-      await coleccion.usarCatalogo(nuevo);
-    }
+    if (nuevo != null) await coleccion.usarCatalogo(nuevo);
     final kitsu = Kitsu();
     final tmdb = ajustes.claveTmdb.isEmpty ? null : Tmdb(ajustes.claveTmdb);
-    await coleccion.actualizarAnimes((a) => a.kitsuId != null ? kitsu : tmdb);
+    final acabado = await coleccion.actualizarAnimes(
+      (a) => a.kitsuId != null ? kitsu : tmdb,
+    );
+    // Si algo ha fallado, se vuelve a probar al abrir.
+    if (nuevo != null && acabado) ultimaVez = ahora;
     kitsu.cerrar();
     tmdb?.cerrar();
     await programador.programar();

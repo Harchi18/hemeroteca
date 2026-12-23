@@ -90,9 +90,12 @@ class PantallaEstadisticas extends StatelessWidget {
         if (e.episodios > 0 || e.pelis > 0) ...[
           titulo('Anime'),
           _Rejilla([
-            ('${e.episodios}', 'episodios'),
+            ('${e.episodios}', e.episodios == 1 ? 'episodio' : 'episodios'),
             ('${(e.episodios * 24 / 60).round()}', 'horas, más o menos'),
-            ('${e.seriesVistas}', 'series acabadas'),
+            (
+              '${e.seriesVistas}',
+              e.seriesVistas == 1 ? 'serie acabada' : 'series acabadas',
+            ),
             ('${e.pelis}', e.pelis == 1 ? 'peli' : 'pelis'),
           ]),
         ],
