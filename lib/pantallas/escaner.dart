@@ -367,7 +367,11 @@ class _ResultadoEscaneoState extends State<ResultadoEscaneo> {
       _buscando = false;
       _pista = pista;
       _fallo = fallo;
-      if (_tomo.text.isEmpty) _tomo.text = '${pista?.tomo ?? ''}';
+      if (_tomo.text.isEmpty) {
+        // Un libro con un solo código suele ser un tomo único.
+        final unico = pista?.edicion.codigos.length == 1;
+        _tomo.text = '${pista?.tomo ?? (unico ? 1 : '')}';
+      }
       _serie ??= pista?.serie;
     });
     // Se sabe todo: a la próxima, ni pregunta. Y los demás tomos, tampoco.
