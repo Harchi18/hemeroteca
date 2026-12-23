@@ -1,0 +1,23 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+  xml 6.6.1 (7.2.0 available)
+Got dependencies!
+5 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+::group::✅ Passing tests
+✅ /home/runner/work/hemeroteca/hemeroteca/test/capturas_test.dart: capturas dark
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: comprar
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: completar dark
+✅ /home/runner/work/hemeroteca/hemeroteca/test/capturas_test.dart: capturas light
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: completar light
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: abrir
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: leer
+✅ /home/runner/work/hemeroteca/hemeroteca/test/animaciones_test.dart: elegir
+::endgroup::
+
+🎉 8 tests passed.

@@ -1,0 +1,136 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+  xml 6.6.1 (7.2.0 available)
+Got dependencies!
+5 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart
+00:00 +0: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar cada móvil marca un tomo distinto: valen los dos
+00:00 +1: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar quitar un tomo en uno y añadir otro en el otro
+00:00 +2: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar si solo cambia un lado, manda ese lado
+00:00 +3: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar borrar funciona en los dos sentidos
+00:00 +4: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar si uno borra lo que el otro acaba de cambiar, se conserva
+00:00 +5: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar la misma serie añadida en los dos no sale repetida
+00:00 +6: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar en anime gana el que va más adelantado
+00:00 +7: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar, casos que rompió el crítico cada móvil apunta la fecha de un tomo: valen las dos
+00:00 +8: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar, casos que rompió el crítico que el catálogo toque una serie borrada no la resucita
+00:00 +9: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: fusionar, casos que rompió el crítico la editorial corta y la larga son la misma serie
+00:00 +10: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar un móvil nuevo recibe lo que hay y no lo vacía
+00:00 +11: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar dos móviles sin verse acaban iguales
+00:00 +12: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar si otro guarda justo a la vez, se vuelve a mezclar
+00:00 +13: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar si falla la subida, lo que el otro borre no vuelve
+00:00 +14: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar salir y volver a entrar no resucita lo borrado
+00:00 +15: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar otra cuenta en el mismo móvil no se mezcla sin permiso
+00:00 +16: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar las fechas del catálogo no viajan, pero siguen en el móvil
+00:00 +17: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar sin cambios no escribe
+00:00 +18: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar sin red avisa, no pierde nada y luego se pone al día
+00:00 +19: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar no toca una copia de una versión más nueva
+00:00 +20: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar un móvil con los datos dañados no vacía la nube
+00:00 +21: /home/runner/work/hemeroteca/hemeroteca/test/nube_test.dart: sincronizar borrar la cuenta deja lo del móvil
+00:00 +22: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: Biblioteca Nacional lee los tomos de un registro entero y de uno suelto
+00:00 +23: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: Biblioteca Nacional separa el número de tomo del título
+00:00 +24: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: Biblioteca Nacional un tomo escaneado encuentra su serie, no la de otra casa
+00:00 +25: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: Biblioteca Nacional junta los registros sueltos de una edición
+00:00 +26: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: el subtítulo distingue series
+00:00 +27: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: una serie con otro nombre recibe su ficha del catálogo
+00:00 +28: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: las cifras del código tienen que cuadrar
+00:00 +29: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: se aprende los códigos una vez y con ellos las portadas
+00:00 +30: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: solo se enseñan los tomos que hay en España
+00:00 +31: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: el catálogo trae códigos, y corregir uno no lo pisa
+00:00 +32: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: sin saber los de aquí, nunca más que en Japón
+00:01 +33: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +34: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +35: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +36: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +37: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +38: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +39: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +40: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +41: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +42: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +43: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +44: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +45: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +46: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +47: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +48: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +49: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +50: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +51: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +52: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: al añadir salen los de España, no los de Japón
+00:01 +53: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: fichas de tomo comprar apunta el día y deshacer lo deja como estaba
+00:01 +54: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: fichas de tomo los precios se escriben como aquí
+00:01 +55: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: fichas de tomo cada móvil cambia una cosa del mismo tomo: valen las dos
+00:01 +56: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: fichas de tomo la serie que cambia de id sigue en su lista
+00:01 +57: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: fichas de tomo las listas se juntan sin perder nada
+00:01 +58: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: dejar de buscar quita la serie si solo estaba por eso
+00:01 +59: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: las cuentas de la colección
+00:01 +60: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: leer el siguiente de la pila y deshacer
+00:01 +61: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +62: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +63: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +64: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +65: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +66: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +67: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +68: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +69: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +70: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +71: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +72: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +73: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +74: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +75: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: apuntar una novedad y comprarla
+00:02 +76: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: la ficha de un tomo se guarda sola
+00:03 +77: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: crear una lista y meter una serie
+00:03 +78: /home/runner/work/hemeroteca/hemeroteca/test/fichas_test.dart: crear una lista y meter una serie
+00:04 +79: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +80: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +81: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +82: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +83: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +84: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:05 +85: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +86: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +87: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +88: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +89: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +90: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +91: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +92: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +93: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +94: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +95: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +96: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir una serie y comprar el siguiente tomo
+00:06 +97: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: tocar una ficha mientras se junta no pierde nada
+00:06 +98: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: tocar una ficha mientras se junta no pierde nada
+00:07 +99: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: tocar una ficha mientras se junta no pierde nada
+00:07 +100: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: tocar una ficha mientras se junta no pierde nada
+00:07 +101: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: tocar una ficha mientras se junta no pierde nada
+00:07 +102: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: entrar en la nube y salir
+00:07 +103: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: entrar en la nube y salir
+00:08 +104: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: marcar temporadas y episodios
+00:08 +105: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: marcar temporadas y episodios
+00:09 +106: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: añadir un anime a mano y contar episodios
+00:09 +107: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: las series sin carátula la reciben solas, una vez
+00:09 +108: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: las series sin carátula la reciben solas, una vez
+00:09 +109: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: las series sin carátula la reciben solas, una vez
+00:09 +110: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: las pantallas vacías caben con la letra al doble
+00:09 +111: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: las pantallas vacías caben con la letra al doble
+00:10 +112: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: buscar un manga, tocarlo y decir por dónde vas
+00:10 +113: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: cabe en un móvil estrecho con la letra al doble
+00:10 +114: /home/runner/work/hemeroteca/hemeroteca/test/widget_test.dart: cabe en un móvil estrecho con la letra al doble
+00:10 +115: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: una serie terminada dice cuántos tomos tiene
+00:10 +116: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: una serie terminada dice cuántos tomos tiene
+00:11 +117: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: una serie terminada dice cuántos tomos tiene
+00:11 +118: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: una serie terminada dice cuántos tomos tiene
+00:13 +119: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: si nadie se llama así, prueba con el nombre propio
+00:14 +120: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: un servidor ocupado no deja series sin carátula para siempre
+00:15 +121: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: deshacer un anime no pisa lo que se tocó después
+00:15 +122: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: mezclar con el catálogo no entierra lo más probable
+00:15 +123: /home/runner/work/hemeroteca/hemeroteca/test/busqueda_test.dart: sin red dice que la lista está a medias
+00:15 +124: All tests passed!
