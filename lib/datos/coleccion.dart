@@ -452,8 +452,7 @@ class Coleccion extends ChangeNotifier {
       final aparte = await _desgajados(antes, nuevo, fuente);
       if (aparte.isNotEmpty) {
         nuevo = nuevo.copia(
-          vistos:
-              antes.vistos - aparte.fold<int>(0, (n, x) => n + x.vistos),
+          vistos: antes.vistos - aparte.fold<int>(0, (n, x) => n + x.vistos),
         );
         for (final x in aparte) {
           final mio = _animes.where((y) => y.mismaFicha(x) ?? false);
@@ -507,7 +506,11 @@ class Coleccion extends ChangeNotifier {
     for (final (i, t) in antes.temporadas.indexed) {
       if (t.ids.isEmpty || t.ids.any(suyas.contains)) continue;
       final a = await fuente.completar(
-        Anime(id: '${antes.id}-${t.ids.first}', titulo: '', kitsuId: t.ids.first),
+        Anime(
+          id: '${antes.id}-${t.ids.first}',
+          titulo: '',
+          kitsuId: t.ids.first,
+        ),
       );
       if (a.titulo.isEmpty) continue;
       suyas.addAll([for (final x in a.temporadas) ...x.ids, ...t.ids]);

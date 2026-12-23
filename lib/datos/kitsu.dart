@@ -434,8 +434,9 @@ class _Ficha {
       id: id,
       principal: principal,
       titulos: titulos,
-      ingles: ((a['titles'] as Map?)?['en'] ?? (a['titles'] as Map?)?['en_us'])
-          as String?,
+      ingles:
+          ((a['titles'] as Map?)?['en'] ?? (a['titles'] as Map?)?['en_us'])
+              as String?,
       tipo: a['subtype'] == 'movie' ? TipoAnime.peli : TipoAnime.serie,
       clase: switch (a['subtype']) {
         'movie' => _Clase.peli,
@@ -509,7 +510,8 @@ class _Ficha {
   bool _mismoNombreQue(_Ficha primera) => _restos(primera).any(
     (r) =>
         r.startsWith(':') ||
-        (_marca.hasMatch(r) && r.contains(RegExp('[a-z]', caseSensitive: false))),
+        (_marca.hasMatch(r) &&
+            r.contains(RegExp('[a-z]', caseSensitive: false))),
   );
 
   /// Cómo se llama esta temporada de [primera], si es algo más que un número.

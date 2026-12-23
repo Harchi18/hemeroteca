@@ -386,7 +386,10 @@ void main() {
       1: parte(1, 'Fullmetal Alchemist: Brotherhood', 64, 2009),
       2: parte(2, 'Fullmetal Alchemist', 51, 2003),
     }, const {});
-    for (final t in ['full metal alchemist brotherhod', 'alquemist broderhood']) {
+    for (final t in [
+      'full metal alchemist brotherhod',
+      'alquemist broderhood',
+    ]) {
       expect((await k.buscar(t)).map((a) => a.kitsuId), [1], reason: t);
     }
     expect(casi('naruto', 'Boruto'), isFalse);
