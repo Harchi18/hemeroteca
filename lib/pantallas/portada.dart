@@ -37,7 +37,7 @@ class Portada extends StatelessWidget {
   Portada.de(Serie s, {super.key, required this.ancho, this.vuelo})
     : titulo = s.titulo,
       cartel = s.caratula,
-      respaldo = s.cartel,
+      respaldo = s.otraPortadaDe(1) ?? s.cartel,
       previa = null,
       texto = null;
 
@@ -45,7 +45,7 @@ class Portada extends StatelessWidget {
   Portada.tomo(Serie s, int n, {super.key, required this.ancho, this.vuelo})
     : titulo = s.titulo,
       cartel = s.portadaDe(n) ?? s.caratula,
-      respaldo = s.caratula,
+      respaldo = s.otraPortadaDe(n) ?? s.caratula,
       previa = null,
       texto = null;
 

@@ -151,6 +151,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
             titulo: serie.titulo,
             portada:
                 serie.portadaDe(n) ?? (serie.total == 1 ? serie.cartel : null),
+            respaldo: serie.otraPortadaDe(n),
             tengo: serie.tengo.contains(n),
             leido: serie.leidos.contains(n),
             busco: serie.quiero.contains(n),
@@ -183,6 +184,7 @@ class _DetalleSerieState extends State<DetalleSerie> {
       final serie = coleccion.porId(id);
       if (serie == null) return const Scaffold();
       final t = Theme.of(context);
+      final grande = MediaQuery.textScalerOf(context).scale(10) > 14;
       final gris = t.colorScheme.onSurfaceVariant;
       final toca = serie.ultimoMio + 1;
       final puedeSalirOtro = serie.total == null || toca <= serie.total!;
@@ -263,9 +265,16 @@ class _DetalleSerieState extends State<DetalleSerie> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
+          Flex(
+            // Con la letra grande, uno debajo del otro.
+            direction: grande ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: grande
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
-              Expanded(
+              Flexible(
+                flex: grande ? 0 : 1,
+                fit: grande ? FlexFit.loose : FlexFit.tight,
                 child: Text(
                   _marcando
                       ? 'Toca los que tienes. Mantén pulsado los que has leído.'

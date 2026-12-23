@@ -25,6 +25,7 @@ class TomoPortada extends StatelessWidget {
     required this.busco,
     required this.ancho,
     this.vuelo,
+    this.respaldo,
     required this.alTocar,
     this.alMantener,
     this.sale,
@@ -35,6 +36,7 @@ class TomoPortada extends StatelessWidget {
   final int numero;
   final String titulo;
   final String? portada;
+  final String? respaldo;
   final bool tengo;
   final bool leido;
   final bool busco;
@@ -59,6 +61,7 @@ class TomoPortada extends StatelessWidget {
     final cara = Portada(
       titulo: titulo,
       cartel: portada,
+ respaldo: respaldo,
       texto: portada == null ? '' : '$numero',
       ancho: ancho,
       vuelo: vuelo,
@@ -94,6 +97,7 @@ class TomoPortada extends StatelessWidget {
                 child: Portada(
                   titulo: titulo,
                   cartel: portada,
+ respaldo: respaldo,
                   texto: portada == null ? '' : '$numero',
                   ancho: ancho,
                 ),

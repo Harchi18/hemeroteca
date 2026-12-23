@@ -201,6 +201,7 @@ class _PaginaTomoState extends State<PaginaTomo> {
                         Portada(
                           titulo: s.titulo,
                           cartel: portada,
+                          respaldo: s.otraPortadaDe(_n),
                           texto: '$_n',
                           ancho: 132,
                           vuelo: 'tomo-${s.id}-$_n',

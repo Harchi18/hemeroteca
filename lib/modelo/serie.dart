@@ -121,16 +121,22 @@ class Serie {
   /// Los que trae el catálogo. No se guardan: los pone él cada vez.
   final Map<String, int> isbnsCatalogo;
 
-  String? isbnDe(int tomo) =>
-      lanzamientoDe(tomo)?.isbn ??
-      [
-        ...isbnsCatalogo.entries,
-        ...isbns.entries,
-      ].where((e) => e.value == tomo).map((e) => e.key).firstOrNull;
+  /// Un tomo reimpreso puede tener más de uno.
+  Set<String> isbnsDe(int tomo) => {
+    ?lanzamientoDe(tomo)?.isbn,
+    for (final e in isbnsCatalogo.entries)
+      if (e.value == tomo) e.key,
+    for (final e in isbns.entries)
+      if (e.value == tomo) e.key,
+  };
 
   /// La que ha puesto el usuario o la de la edición española.
   String? portadaDe(int tomo) =>
-      fichas[tomo]?.portada ?? portadaIsbn(isbnDe(tomo));
+      fichas[tomo]?.portada ?? portadaIsbn(isbnsDe(tomo).firstOrNull);
+
+  /// La de otra tirada, por si la primera no existe.
+  String? otraPortadaDe(int tomo) =>
+      portadaIsbn(isbnsDe(tomo).elementAtOrNull(1));
 
   /// La cara de la serie: la elegida o la de su primer tomo. [cartel] es de
   /// donde sea, y a veces de un tomo que aquí ni ha salido.
@@ -181,7 +187,7 @@ class Serie {
   Serie sinIsbn(String isbn) => copia(isbns: {...isbns}..remove(isbn));
 
   /// Algunas empiezan en el cero.
-  int get primerTomo => tengo.contains(0) || isbnDe(0) != null ? 0 : 1;
+  int get primerTomo => tengo.contains(0) || isbnsDe(0).isNotEmpty ? 0 : 1;
 
   /// Hasta qué tomo pintar la cuadrícula: los que hay en España. Si no se sabe
   /// cuántos son, uno más de los que tienes.
