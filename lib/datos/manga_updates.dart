@@ -1,6 +1,8 @@
 import 'package:http/http.dart' as http;
 
 import '../modelo/parecido.dart';
+import '../modelo/portada_isbn.dart';
+import 'bne.dart';
 import 'catalogo.dart';
 import 'red.dart';
 import 'wikidata.dart';
@@ -14,6 +16,7 @@ class MangaEncontrado {
     this.editorial = '',
     this.cartel,
     this.miniatura,
+    this.portadas = const {},
     this.anio,
     this.publicados,
     this.votos = 0,
@@ -30,6 +33,10 @@ class MangaEncontrado {
 
   /// La misma carátula en pequeño, para las listas.
   final String? miniatura;
+
+  /// Las de los tomos españoles de los que se sabe el código.
+  final Map<int, String> portadas;
+  String? get portada => portadas[1];
   final int? anio;
   final int? publicados;
   final int votos;
@@ -40,20 +47,24 @@ class MangaEncontrado {
     String? editorial,
     int? publicados,
     int? votos,
+    Map<int, String>? portadas,
+    String? cartel,
   }) => MangaEncontrado(
     id: id,
     titulo: titulo,
     original: original,
     editorial: editorial ?? this.editorial,
-    cartel: cartel,
-    miniatura: miniatura,
+    cartel: cartel ?? this.cartel,
+    miniatura: cartel == null ? miniatura : null,
+    portadas: portadas ?? this.portadas,
     anio: anio,
     publicados: publicados ?? this.publicados,
     votos: votos ?? this.votos,
   );
 
   /// Para que la carátula viaje de la lista a la pantalla siguiente.
-  String get vuelo => 'busca-$id-$titulo-$editorial';
+  String get vuelo =>
+      'busca-$id-$titulo-$editorial-${id == null ? cartel : ''}';
 }
 
 /// La búsqueda de MangaUpdates. No pide clave, solo decir quién pregunta,
@@ -218,25 +229,32 @@ List<String> variantes(String titulo) {
 List<MangaEncontrado> juntarConCatalogo(
   String texto,
   List<FichaCatalogo> fichas,
-  List<MangaEncontrado> web,
-) {
+  List<MangaEncontrado> web, {
+  DateTime? hoy,
+}) {
   final sobran = [...web];
   final juntos = <MangaEncontrado>[];
   for (final f in fichas) {
-    final suTitulo = normalizar(f.titulo);
     final i = sobran.indexWhere(
       (m) =>
-          normalizar(m.titulo) == suTitulo ||
-          normalizar(m.original) == suTitulo,
+          f.seLlama(m.titulo) ||
+          (m.original.isNotEmpty && f.seLlama(m.original)),
     );
-    if (i < 0 && parecido(texto, f.titulo) == 3) continue;
+    if (i < 0 && [f.titulo, ...f.alias].every((t) => parecido(texto, t) == 3)) {
+      continue;
+    }
     final m = i < 0 ? null : sobran.removeAt(i);
     juntos.add(
       (m ?? const MangaEncontrado(titulo: '')).con(
         titulo: f.titulo,
-        original: m != null && normalizar(m.titulo) != suTitulo ? m.titulo : '',
+        original: m != null && normalizar(m.titulo) != normalizar(f.titulo)
+            ? m.titulo
+            : i < 0 && parecido(texto, f.titulo) == 3
+            ? mejorTitulo(texto, f.titulo, f.alias)
+            : '',
         editorial: f.editorial,
-        publicados: f.publicados,
+        publicados: f.publicadosA(hoy ?? DateTime.now()),
+        portadas: f.portadas,
         // En España se publica seguro: por delante de sus tocayos.
         votos: 1 << 30,
       ),
@@ -245,7 +263,13 @@ List<MangaEncontrado> juntarConCatalogo(
   final todos = [...juntos, ...sobran];
   // Si nadie se llama así, la web ya ha puesto delante lo más probable.
   if (_parecidos(texto, todos).isEmpty) return todos;
-  return ordenar(texto, todos, titulo: (m) => m.titulo, fama: (m) => m.votos);
+  return ordenar(
+    texto,
+    todos,
+    // «Kimetsu no Yaiba» también encuentra «Guardianes de la noche».
+    titulo: (m) => mejorTitulo(texto, m.titulo, [m.original]),
+    fama: (m) => m.votos,
+  );
 }
 
 String? _texto(Object? mapa, String campo) {
@@ -269,5 +293,27 @@ String _limpio(Object? texto) => texto is! String
 
 List<MangaEncontrado> _parecidos(String texto, List<MangaEncontrado> lista) => [
   for (final m in lista)
-    if (parecido(texto, m.titulo) < 3) m,
+    if (parecido(texto, m.titulo) < 3 || parecido(texto, m.original) < 3) m,
 ];
+
+/// Las ediciones de la Biblioteca Nacional que se parecen a lo buscado, una
+/// por título y editorial: puede haber un registro por tomo.
+List<MangaEncontrado> mangasDe(String texto, List<EdicionBne> ediciones) {
+  final juntas = <String, MangaEncontrado>{};
+  for (final e in ediciones) {
+    if (parecido(texto, e.titulo) == 3) continue;
+    final clave = normalizar('${e.titulo}${e.editorial}');
+    final antes = juntas[clave];
+    juntas[clave] = MangaEncontrado(
+      titulo: e.titulo,
+      editorial: e.editorial,
+      anio: antes?.anio ?? e.anio,
+      portadas: {
+        ...?antes?.portadas,
+        for (final MapEntry(key: isbn, value: tomo) in e.codigos.entries)
+          ?tomo: ?portadaIsbn(isbn),
+      },
+    );
+  }
+  return [...juntas.values];
+}

@@ -3,7 +3,12 @@ library;
 
 import 'dart:convert';
 
+import 'package:hemeroteca/datos/caratulas.dart';
+import 'package:hemeroteca/datos/catalogo.dart';
+import 'package:hemeroteca/datos/kitsu.dart';
 import 'package:hemeroteca/datos/manga_updates.dart';
+import 'package:hemeroteca/modelo/ficha_tomo.dart';
+import 'package:hemeroteca/modelo/lista.dart';
 import 'package:hemeroteca/pantallas/buscar_manga.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -34,7 +39,6 @@ void main() {
       final c = m.coleccion;
       Future<String> portada(String titulo) => dibujarPortada(t, titulo);
       Set<int> hasta(int n) => {for (var i = 1; i <= n; i++) i};
-      final ene = DateTime(2027, 1, 15);
       await c.poner(
         Serie(
           id: '1',
@@ -43,6 +47,19 @@ void main() {
           editorial: 'Ejemplo',
           tengo: hasta(14),
           leidos: hasta(11),
+          total: 16,
+          precio: 9.5,
+          sitio: 'Balda de arriba',
+          fichas: {
+            for (var i = 1; i <= 16; i++)
+              i: FichaTomo(
+                portada: i == 6 ? null : await portada('El faro de tinta $i'),
+                comprado: i > 14 ? null : DateTime(2026, 5 + i ~/ 2, 3),
+                leido: i > 11 ? null : DateTime(2026, 6 + i ~/ 2, 9),
+                nota: i == 3 ? 9 : null,
+                comentario: i == 3 ? 'El mejor final hasta ahora.' : '',
+              ),
+          },
         ),
       );
       await c.poner(
@@ -59,7 +76,6 @@ void main() {
           titulo: 'Mecánica de tormentas',
           cartel: await portada('Mecánica de tormentas'),
           tengo: hasta(5).difference({3}),
-          lanzamientos: [Lanzamiento(tomo: 6, fecha: ene)],
         ),
       );
       await c.poner(
@@ -81,15 +97,75 @@ void main() {
         ),
       );
 
+      await c.poner(
+        Serie(
+          id: '6',
+          titulo: 'Diario de un herbolario',
+          editorial: 'Ejemplo',
+          cartel: await portada('Diario de un herbolario'),
+          quiero: const {2},
+          soloBuscada: true,
+          precio: 8.95,
+        ),
+      );
+      await c.ponerLista(
+        const Lista(
+          id: '1',
+          nombre: 'Para releer en verano',
+          series: {'1', '5', '3'},
+          animes: {'2'},
+        ),
+      );
+      await c.ponerLista(
+        const Lista(id: '2', nombre: 'Para prestar', series: {'2', '4'}),
+      );
+      final caratulas = m.caratulas = Caratulas(
+        c,
+        m.prefs,
+        fuente: MangaUpdates(
+          cliente: MockClient((_) async => http.Response('', 429)),
+        ),
+        respaldo: Kitsu(
+          cliente: MockClient((_) async => http.Response('', 429)),
+        ),
+      );
+      addTearDown(caratulas.dispose);
+      await c.usarCatalogo(
+        Catalogo([
+          for (final (titulo, editorial, tomo, dia, precio) in [
+            ('Club de té espacial', 'Ejemplo', 4, 23, 9.0),
+            ('Farolillos de papel', 'Otra', 1, 23, 12.5),
+            ('Mecánica de tormentas', 'Ejemplo', 6, 30, 8.95),
+            ('Diario de un herbolario', 'Ejemplo', 2, 16, 8.95),
+            ('El último tranvía', 'Otra', 11, 30, 10.0),
+          ])
+            FichaCatalogo(
+              titulo: titulo,
+              editorial: editorial,
+              lanzamientos: [
+                Lanzamiento(
+                  tomo: tomo,
+                  fecha: DateTime(2026, 12, dia),
+                  precio: precio,
+                ),
+              ],
+            ),
+        ]),
+      );
+
       for (final a in [
         Anime(
           id: '1',
           titulo: 'Los cartógrafos del cielo',
           cartel: await portada('Los cartógrafos del cielo'),
           estado: EstadoAnime.viendo,
-          vistos: 9,
-          episodios: 24,
-          anio: 2025,
+          vistos: 33,
+          episodios: 48,
+          anio: 2024,
+          temporadas: const [
+            Temporada(episodios: 24, anio: 2024),
+            Temporada(episodios: 24, anio: 2026),
+          ],
         ),
         Anime(
           id: '2',
@@ -114,7 +190,7 @@ void main() {
               ? a
               : a.copia(
                   estreno: () =>
-                      Estreno(fecha: DateTime(2027, 1, 4), etiqueta: 'T1 E10'),
+                      Estreno(fecha: DateTime(2027, 1, 4), etiqueta: 'T2 E10'),
                 ),
         );
       }
@@ -134,17 +210,36 @@ void main() {
       await t.tap(find.text('Manga'));
       await t.pumpAndSettle();
       await foto('manga');
-      await t.tap(find.text('Anime'));
+      Future<void> ir(String donde, String nombre) async {
+        await t.tap(find.text(donde).last);
+        await t.pumpAndSettle();
+        await foto(nombre);
+      }
+
+      await ir('Buscados', 'buscados');
+      await ir('Listas', 'listas');
+      await ir('Leer', 'leer');
+      await ir('Estadísticas', 'estadisticas');
+      await ir('Novedades', 'novedades');
+      await ir('Lo que sigues', 'proximos');
+      await ir('Anime', 'anime');
+      await t.tap(find.text('Los cartógrafos del cielo'));
       await t.pumpAndSettle();
-      await foto('anime');
-      await t.tap(find.text('Próximos'));
+      await t.tap(find.text('Temporada 2'));
       await t.pumpAndSettle();
-      await foto('proximos');
+      await foto('temporadas');
+      await t.tap(find.byTooltip('Atrás'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Comprar'));
       await t.pumpAndSettle();
       await t.tap(find.text('El faro de tinta'));
       await t.pumpAndSettle();
       await foto('serie');
+      await t.tap(find.bySemanticsLabel(RegExp('Tomo 3,')));
+      await t.pumpAndSettle();
+      await foto('tomo');
+      await t.tap(find.byTooltip('Atrás'));
+      await t.pumpAndSettle();
       await t.tap(find.byTooltip('Atrás'));
       await t.pumpAndSettle();
       final encontrados = [

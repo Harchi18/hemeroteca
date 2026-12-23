@@ -458,17 +458,29 @@ class FondoPortada extends StatelessWidget {
 }
 
 /// Deja caer un sello sobre [child] justo cuando [marcado] pasa a cierto.
-class SelloAlMarcar extends StatefulWidget {
+class SelloAlMarcar extends StatelessWidget {
   const SelloAlMarcar({super.key, required this.marcado, required this.child});
 
   final bool marcado;
   final Widget child;
 
   @override
-  State<SelloAlMarcar> createState() => _SelloAlMarcarState();
+  Widget build(BuildContext context) =>
+      SelloAlCambiar(valor: marcado ? 1 : 0, child: child);
 }
 
-class _SelloAlMarcarState extends State<SelloAlMarcar>
+/// Deja caer un sello sobre [child] cada vez que [valor] sube.
+class SelloAlCambiar extends StatefulWidget {
+  const SelloAlCambiar({super.key, required this.valor, required this.child});
+
+  final int valor;
+  final Widget child;
+
+  @override
+  State<SelloAlCambiar> createState() => _SelloAlCambiarState();
+}
+
+class _SelloAlCambiarState extends State<SelloAlCambiar>
     with SingleTickerProviderStateMixin {
   late final _golpe = AnimationController(
     vsync: this,
@@ -476,9 +488,9 @@ class _SelloAlMarcarState extends State<SelloAlMarcar>
   );
 
   @override
-  void didUpdateWidget(SelloAlMarcar antes) {
+  void didUpdateWidget(SelloAlCambiar antes) {
     super.didUpdateWidget(antes);
-    if (widget.marcado && !antes.marcado) {
+    if (widget.valor > antes.valor) {
       HapticFeedback.mediumImpact();
       if (!sinMovimiento(context)) _golpe.forward(from: 0);
     }
@@ -505,6 +517,43 @@ class _SelloAlMarcarState extends State<SelloAlMarcar>
       ),
     ],
   );
+}
+
+/// Cuánto llevas, de 0 a 1.
+class Barra extends StatelessWidget {
+  const Barra({super.key, required this.valor, this.alto = 6});
+
+  final double valor;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(alto / 2),
+        child: SizedBox(
+          height: alto,
+          width: double.infinity,
+          child: ColoredBox(
+            color: esquema.outline.withValues(alpha: 0.25),
+            child: TweenAnimationBuilder(
+              tween: Tween<double>(end: valor.clamp(0, 1)),
+              duration: Duration(
+                milliseconds: sinMovimiento(context) ? 0 : 500,
+              ),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: ColoredBox(color: esquema.primary),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Un botón de marcar cuyo icono bota al cambiar.
@@ -554,8 +603,13 @@ class PaginaConFondo extends StatefulWidget {
     required this.acciones,
     required this.children,
     this.titulo,
+    this.rejilla,
+    this.pie = const [],
   });
 
+  /// Una cuadrícula larga entre [children] y [pie], que se monta por partes.
+  final Widget? rejilla;
+  final List<Widget> pie;
   final String? cartel;
   final Widget? titulo;
   final List<Widget> acciones;
@@ -608,15 +662,28 @@ class _PaginaConFondoState extends State<PaginaConFondo> {
               child: FondoPortada(cartel: widget.cartel),
             ),
           ),
-          ListView(
+          CustomScrollView(
             controller: _rollo,
-            padding: EdgeInsets.fromLTRB(
-              16,
-              margen.top + kToolbarHeight + 4,
-              16,
-              margen.bottom + 32,
-            ),
-            children: widget.children,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  margen.top + kToolbarHeight + 4,
+                  16,
+                  0,
+                ),
+                sliver: SliverList.list(children: widget.children),
+              ),
+              if (widget.rejilla case final rejilla?)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: rejilla,
+                ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, margen.bottom + 32),
+                sliver: SliverList.list(children: widget.pie),
+              ),
+            ],
           ),
         ],
       ),

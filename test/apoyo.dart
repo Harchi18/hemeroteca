@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:hemeroteca/datos/ajustes.dart';
 import 'package:hemeroteca/datos/avisos.dart';
+import 'package:hemeroteca/datos/caratulas.dart';
 import 'package:hemeroteca/datos/coleccion.dart';
 import 'package:hemeroteca/datos/nube.dart';
 import 'package:hemeroteca/datos/sincronizador.dart';
@@ -34,12 +35,14 @@ class Mundo {
   final Ajustes ajustes;
   final AvisadorFalso avisador;
   late final sincronizador = Sincronizador(coleccion, prefs);
+  Caratulas? caratulas;
 
   HemerotecaApp get app => HemerotecaApp(
     coleccion: coleccion,
     ajustes: ajustes,
     avisador: avisador,
     sincronizador: sincronizador,
+    caratulas: caratulas,
   );
 
   static Future<Mundo> nuevo({

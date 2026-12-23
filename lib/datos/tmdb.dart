@@ -83,6 +83,17 @@ class Tmdb implements FuenteAnime {
     final fecha = _fecha(siguiente?['air_date']);
     return a.copia(
       episodios: () => j['number_of_episodes'] as int? ?? a.episodios,
+      temporadas: [
+        for (final t in j['seasons'] as List? ?? const [])
+          // La cero son los especiales.
+          if (t
+              case {
+                'season_number': final int n,
+                'episode_count': final int cuantos,
+              }
+              when n > 0 && cuantos > 0)
+            Temporada(episodios: cuantos, anio: _fecha(t['air_date'])?.year),
+      ],
       anio: () => _fecha(j['first_air_date'])?.year ?? a.anio,
       cartel: () => j['poster_path'] as String? ?? a.cartel,
       estreno: () => fecha == null

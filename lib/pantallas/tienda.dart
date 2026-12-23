@@ -8,6 +8,7 @@ import '../modelo/fechas.dart';
 import '../modelo/serie.dart';
 import '../modelo/tomos.dart';
 import '../tema.dart';
+import 'buscados.dart';
 import 'detalle_serie.dart';
 import 'efectos.dart';
 import 'portada.dart';
@@ -32,12 +33,12 @@ class _TiendaState extends State<Tienda> {
 
   void _comprar(Serie s, int numero) {
     if (!sinMovimiento(context)) setState(() => _sellando[s.id] = s);
-    coleccion.marcar(s.id, numero, tengo: true);
+    coleccion.marcar(s.id, numero, tengo: true, comprado: true);
     avisar(
       context,
       '${s.titulo} $numero, comprado',
       deshacer: () {
-        coleccion.marcar(s.id, numero, tengo: false);
+        coleccion.restaurarTomo(s, numero);
         if (mounted) _soltar(s.id);
       },
     );
@@ -51,7 +52,7 @@ class _TiendaState extends State<Tienda> {
       context,
       lema: '¡COMPLETA!',
       titulo: ahora.titulo,
-      cartel: ahora.cartel,
+      cartel: ahora.caratula,
     );
   }
 
@@ -80,8 +81,9 @@ class _TiendaState extends State<Tienda> {
   @override
   Widget build(BuildContext context) {
     final hoy = coleccion.hoy;
-    final todas = [for (final s in coleccion.series) _sellando[s.id] ?? s];
-    if (todas.isEmpty) {
+    final todas = [for (final s in coleccion.estanteria) _sellando[s.id] ?? s];
+    final buscados = _buscados(hoy);
+    if (todas.isEmpty && buscados.isEmpty) {
       return const Vacio(
         titulo: 'Aún no hay series',
         detalle:
@@ -98,7 +100,7 @@ class _TiendaState extends State<Tienda> {
         enEspera.add(s);
       }
     }
-    if (porComprar.isEmpty && enEspera.isEmpty) {
+    if (porComprar.isEmpty && enEspera.isEmpty && buscados.isEmpty) {
       return const Vacio(
         titulo: 'Las tienes todas completas',
         detalle: 'No falta ningún tomo en tus series.',
@@ -122,28 +124,22 @@ class _TiendaState extends State<Tienda> {
               alPerder: () => _perdida(s.id),
             ),
           ),
-        if (enEspera.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
-            child: Semantics(
-              header: true,
-              child: Text(
-                'Esperando el siguiente',
-                style: t.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+        if (buscados.isNotEmpty) ...[
+          _seccion(t, 'También buscas'),
+          for (final (s, n) in buscados)
+            FilaBuscado(
+              key: ValueKey('busco-${s.id}-$n'),
+              coleccion: coleccion,
+              serie: s,
+              tomo: n,
             ),
-          ),
+        ],
+        if (enEspera.isNotEmpty) ...[
+          _seccion(t, 'Esperando el siguiente'),
           for (final s in enEspera)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Portada(
-                titulo: s.titulo,
-                cartel: s.cartel,
-                ancho: 36,
-                vuelo: 'serie-${s.id}',
-              ),
+              leading: Portada.de(s, ancho: 36, vuelo: 'serie-${s.id}'),
               title: Text(
                 s.titulo,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -155,6 +151,27 @@ class _TiendaState extends State<Tienda> {
       ],
     );
   }
+
+  Widget _seccion(ThemeData t, String titulo) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        titulo,
+        style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+      ),
+    ),
+  );
+
+  /// Lo apuntado que ya se puede comprar y no está arriba.
+  List<(Serie, int)> _buscados(DateTime hoy) => [
+    for (final (s, n) in coleccion.buscados)
+      if ((s.lanzamientoDe(n)?.haSalido(hoy) ?? true) &&
+          (s.soloBuscada ||
+              (s.compra(hoy).siguiente != n &&
+                  !s.compra(hoy).huecos.contains(n))))
+        (s, n),
+  ];
 
   String _espera(Serie s, DateTime hoy) {
     final l = s.compra(hoy).enEspera;
@@ -286,6 +303,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
     final compra = serie.compra(widget.coleccion.hoy);
     final numero = compra.siguiente ?? compra.huecos.first;
     final espera = compra.enEspera;
+    // La del que toca: es la que hay que encontrar en la tienda.
+    final portada = serie.portadaDe(numero) ?? serie.caratula;
     final resto = [
       for (final h in compra.huecos)
         if (h != numero) h,
@@ -306,10 +325,10 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
           padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
           child: Row(
             children: [
-              if (serie.cartel != null) ...[
-                Portada(
-                  titulo: serie.titulo,
-                  cartel: serie.cartel,
+              if (portada != null) ...[
+                Portada.tomo(
+                  serie,
+                  numero,
                   ancho: 56,
                   vuelo: 'serie-${serie.id}',
                 ),
@@ -347,6 +366,8 @@ class _FilaState extends State<_Fila> with SingleTickerProviderStateMixin {
                         '${enumerarTomos(resto)}',
                         style: cuerpo.copyWith(fontWeight: FontWeight.w700),
                       ),
+                    if (compra.siguiente != null && !compra.seguro)
+                      Text('No sé si el $numero ha salido ya', style: cuerpo),
                     if (espera != null)
                       Text(
                         'El ${espera.tomo} sale el ${diaYMes(espera.fecha)}',

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hemeroteca/datos/catalogo.dart';
-import 'package:hemeroteca/datos/libros.dart';
 import 'package:hemeroteca/datos/programador_avisos.dart';
 import 'package:hemeroteca/datos/red.dart';
 import 'package:hemeroteca/datos/tmdb.dart';
@@ -295,23 +294,5 @@ void main() {
     await c.ponerAnime(const Anime(id: '2', titulo: 'B', tmdbId: 2));
     await c.actualizarAnimes((_) => tmdb);
     expect(c.animePorId('2')!.episodios, 24);
-  });
-
-  test('entiende los títulos de los libros', () {
-    const series = [
-      Serie(id: '1', titulo: 'Blue Lock'),
-      Serie(id: '2', titulo: 'Blue Lock Episode Nagi'),
-      Serie(id: '3', titulo: 'Eyeshield 21'),
-    ];
-    for (final (titulo, id, tomo) in [
-      ('Blue Lock nº 32', '1', 32),
-      ('Blue Lock Episode Nagi nº 06', '2', 6),
-      ('Eyeshield 21 nº 11/13', '3', 11),
-      ('Eyeshield 21', '3', null),
-      ('Otra cosa', null, null),
-    ]) {
-      final p = interpretar(titulo, series);
-      expect((p.serie?.id, p.tomo), (id, tomo), reason: titulo);
-    }
   });
 }

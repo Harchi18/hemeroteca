@@ -1,22 +1,23 @@
 import 'dart:convert';
 
 import 'anime.dart';
+import 'ficha_tomo.dart';
+import 'lista.dart';
 import 'serie.dart';
 
 /// Todo lo que guarda el usuario.
-typedef Datos = (List<Serie>, List<Anime>);
+typedef Datos = (List<Serie>, List<Anime>, List<Lista>);
 
-const Datos sinDatos = ([], []);
+const Datos sinDatos = ([], [], []);
 
 /// Junta los cambios de dos móviles a partir de [base], lo último que ambos
 /// tenían igual. Lo que solo ha cambiado en un lado se toma de ese lado; si ha
 /// cambiado en los dos, se mezcla tomo a tomo. Ante la duda no se borra nada.
-Datos fusionar({
-  required Datos base,
-  required Datos mia,
-  required Datos otra,
-}) => (
-  _fusionar(
+Datos fusionar({required Datos base, required Datos mia, required Datos otra}) {
+  // La misma serie añadida en dos móviles se queda con un solo `id`: las listas
+  // que apuntaban al otro tienen que enterarse.
+  final cambios = <String, String>{};
+  final series = _fusionar(
     base.$1,
     mia.$1,
     otra.$1,
@@ -25,10 +26,11 @@ Datos fusionar({
         normalizar(a.titulo) == normalizar(b.titulo) &&
         mismaEditorial(a.editorial, b.editorial),
     json: (s) => s.aJson(),
-    ajeno: const ['publicados', 'cartel', 'mangaUpdatesId'],
+    ajeno: const ['publicados', 'cartel', 'mangaUpdatesId', 'isbns'],
     mezclar: _mezclarSerie,
-  ),
-  _fusionar(
+    cambios: cambios,
+  );
+  final animes = _fusionar(
     base.$2,
     mia.$2,
     otra.$2,
@@ -37,10 +39,33 @@ Datos fusionar({
         a.tipo == b.tipo &&
         (a.mismaFicha(b) ?? normalizar(a.titulo) == normalizar(b.titulo)),
     json: (a) => a.aJson(),
-    ajeno: const ['cartel', 'estreno', 'anio', 'episodios'],
+    ajeno: const ['cartel', 'estreno', 'anio', 'episodios', 'temporadas'],
     mezclar: _mezclarAnime,
-  ),
-);
+    cambios: cambios,
+  );
+  List<Lista> alDia(List<Lista> listas) => [
+    for (final l in listas)
+      l.copia(
+        series: {for (final x in l.series) cambios[x] ?? x},
+        animes: {for (final x in l.animes) cambios[x] ?? x},
+      ),
+  ];
+  return (
+    series,
+    animes,
+    _fusionar(
+      base.$3,
+      alDia(mia.$3),
+      otra.$3,
+      id: (l) => l.id,
+      gemelas: (a, b) => normalizar(a.nombre) == normalizar(b.nombre),
+      json: (l) => l.aJson(),
+      ajeno: const [],
+      mezclar: _mezclarLista,
+      cambios: {},
+    ),
+  );
+}
 
 /// Solo lo del usuario. Las fechas del catálogo no se sincronizan: cada móvil
 /// se las pone, y así no parecen cambios suyos.
@@ -50,6 +75,7 @@ Datos sinCatalogo(Datos d) => (
       s.copia(lanzamientos: s.lanzamientos.where((l) => l.manual).toList()),
   ],
   d.$2,
+  d.$3,
 );
 
 bool mismosDatos(Datos a, Datos b) => _huella(a) == _huella(b);
@@ -59,7 +85,9 @@ String _huella(Datos d) {
     ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
   final animes = [for (final a in d.$2) a.aJson()]
     ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
-  return jsonEncode([series, animes]);
+  final listas = [for (final l in d.$3) l.aJson()]
+    ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  return jsonEncode([series, animes, listas]);
 }
 
 List<T> _fusionar<T extends Object>(
@@ -73,6 +101,9 @@ List<T> _fusionar<T extends Object>(
   /// Campos que cambian solos y no cuentan como que alguien la haya tocado.
   required List<String> ajeno,
   required T Function(T? base, T mia, T otra) mezclar,
+
+  /// Aquí se apunta qué `id` mío pasa a ser cuál.
+  required Map<String, String> cambios,
 }) {
   bool iguales(T? a, T b) =>
       a != null && jsonEncode(json(a)) == jsonEncode(json(b));
@@ -99,7 +130,10 @@ List<T> _fusionar<T extends Object>(
                 gemelas(x, suya),
           )
           .firstOrNull;
-      if (gemela != null) mio = m.remove(id(gemela));
+      if (gemela != null) {
+        mio = m.remove(id(gemela));
+        cambios[id(gemela)] = id(suya);
+      }
     }
     if (mio == null) {
       // La borré yo y nadie la ha tocado desde entonces: sigue borrada.
@@ -122,7 +156,7 @@ List<T> _fusionar<T extends Object>(
 /// Lo mío si lo he cambiado; si no, lo del otro.
 T _elegir<T>(T base, T mia, T otra) => mia == base ? otra : mia;
 
-Set<int> _tomos(Set<int> base, Set<int> mia, Set<int> otra) => {
+Set<T> _conjunto<T>(Set<T> base, Set<T> mia, Set<T> otra) => {
   for (final n in {...mia, ...otra})
     if (_elegir(base.contains(n), mia.contains(n), otra.contains(n))) n,
 };
@@ -146,16 +180,43 @@ List<Lanzamiento> _salidas(Serie base, Serie mia, Serie otra) {
   return [for (final n in tomos) ?elegir(n)];
 }
 
+/// Campo a campo: en un móvil se apuntó el precio y en el otro la nota.
+Map<int, FichaTomo> _fichas(Serie base, Serie mia, Serie otra) {
+  FichaTomo una(int n) {
+    Map<String, dynamic> json(Serie s) => s.fichas[n]?.aJson() ?? const {};
+    final (b, m, o) = (json(base), json(mia), json(otra));
+    return FichaTomo.desdeJson({
+      for (final campo in {...m.keys, ...o.keys})
+        campo: ?_elegir(b[campo], m[campo], o[campo]),
+    });
+  }
+
+  return {
+    for (final n in {...mia.fichas.keys, ...otra.fichas.keys}) n: una(n),
+  };
+}
+
+Lista _mezclarLista(Lista? antes, Lista mia, Lista otra) {
+  final base = antes ?? Lista(id: otra.id, nombre: '');
+  return Lista(
+    id: otra.id,
+    nombre: _elegir(base.nombre, mia.nombre, otra.nombre),
+    series: _conjunto(base.series, mia.series, otra.series),
+    animes: _conjunto(base.animes, mia.animes, otra.animes),
+  );
+}
+
 Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
   final base = antes ?? Serie(id: otra.id, titulo: '');
+  final tengo = _conjunto(base.tengo, mia.tengo, otra.tengo);
   return Serie(
     id: otra.id,
     titulo: _elegir(base.titulo, mia.titulo, otra.titulo),
     editorial: _elegir(base.editorial, mia.editorial, otra.editorial),
     total: _elegir(base.total, mia.total, otra.total),
     publicados: _elegir(base.publicados, mia.publicados, otra.publicados),
-    tengo: _tomos(base.tengo, mia.tengo, otra.tengo),
-    leidos: _tomos(base.leidos, mia.leidos, otra.leidos),
+    tengo: tengo,
+    leidos: _conjunto(base.leidos, mia.leidos, otra.leidos),
     isbns: {
       for (final c in {...mia.isbns.keys, ...otra.isbns.keys})
         c: ?_elegir(base.isbns[c], mia.isbns[c], otra.isbns[c]),
@@ -169,6 +230,13 @@ Serie _mezclarSerie(Serie? antes, Serie mia, Serie otra) {
         _elegir(base.mangaUpdatesId, mia.mangaUpdatesId, otra.mangaUpdatesId) ??
         mia.mangaUpdatesId ??
         otra.mangaUpdatesId,
+    quiero: _conjunto(base.quiero, mia.quiero, otra.quiero).difference(tengo),
+    ajenos: _conjunto(base.ajenos, mia.ajenos, otra.ajenos),
+    soloBuscada: tengo.isEmpty && mia.soloBuscada && otra.soloBuscada,
+    fichas: _fichas(base, mia, otra),
+    precio: _elegir(base.precio, mia.precio, otra.precio),
+    sitio: _elegir(base.sitio, mia.sitio, otra.sitio),
+    cartelMio: _elegir(base.cartelMio, mia.cartelMio, otra.cartelMio),
   );
 }
 
@@ -190,6 +258,9 @@ Anime _mezclarAnime(Anime? antes, Anime mia, Anime otra) {
     anio: mia.anio ?? otra.anio,
     cartel: mia.cartel ?? otra.cartel,
     estreno: mia.estreno ?? otra.estreno,
+    temporadas: mia.temporadas.length >= otra.temporadas.length
+        ? mia.temporadas
+        : otra.temporadas,
   );
 }
 

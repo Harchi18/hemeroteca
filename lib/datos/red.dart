@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Las bases de datos piden que cada app diga quién es y dónde encontrarla.
-const agente = 'Hemeroteca/1.2 (+https://github.com/Harchi18/hemeroteca)';
+const agente = 'Hemeroteca/1.3 (+https://github.com/Harchi18/hemeroteca)';
 
 class ErrorBusqueda implements Exception {
   const ErrorBusqueda(this.mensaje, {this.pasajero = false});
@@ -18,8 +18,8 @@ class ErrorBusqueda implements Exception {
   String toString() => mensaje;
 }
 
-/// Pide un JSON a [fuente]. Si algo falla, siempre es un [ErrorBusqueda].
-Future<Map<String, dynamic>> pedirJson(
+/// Pide un texto a [fuente]. Si algo falla, siempre es un [ErrorBusqueda].
+Future<String> pedirTexto(
   http.Client cliente,
   Uri uri, {
   required String fuente,
@@ -43,7 +43,7 @@ Future<Map<String, dynamic>> pedirJson(
   if (r.statusCode == 401) {
     throw ErrorBusqueda('$fuente no acepta la clave. Revísala en Ajustes.');
   }
-  if (r.statusCode == 429 || r.statusCode == 503) {
+  if (r.statusCode == 429 || r.statusCode >= 500) {
     throw ErrorBusqueda(
       '$fuente está ocupada. Prueba en unos segundos.',
       pasajero: true,
@@ -52,8 +52,26 @@ Future<Map<String, dynamic>> pedirJson(
   if (r.statusCode != 200) {
     throw ErrorBusqueda('$fuente ha respondido con un error (${r.statusCode})');
   }
+  return utf8.decode(r.bodyBytes, allowMalformed: true);
+}
+
+/// Como [pedirTexto], pero ya leído como JSON.
+Future<Map<String, dynamic>> pedirJson(
+  http.Client cliente,
+  Uri uri, {
+  required String fuente,
+  Map<String, String> cabeceras = const {},
+  Object? cuerpo,
+}) async {
+  final texto = await pedirTexto(
+    cliente,
+    uri,
+    fuente: fuente,
+    cabeceras: cabeceras,
+    cuerpo: cuerpo,
+  );
   try {
-    return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    return jsonDecode(texto) as Map<String, dynamic>;
   } catch (_) {
     throw ErrorBusqueda('$fuente ha respondido algo que no entiendo');
   }

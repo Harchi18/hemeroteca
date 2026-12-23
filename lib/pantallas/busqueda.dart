@@ -19,7 +19,7 @@ class PantallaBusqueda<T> extends StatefulWidget {
     required this.fuente,
     required this.pagina,
     this.inicial = '',
-    this.alAnadirAMano,
+    this.boton,
     this.aviso,
   });
 
@@ -37,7 +37,9 @@ class PantallaBusqueda<T> extends StatefulWidget {
   /// Lo que se lee antes de escribir nada.
   final String pista;
   final String inicial;
-  final void Function(String texto)? alAnadirAMano;
+
+  /// La salida para cuando no aparece: su nombre y qué hace con lo escrito.
+  final (String, void Function(String texto))? boton;
 
   /// Algo que contar encima de los resultados, si lo hay.
   final String? Function()? aviso;
@@ -146,17 +148,18 @@ class _PantallaBusquedaState<T> extends State<PantallaBusqueda<T>> {
         Expanded(child: _lista()),
       ],
     ),
-    bottomNavigationBar: widget.alAnadirAMano == null
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: OutlinedButton(
-                onPressed: () => widget.alAnadirAMano!(_campo.text.trim()),
-                child: const Text('Añadir a mano'),
-              ),
-            ),
+    bottomNavigationBar: switch (widget.boton) {
+      null => null,
+      (final nombre, final accion) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: OutlinedButton(
+            onPressed: () => accion(_campo.text.trim()),
+            child: Text(nombre),
           ),
+        ),
+      ),
+    },
   );
 
   Widget _lista() {

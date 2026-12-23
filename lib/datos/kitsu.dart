@@ -2,7 +2,9 @@ import 'package:http/http.dart' as http;
 
 import '../modelo/anime.dart';
 import '../modelo/fechas.dart';
+import '../modelo/fusion.dart' show normalizar;
 import '../modelo/parecido.dart';
+import 'manga_updates.dart' show MangaEncontrado;
 import 'red.dart';
 import 'wikidata.dart';
 
@@ -24,31 +26,71 @@ class Kitsu implements FuenteAnime {
 
   static const _campos =
       'titles,canonicalTitle,abbreviatedTitles,startDate,posterImage,'
-      'episodeCount,subtype,nextRelease,userCount';
+      'episodeCount,subtype,nextRelease,userCount,mediaRelationships';
 
   @override
   void cerrar() => _cliente.close();
 
-  Future<Map<String, dynamic>> _pedir(
-    String ruta, [
-    Map<String, String> parametros = const {},
-  ]) => pedirJson(
-    _cliente,
-    Uri.https('kitsu.io', '/api/edge/$ruta', {
-      'fields[anime]': _campos,
-      ...parametros,
-    }),
-    fuente: 'Kitsu',
-    cabeceras: const {'Accept': 'application/vnd.api+json'},
-  );
+  /// Las fichas que cumplen [filtro], con lo que se sabe de sus secuelas.
+  Future<(List<_Ficha>, _Mapa)> _pedir(Map<String, String> filtro) async {
+    final json = await pedirJson(
+      _cliente,
+      Uri.https('kitsu.io', '/api/edge/anime', {
+        'fields[anime]': _campos,
+        'fields[mediaRelationships]': 'role,destination',
+        'include': 'mediaRelationships.destination',
+        'page[limit]': '20',
+        ...filtro,
+      }),
+      fuente: 'Kitsu',
+      cabeceras: const {'Accept': 'application/vnd.api+json'},
+    );
+    final datos = switch (json['data']) {
+      final List l => l,
+      final Object uno => [uno],
+      null => const [],
+    };
+    final mapa = _Mapa();
+    final relaciones = <String, Map>{};
+    for (final r in json['included'] as List? ?? const []) {
+      if (r is! Map) continue;
+      if (r['type'] == 'mediaRelationships') {
+        relaciones['${r['id']}'] = r;
+      } else if (r['type'] == 'anime') {
+        mapa.apuntar(_Ficha.leer(r.cast()));
+      }
+    }
+    final fichas = <_Ficha>[];
+    for (final r in datos.cast<Map>()) {
+      final f = _Ficha.leer(r.cast());
+      if (f == null) continue;
+      fichas.add(f);
+      mapa.apuntar(f);
+      if (r case {
+        'relationships': {'mediaRelationships': {'data': final List suyas}},
+      }) {
+        for (final s in suyas) {
+          if (relaciones['${(s as Map)['id']}'] case {
+            'attributes': {'role': 'sequel' || 'prequel'},
+            'relationships': {
+              'destination': {'data': {'type': 'anime', 'id': final otro}},
+            },
+          }) {
+            mapa.unir(f.id, int.parse('$otro'));
+          }
+        }
+      }
+    }
+    return (fichas, mapa);
+  }
 
   @override
   Future<List<Anime>> buscar(String texto) async {
-    final directos = await _buscar(texto);
-    final buenos = [
+    final (directos, mapa) = await _buscar(texto);
+    final buenos = _obras(texto, [
       for (final f in directos)
-        if (f.cercania(texto) < 3) f.anime(texto),
-    ];
+        if (f.cercania(texto) < 3) f,
+    ], mapa);
     // Si alguno se llama así, los que solo se parecen estorban.
     if (buenos.isNotEmpty) return buenos;
     // Nadie se llama así: puede ser el título español.
@@ -56,37 +98,123 @@ class Kitsu implements FuenteAnime {
     try {
       traducciones = await traducir(texto, _cliente);
     } on ErrorBusqueda {
-      return [for (final f in directos) f.anime(texto)];
+      return _obras(texto, directos, mapa);
     }
     final encontrados = <int, Anime>{};
     for (final t in traducciones.take(3)) {
-      for (final f in await _buscar(t.original)) {
-        if (t.nombres.any((n) => f.cercania(n) == 0)) {
-          encontrados.putIfAbsent(
-            f.id,
-            () => f.anime(texto).copia(titulo: t.espanol),
-          );
-        }
+      final (fichas, suyo) = await _buscar(t.original);
+      final exactas = [
+        for (final f in fichas)
+          if (t.nombres.any((n) => f.cercania(n) == 0)) f,
+      ];
+      for (final a in _obras(t.original, exactas, suyo)) {
+        encontrados.putIfAbsent(a.kitsuId!, () => a.copia(titulo: t.espanol));
       }
     }
     if (encontrados.isNotEmpty) return [...encontrados.values];
-    return [for (final f in directos) f.anime(texto)];
+    return _obras(texto, directos, mapa);
   }
 
-  Future<List<_Ficha>> _buscar(String texto) async {
-    final json = await _pedir('anime', {
-      'filter[text]': texto,
-      'page[limit]': '20',
-    });
-    final fichas = [
-      for (final r in json['data'] as List? ?? const [])
-        ?_Ficha.leer(r as Map<String, dynamic>),
-    ];
-    return ordenar(
-      texto,
-      fichas,
-      titulo: (f) => mejorTitulo(texto, f.principal, f.titulos),
-      fama: (f) => f.fama,
+  Future<(List<_Ficha>, _Mapa)> _buscar(String texto) async {
+    final (fichas, mapa) = await _pedir({'filter[text]': texto});
+    return (
+      ordenar(
+        texto,
+        fichas,
+        titulo: (f) => mejorTitulo(texto, f.principal, f.titulos),
+        fama: (f) => f.fama,
+        famaManda: true,
+      ),
+      mapa,
+    );
+  }
+
+  /// Las fichas, con las temporadas de cada anime juntas en uno solo.
+  List<Anime> _obras(String texto, List<_Ficha> fichas, _Mapa mapa) {
+    final obras = <int, Anime>{};
+    final extras = <Anime>[];
+    for (final f in fichas) {
+      if (f.clase == _Clase.extra) {
+        // Anuncios, cortos y especiales: solo si se han pedido por su nombre.
+        if (f.cercania(texto) == 0) extras.add(_obra(texto, [f]));
+        continue;
+      }
+      final partes = mapa.temporadasDe(f);
+      obras.putIfAbsent(partes.first.id, () => _obra(texto, partes));
+    }
+    // El que se llama justo así tapa a sus anuncios, que se llaman igual.
+    final exacta = obras.values.any((a) => parecido(texto, a.titulo) == 0);
+    final todas = [...obras.values, if (!exacta) ...extras];
+    return todas.isNotEmpty || fichas.isEmpty
+        ? todas
+        : [
+            for (final f in fichas) _obra(texto, [f]),
+          ];
+  }
+
+  static Anime _obra(String texto, List<_Ficha> partes) {
+    final f = partes.first;
+    final peli = f.tipo == TipoAnime.peli;
+    final temporadas = peli ? const <Temporada>[] : _temporadas(partes);
+    return Anime(
+      id: '',
+      kitsuId: f.id,
+      titulo: mejorTitulo(texto, f.principal, f.titulos),
+      tipo: f.tipo,
+      anio: f.empieza?.year,
+      cartel: f.cartel,
+      temporadas: temporadas,
+      episodios: peli ? null : _suma(temporadas),
+      estreno: _estreno(partes, temporadas.length),
+    );
+  }
+
+  static int? _suma(List<Temporada> temporadas) =>
+      temporadas.any((t) => t.episodios == null)
+      ? null
+      : temporadas.fold<int>(0, (n, t) => n + t.episodios!);
+
+  static List<Temporada> _temporadas(List<_Ficha> partes) {
+    final lista = <Temporada>[];
+    var titulos = <String>{};
+    for (final f in partes) {
+      if (lista.isNotEmpty && f.esSegundaParteDe(titulos)) {
+        final t = lista.removeLast();
+        lista.add(
+          Temporada(
+            anio: t.anio,
+            ids: [...t.ids, f.id],
+            episodios: t.episodios == null || f.episodios == null
+                ? null
+                : t.episodios! + f.episodios!,
+          ),
+        );
+      } else {
+        titulos = {
+          for (final t in [f.principal, ...f.titulos]) normalizar(t),
+        };
+        lista.add(
+          Temporada(episodios: f.episodios, anio: f.empieza?.year, ids: [f.id]),
+        );
+      }
+    }
+    return lista;
+  }
+
+  static Estreno? _estreno(List<_Ficha> partes, int temporadas) {
+    final f = partes.last;
+    if (f.tipo == TipoAnime.peli) {
+      return f.empieza == null
+          ? null
+          : Estreno(fecha: f.empieza!, etiqueta: 'Estreno');
+    }
+    final sale = f.siguiente ?? f.empieza;
+    if (sale == null) return null;
+    return Estreno(
+      fecha: sale,
+      etiqueta: f.siguiente == null
+          ? (temporadas > 1 ? 'Temporada $temporadas' : 'Estreno')
+          : 'Episodio nuevo',
     );
   }
 
@@ -94,15 +222,148 @@ class Kitsu implements FuenteAnime {
   Future<Anime> completar(Anime a) async {
     final id = a.kitsuId;
     if (id == null) return a;
-    final json = await _pedir('anime/$id');
-    final f = _Ficha.leer(json['data'] as Map<String, dynamic>);
+    final mapa = _Mapa();
+    final vistas = <int>{};
+    var pendientes = {id, for (final t in a.temporadas) ...t.ids};
+    // Cada vuelta descubre las secuelas de las secuelas.
+    for (var i = 0; i < 6 && pendientes.isNotEmpty; i++) {
+      final tanda = pendientes.take(20).toList();
+      final (_, mas) = await _pedir({'filter[id]': tanda.join(',')});
+      vistas.addAll(tanda);
+      mapa.juntar(mas);
+      pendientes = mapa.cadena(id).difference(vistas);
+    }
+    final f = mapa.fichas[id];
     if (f == null) return a;
+    if (f.tipo == TipoAnime.peli || f.clase == _Clase.extra) {
+      final n = _obra(a.titulo, [f]);
+      return a.copia(
+        episodios: () => n.episodios ?? a.episodios,
+        anio: () => n.anio ?? a.anio,
+        cartel: () => n.cartel ?? a.cartel,
+        estreno: () => n.estreno,
+        temporadas: n.temporadas,
+      );
+    }
+    final partes = mapa.temporadasDe(f);
+    final n = _obra(a.titulo, partes);
+    // Lo que se guardó como «temporada 2» pasa a ser el anime entero.
+    final cual = n.temporadas.indexWhere((t) => t.ids.contains(id));
+    final suelta = a.temporadas.isEmpty && cual > 0;
     return a.copia(
-      episodios: () => f.episodios ?? a.episodios,
-      anio: () => f.empieza?.year ?? a.anio,
-      cartel: () => f.cartel ?? a.cartel,
-      estreno: () => f.estreno,
+      kitsuId: n.kitsuId,
+      titulo: suelta ? partes.first.principal : null,
+      vistos: suelta && a.vistos > 0 ? n.antesDe(cual) + a.vistos : null,
+      episodios: () => n.episodios,
+      anio: () => n.anio ?? a.anio,
+      cartel: () => n.cartel ?? a.cartel,
+      estreno: () => n.estreno,
+      temporadas: n.temporadas,
     );
+  }
+
+  /// Título -> carátula. Kitsu suele tener la del primer tomo, y MangaUpdates
+  /// la del último que ha salido en Japón.
+  Future<Map<String, String>> carteles(String texto) async => {
+    for (final f in (await _mangas(texto)).reversed)
+      if (f.cartel case final cartel?)
+        for (final t in [f.principal, ...f.titulos]) normalizar(t): cartel,
+  };
+
+  /// Mangas, para cuando MangaUpdates no tiene la carátula.
+  Future<List<MangaEncontrado>> mangas(String texto) async => ordenar(
+    texto,
+    [
+      for (final f in await _mangas(texto))
+        MangaEncontrado(
+          titulo: mejorTitulo(texto, f.principal, f.titulos),
+          original: f.principal,
+          cartel: f.cartel,
+          anio: f.empieza?.year,
+          votos: f.fama,
+        ),
+    ],
+    titulo: (m) => m.titulo,
+    fama: (m) => m.votos,
+  );
+
+  Future<List<_Ficha>> _mangas(String texto) async {
+    final json = await pedirJson(
+      _cliente,
+      Uri.https('kitsu.io', '/api/edge/manga', {
+        'fields[manga]':
+            'titles,canonicalTitle,abbreviatedTitles,startDate,posterImage,'
+            'subtype,userCount',
+        'filter[text]': texto,
+        'page[limit]': '20',
+      }),
+      fuente: 'Kitsu',
+      cabeceras: const {'Accept': 'application/vnd.api+json'},
+    );
+    return [
+      for (final r in (json['data'] as List? ?? const []).cast<Map>())
+        if (!const {
+          'novel',
+          'doujin',
+        }.contains((r['attributes'] as Map)['subtype']))
+          ?_Ficha.leer(r.cast()),
+    ];
+  }
+}
+
+/// Qué es cada ficha: las temporadas se juntan y los extras se esconden.
+enum _Clase { serie, peli, extra }
+
+/// Qué fichas se conocen y cuáles son secuela de cuáles.
+class _Mapa {
+  final fichas = <int, _Ficha>{};
+  final _vecinas = <int, Set<int>>{};
+
+  void apuntar(_Ficha? f) {
+    if (f != null) fichas[f.id] = f;
+  }
+
+  void unir(int a, int b) {
+    (_vecinas[a] ??= {}).add(b);
+    (_vecinas[b] ??= {}).add(a);
+  }
+
+  void juntar(_Mapa otro) {
+    fichas.addAll(otro.fichas);
+    otro._vecinas.forEach((a, suyas) => (_vecinas[a] ??= {}).addAll(suyas));
+  }
+
+  /// Todo lo que va antes o después de [id], también pasando por pelis.
+  Set<int> cadena(int id) {
+    final dentro = {id};
+    final cola = [id];
+    while (cola.isNotEmpty) {
+      for (final v in _vecinas[cola.removeLast()] ?? const <int>{}) {
+        if (fichas.containsKey(v) && dentro.add(v)) cola.add(v);
+      }
+    }
+    return dentro;
+  }
+
+  /// Las temporadas del anime de [f], en orden. Si [f] no es de ninguno, ella
+  /// sola.
+  List<_Ficha> temporadasDe(_Ficha f) {
+    if (f.clase != _Clase.serie) return [f];
+    final series =
+        [
+          for (final id in cadena(f.id))
+            if (fichas[id] case final x? when x.clase == _Clase.serie) x,
+        ]..sort((a, b) {
+          final sin = DateTime(9999);
+          final dia = (a.empieza ?? sin).compareTo(b.empieza ?? sin);
+          return dia != 0 ? dia : a.id - b.id;
+        });
+    final obras = <List<_Ficha>>[];
+    for (final x in series) {
+      final suya = obras.where((o) => x.esTemporadaDe(o.first)).firstOrNull;
+      suya == null ? obras.add([x]) : suya.add(x);
+    }
+    return obras.firstWhere((o) => o.contains(f), orElse: () => [f]);
   }
 }
 
@@ -112,6 +373,7 @@ class _Ficha {
     required this.principal,
     required this.titulos,
     required this.tipo,
+    required this.clase,
     required this.fama,
     this.empieza,
     this.cartel,
@@ -123,6 +385,7 @@ class _Ficha {
   final String principal;
   final List<String> titulos;
   final TipoAnime tipo;
+  final _Clase clase;
   final int fama;
   final DateTime? empieza;
   final String? cartel;
@@ -145,6 +408,13 @@ class _Ficha {
       principal: principal,
       titulos: titulos,
       tipo: a['subtype'] == 'movie' ? TipoAnime.peli : TipoAnime.serie,
+      clase: switch (a['subtype']) {
+        'movie' => _Clase.peli,
+        'TV' => _Clase.serie,
+        // En internet se estrenan series enteras, pero también anuncios.
+        'ONA' when (a['episodeCount'] as int? ?? 0) > 3 => _Clase.serie,
+        _ => _Clase.extra,
+      },
       fama: a['userCount'] as int? ?? 0,
       empieza: _dia(a['startDate']),
       cartel: (imagenes['small'] ?? imagenes['original']) as String?,
@@ -164,23 +434,35 @@ class _Ficha {
     ...titulos,
   ].map((t) => parecido(buscado, t)).reduce((a, b) => a < b ? a : b);
 
-  Estreno? get estreno => switch (tipo) {
-    TipoAnime.peli =>
-      empieza == null ? null : Estreno(fecha: empieza!, etiqueta: 'Estreno'),
-    TipoAnime.serie =>
-      siguiente == null
-          ? null
-          : Estreno(fecha: siguiente!, etiqueta: 'Episodio nuevo'),
-  };
+  /// «Season 3 Part 2» es la mitad que faltaba de la «Season 3». [titulos] son
+  /// los de esa, normalizados.
+  bool esSegundaParteDe(Set<String> titulos) =>
+      [principal, ...this.titulos].any((t) {
+        final m = RegExp(
+          r'^(.+?)\W*\b(?:(?:part|cour)\W*(?:[2-9]|ii+)|2nd (?:part|cour))\W*$',
+          caseSensitive: false,
+        ).firstMatch(t);
+        return m != null && titulos.contains(normalizar(m.group(1)!));
+      });
 
-  Anime anime(String buscado) => Anime(
-    id: '',
-    kitsuId: id,
-    titulo: mejorTitulo(buscado, principal, titulos),
-    tipo: tipo,
-    anio: empieza?.year,
-    cartel: cartel,
-    episodios: tipo == TipoAnime.peli ? null : episodios,
-    estreno: estreno,
-  );
+  /// Si se llama como [primera] y algo más. «Naruto Shippuden» también empieza
+  /// igual, pero dos series tan largas no son temporadas la una de la otra.
+  bool esTemporadaDe(_Ficha primera) {
+    if ((episodios ?? 0) >= 100 && (primera.episodios ?? 0) >= 100) {
+      return false;
+    }
+    // «Dragon Ball GT» y «Daima» son series aparte aunque continúen la misma.
+    if (normalizar(primera.principal).startsWith('dragonball')) return false;
+    final comienzos = {
+      for (final t in [primera.principal, ...primera.titulos]) ...[
+        normalizar(t),
+        // «Kaguya-sama: algo» y «Kaguya-sama: otra cosa».
+        if (t.contains(': ')) normalizar(t.split(': ').first),
+      ],
+    }..removeWhere((t) => t.isEmpty);
+    return [
+      principal,
+      ...titulos,
+    ].map(normalizar).any((t) => comienzos.any(t.startsWith));
+  }
 }

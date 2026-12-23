@@ -24,8 +24,11 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
   static Future<Directory?>? _carpeta;
   static final _enCurso = <String, Future<Uint8List>>{};
 
+  /// Las que no existen: no se vuelve a preguntar hasta abrir la app otra vez.
+  static final _noEstan = <String>{};
+
   /// Buscar llena la carpeta de carátulas que no se vuelven a ver.
-  static const _maximo = 400;
+  static const _maximo = 1500;
 
   static Future<Directory?> _abrirCarpeta() async {
     try {
@@ -90,10 +93,40 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
     }
   }
 
+  /// Una serie puede tener más de cien tomos: de seis en seis, y primero lo
+  /// último que se ha pedido, que es lo que se está viendo.
+  static const _aLaVez = 6;
+  static int _bajando = 0;
+  static final _cola = <Completer<void>>[];
+
   static Future<Uint8List> _descargar(String url, File? archivo) async {
+    if (_noEstan.contains(url)) throw HttpException('No existe $url');
+    while (_bajando >= _aLaVez) {
+      final turno = Completer<void>();
+      _cola.add(turno);
+      await turno.future;
+    }
+    _bajando++;
+    try {
+      for (var intento = 1; ; intento++) {
+        try {
+          return await _bajar(url, archivo);
+        } catch (_) {
+          if (intento == 3 || _noEstan.contains(url)) rethrow;
+          await Future<void>.delayed(Duration(seconds: intento));
+        }
+      }
+    } finally {
+      _bajando--;
+      if (_cola.isNotEmpty) _cola.removeLast().complete();
+    }
+  }
+
+  static Future<Uint8List> _bajar(String url, File? archivo) async {
     final r = await http
         .get(Uri.parse(url), headers: const {'User-Agent': agente})
         .timeout(const Duration(seconds: 20));
+    if (r.statusCode == 404) _noEstan.add(url);
     if (r.statusCode != 200 || r.bodyBytes.isEmpty) {
       throw HttpException('Imagen no disponible (${r.statusCode})');
     }
@@ -119,7 +152,12 @@ String? direccionCaratula(String? cartel) {
   if (cartel.startsWith('/')) return 'https://image.tmdb.org/t/p/w342$cartel';
   final uri = Uri.tryParse(cartel);
   if (uri == null || uri.scheme != 'https') return null;
-  const fuentes = ['mangaupdates.com', 'kitsu.app', 'kitsu.io'];
+  const fuentes = [
+    'mangaupdates.com',
+    'kitsu.app',
+    'kitsu.io',
+    'casadellibro.com',
+  ];
   final buena = fuentes.any((f) => uri.host == f || uri.host.endsWith('.$f'));
   return buena ? cartel : null;
 }

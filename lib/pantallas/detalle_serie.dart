@@ -9,14 +9,37 @@ import '../tema.dart';
 import 'buscar_manga.dart';
 import 'editar_serie.dart';
 import 'efectos.dart';
+import 'listas.dart';
+import 'pagina_tomo.dart';
 import 'portada.dart';
-import 'tomo.dart';
+import 'tomo_portada.dart';
 
-class DetalleSerie extends StatelessWidget {
+enum _Accion {
+  leidos('Marcar todos como leídos'),
+  listas('Meter en una lista'),
+  editar('Editar serie'),
+  borrar('Borrar serie');
+
+  const _Accion(this.nombre);
+  final String nombre;
+}
+
+class DetalleSerie extends StatefulWidget {
   const DetalleSerie({super.key, required this.coleccion, required this.id});
 
   final Coleccion coleccion;
   final String id;
+
+  @override
+  State<DetalleSerie> createState() => _DetalleSerieState();
+}
+
+class _DetalleSerieState extends State<DetalleSerie> {
+  /// Tocar un tomo lo marca, en vez de abrir su ficha.
+  bool _marcando = false;
+
+  Coleccion get coleccion => widget.coleccion;
+  String get id => widget.id;
 
   Future<void> _borrar(BuildContext context, Serie serie) async {
     final si = await showDialog<bool>(
@@ -62,7 +85,7 @@ class DetalleSerie extends StatelessWidget {
       avisar(
         context,
         'Quitado el $tomo',
-        deshacer: () => coleccion.marcar(id, tomo, tengo: true),
+        deshacer: () => coleccion.restaurarTomo(serie, tomo),
       );
       return;
     }
@@ -72,11 +95,72 @@ class DetalleSerie extends StatelessWidget {
         context,
         lema: '¡COMPLETA!',
         titulo: serie.titulo,
-        cartel: serie.cartel,
+        cartel: serie.caratula,
       );
       if (!vista) avisar(context, '${serie.titulo}, completa');
     }
   }
+
+  void _hacer(_Accion accion, Serie serie) {
+    switch (accion) {
+      case _Accion.leidos:
+        coleccion.todoLeido(id);
+        avisar(
+          context,
+          'Todos leídos',
+          deshacer: () async {
+            final ahora = coleccion.porId(id);
+            if (ahora != null) {
+              await coleccion.poner(ahora.copia(leidos: serie.leidos));
+            }
+          },
+        );
+      case _Accion.listas:
+        elegirListas(context, coleccion, id);
+      case _Accion.editar:
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
+          ),
+        );
+      case _Accion.borrar:
+        _borrar(context, serie);
+    }
+  }
+
+  Widget _rejilla(Serie serie) => RejillaTomos(
+    cuantos: serie.tomosVisibles - serie.primerTomo + 1,
+    tomo: (i, ancho) {
+      final n = i + serie.primerTomo;
+      return TomoPortada(
+        key: ValueKey(n),
+        numero: n,
+        titulo: serie.titulo,
+        portada: serie.portadaDe(n) ?? (serie.total == 1 ? serie.cartel : null),
+        respaldo: serie.otraPortadaDe(n),
+        tengo: serie.tengo.contains(n),
+        leido: serie.leidos.contains(n),
+        busco: serie.quiero.contains(n),
+        sale: switch (serie.lanzamientoDe(n)) {
+          final l? when !l.haSalido(coleccion.hoy) => diaCorto(l.fecha),
+          _ => null,
+        },
+        ancho: ancho,
+        vuelo: 'tomo-$id-$n',
+        alTocar: () => _marcando ? _tocar(context, serie, n) : _abrir(n),
+        alMantener: _marcando
+            ? () =>
+                  coleccion.marcarLeido(id, n, leido: !serie.leidos.contains(n))
+            : null,
+      );
+    },
+  );
+
+  void _abrir(int n) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PaginaTomo(coleccion: coleccion, id: id, tomo: n),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -85,6 +169,7 @@ class DetalleSerie extends StatelessWidget {
       final serie = coleccion.porId(id);
       if (serie == null) return const Scaffold();
       final t = Theme.of(context);
+      final grande = MediaQuery.textScalerOf(context).scale(10) > 14;
       final gris = t.colorScheme.onSurfaceVariant;
       final toca = serie.ultimoMio + 1;
       final puedeSalirOtro = serie.total == null || toca <= serie.total!;
@@ -92,62 +177,20 @@ class DetalleSerie extends StatelessWidget {
       // De uno que ya está en las tiendas no hay fecha que apuntar.
       final yaSalio = (serie.publicados ?? 0) >= toca;
       return PaginaConFondo(
-        cartel: serie.cartel,
+        cartel: serie.caratula,
         acciones: [
-          IconButton(
-            tooltip: 'Editar serie',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => EditarSerie(coleccion: coleccion, serie: serie),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Borrar serie',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _borrar(context, serie),
-          ),
-        ],
-        children: [
-          _Cabecera(
-            serie: serie,
-            alTocarPortada: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (
-                var n = serie.tengo.contains(0) ? 0 : 1;
-                n <= serie.tomosVisibles;
-                n++
-              )
-                Tomo(
-                  numero: n,
-                  titulo: serie.titulo,
-                  tengo: serie.tengo.contains(n),
-                  leido: serie.leidos.contains(n),
-                  alTocar: () => _tocar(context, serie, n),
-                  alMantener: () => coleccion.marcarLeido(
-                    id,
-                    n,
-                    leido: !serie.leidos.contains(n),
-                  ),
-                ),
+          PopupMenuButton<_Accion>(
+            tooltip: 'Más opciones',
+            onSelected: (a) => _hacer(a, serie),
+            itemBuilder: (_) => [
+              for (final a in _Accion.values)
+                if (a != _Accion.leidos || serie.porLeer.isNotEmpty)
+                  PopupMenuItem(value: a, child: Text(a.nombre)),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Toca para marcar que lo tienes. Mantén pulsado para marcarlo como leído.',
-            style: t.textTheme.bodyMedium?.copyWith(color: gris),
-          ),
+        ],
+        rejilla: _rejilla(serie),
+        pie: [
           if (puedeSalirOtro && !yaSalio) ...[
             const SizedBox(height: 24),
             if (salida != null)
@@ -196,6 +239,50 @@ class DetalleSerie extends StatelessWidget {
               ),
             ),
         ],
+        children: [
+          _Cabecera(
+            serie: serie,
+            alTocarPortada: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    BuscarManga(coleccion: coleccion, paraCaratula: serie),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Flex(
+            // Con la letra grande, uno debajo del otro.
+            direction: grande ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: grande
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                flex: grande ? 0 : 1,
+                fit: grande ? FlexFit.loose : FlexFit.tight,
+                child: Text(
+                  _marcando
+                      ? 'Toca los que tienes. Mantén pulsado los que has leído.'
+                      : 'Toca un tomo para ver su ficha.',
+                  style: t.textTheme.bodyMedium?.copyWith(color: gris),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_marcando)
+                FilledButton(
+                  onPressed: () => setState(() => _marcando = false),
+                  child: const Text('Listo'),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _marcando = true),
+                  icon: const Icon(Icons.checklist),
+                  label: const Text('Marcar tomos'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
       );
     },
   );
@@ -219,12 +306,7 @@ class _Cabecera extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(6),
             onTap: alTocarPortada,
-            child: Portada(
-              titulo: serie.titulo,
-              cartel: serie.cartel,
-              ancho: 112,
-              vuelo: 'serie-${serie.id}',
-            ),
+            child: Portada.de(serie, ancho: 112, vuelo: 'serie-${serie.id}'),
           ),
         ),
         const SizedBox(width: 16),
@@ -234,12 +316,15 @@ class _Cabecera extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  serie.titulo,
-                  style: const TextStyle(
-                    fontFamily: letraRotulo,
-                    fontSize: 21,
-                    height: 1.2,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.4,
+                  child: Text(
+                    serie.titulo,
+                    style: const TextStyle(
+                      fontFamily: letraRotulo,
+                      fontSize: 21,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ),
@@ -253,6 +338,16 @@ class _Cabecera extends StatelessWidget {
                   color: t.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (serie.sitio.isNotEmpty)
+                Text(serie.sitio, style: t.textTheme.bodyLarge),
+              if (serie.total != null && serie.tengo.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Barra(
+                    valor: serie.tengo.length / serie.total!,
+                    alto: 8,
+                  ),
+                ),
             ],
           ),
         ),

@@ -12,7 +12,7 @@ Serie s(String id, Set<int> tengo, {String? titulo, int? total}) =>
     Serie(id: id, titulo: titulo ?? 'Serie $id', tengo: tengo, total: total);
 
 Datos d(List<Serie> series, [List<Anime> animes = const []]) =>
-    (series, animes);
+    (series, animes, const []);
 
 Future<(Mundo, Sincronizador)> movil(NubeFalsa nube) async {
   final m = await Mundo.nuevo();
