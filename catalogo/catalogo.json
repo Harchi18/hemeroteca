@@ -23,6 +23,20 @@
    }
   },
   {
+   "titulo": "7 Shakespeares",
+   "editorial": "Devir",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791370520014"],
+    "2": ["9791370520410"]
+   },
+   "alias": [
+    "Siete Shakespeares"
+   ]
+  },
+  {
    "titulo": "Agentes de las cuatro estaciones: La danza de la primavera",
    "editorial": "Panini Manga",
    "publicados": 5,
@@ -70,14 +84,39 @@
    "titulo": "Akame Ga Kill! Edición Coleccionista",
    "editorial": "Norma Editorial",
    "publicados": 2,
-   "total": null,
+   "total": 5,
    "lanzamientos": [
     {
      "tomo": 3,
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9788467982855"],
+    "2": ["9788467982862"]
+   }
+  },
+  {
+   "titulo": "Akane banashi",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 12,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9788419914712"],
+    "2": ["9788419914972"],
+    "3": ["9788410223226"],
+    "4": ["9788410223493"],
+    "5": ["9788410223776"],
+    "6": ["9791387506001"],
+    "7": ["9791387506728"],
+    "8": ["9791387831059"],
+    "9": ["9791387831387"],
+    "10": ["9791388055348"],
+    "11": ["9791388055935"],
+    "12": ["9791388495113"]
+   }
   },
   {
    "titulo": "Akira (edición original B/N)",
@@ -107,6 +146,17 @@
      "fuente": "https://www.milkywayediciones.com/products/albus-cambia-el-mundo-vol-5"
     }
    ]
+  },
+  {
+   "titulo": "Amor en la palma de su mano",
+   "editorial": "Panini Manga",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791370139971"],
+    "2": ["9791370581152"]
+   }
   },
   {
    "titulo": "Aoha Ride",
@@ -155,9 +205,11 @@
     {
      "tomo": 5,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553691"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "A Silent Voice",
@@ -207,6 +259,16 @@
     "18": ["9788491670124", "9788411019385"],
     "19": ["9788491670605", "9788411019392"],
     "21": ["9788491673194"]
+   }
+  },
+  {
+   "titulo": "Assassin's Creed Shadows: Historias de Iga",
+   "editorial": "Norma Editorial",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9788467984040"]
    }
   },
   {
@@ -322,6 +384,12 @@
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
+   ],
+   "isbns": {
+    "1": ["9788467982732"]
+   },
+   "alias": [
+    "Bakuman. Edición Coleccionista"
    ]
   },
   {
@@ -471,7 +539,7 @@
    "titulo": "Black Paradox",
    "editorial": "Planeta Cómic",
    "publicados": 1,
-   "total": 1,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791388100161"]
@@ -689,6 +757,16 @@
    ]
   },
   {
+   "titulo": "Blue Summer Haze",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388495212"]
+   }
+  },
+  {
    "titulo": "Bocchi the Rock!: Las borracheras de Kikuri Hiroi",
    "editorial": "Ivrea",
    "publicados": 3,
@@ -697,9 +775,13 @@
     {
      "tomo": 4,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553646"
     }
-   ]
+   ],
+   "isbns": {
+    "3": ["9791388487422"]
+   }
   },
   {
    "titulo": "Boruto",
@@ -788,7 +870,10 @@
      "fecha": "2026-12-17",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388553639"]
+   }
   },
   {
    "titulo": "Cardcaptor Sakura",
@@ -812,13 +897,21 @@
    "titulo": "Cásate con mi esposo",
    "editorial": "Norma Editorial",
    "publicados": 2,
-   "total": null,
+   "total": 7,
    "lanzamientos": [
     {
      "tomo": 3,
      "fecha": "2027-01-15",
-     "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
+     "fuente": "https://www.normaeditorial.com/cuando-sale/manga",
+     "isbn": "9788467981315"
     }
+   ],
+   "isbns": {
+    "1": ["9788467981292"],
+    "2": ["9788467981308"]
+   },
+   "alias": [
+    "Marry My Husband"
    ]
   },
   {
@@ -884,9 +977,11 @@
     {
      "tomo": 6,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388487996"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Cyberpunk Edgerunners: Madness",
@@ -991,7 +1086,21 @@
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
-   ]
+   ],
+   "isbns": {
+    "16": ["9788467983654"],
+    "17": ["9788467983661"]
+   }
+  },
+  {
+   "titulo": "Devorar al casuario",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 1,
+   "total": 1,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388495250"]
+   }
   },
   {
    "titulo": "Digimon Adventure V-Tamer 01",
@@ -1004,7 +1113,12 @@
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
-   ]
+   ],
+   "isbns": {
+    "5": ["9788467982060"],
+    "6": ["9788467982077"],
+    "7": ["9788467982084"]
+   }
   },
   {
    "titulo": "Dogsred",
@@ -1018,7 +1132,11 @@
      "isbn": "9791388495472",
      "fuente": "https://www.milkywayediciones.com/products/dogsred-vol-3"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388055904"],
+    "2": ["9791388495090"]
+   }
   },
   {
    "titulo": "Dorohedoro",
@@ -1152,15 +1270,34 @@
     {
      "tomo": 5,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553011"
     }
-   ]
+   ],
+   "isbns": {}
+  },
+  {
+   "titulo": "El cuidado del cadáver",
+   "editorial": "Devir",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2026-12-30",
+     "isbn": "9791370520533",
+     "fuente": "https://ramenparados.com/lanzamientos-devir-diciembre-2026/"
+    }
+   ],
+   "isbns": {
+    "1": ["9791370520113"]
+   }
   },
   {
    "titulo": "Elden Ring: Distant Tales Between",
    "editorial": "Norma Editorial",
    "publicados": 1,
-   "total": 3,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9788467984507"]
@@ -1200,7 +1337,8 @@
      "isbn": "9791388495441",
      "fuente": "https://www.milkywayediciones.com/products/el-departamento-de-asuntos-folkloespirituales-del-ayuntamiento-de-kamakura-vol-1"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "El gran Gaea-Tima",
@@ -1218,6 +1356,18 @@
    ]
   },
   {
+   "titulo": "El hogar de la brisa y el dragón",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388055737"],
+    "2": ["9791388055966"],
+    "3": ["9791388495342"]
+   }
+  },
+  {
    "titulo": "El juego de la muerte",
    "editorial": "Norma Editorial",
    "publicados": 4,
@@ -1228,7 +1378,23 @@
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
-   ]
+   ],
+   "isbns": {
+    "2": ["9788467983173"],
+    "3": ["9788467983180"]
+   }
+  },
+  {
+   "titulo": "El país donde el dragón hace llover",
+   "editorial": "Planeta Cómic",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791387920722"],
+    "2": ["9791387920395"],
+    "3": ["9791388101441"]
+   }
   },
   {
    "titulo": "El pecado original de Takopi",
@@ -1243,6 +1409,45 @@
    "isbns": {
     "1": ["9788419412447"],
     "2": ["9788419412454"]
+   }
+  },
+  {
+   "titulo": "El verano en que Hikaru murió",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 9,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9788419536655"],
+    "2": ["9788419914095"],
+    "3": ["9788419914798"],
+    "4": ["9788410223523"],
+    "5": ["9791387506063"],
+    "6": ["9791387506544"],
+    "7": ["9791387831929"],
+    "8": ["9791388055409"],
+    "9": ["9791388495205"]
+   },
+   "alias": [
+    "The Summer Hikaru Died",
+    "Hikaru ga Shinda Natsu"
+   ]
+  },
+  {
+   "titulo": "Entrelazadas",
+   "editorial": "Planeta Cómic",
+   "publicados": 1,
+   "total": 6,
+   "lanzamientos": [
+    {
+     "tomo": 2,
+     "fecha": "2027-01-27",
+     "isbn": "9791388103544",
+     "fuente": "https://www.todostuslibros.com/busquedas?keyword=entrelazadas+n%C2%BA+01"
+    }
+   ],
+   "isbns": {
+    "1": ["9791388101885"]
    }
   },
   {
@@ -1270,6 +1475,16 @@
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
    ]
+  },
+  {
+   "titulo": "Fatale Game",
+   "editorial": "Moztros",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388484094"]
+   }
   },
   {
    "titulo": "Fate Rewinder",
@@ -1361,6 +1576,18 @@
      "fuente": "https://www.milkywayediciones.com/products/fool-night-vol-11"
     }
    ]
+  },
+  {
+   "titulo": "Freak Island",
+   "editorial": "Arechi Manga",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388459108"],
+    "2": ["9791388459115"],
+    "3": ["9791388459122"]
+   }
   },
   {
    "titulo": "Frieren",
@@ -1615,7 +1842,7 @@
    "titulo": "Haguremono",
    "editorial": "Sekai Editorial",
    "publicados": 1,
-   "total": 1,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791399264586"]
@@ -1765,7 +1992,8 @@
      "isbn": "9791388495465",
      "fuente": "https://www.milkywayediciones.com/products/holiday-junction"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Homunculus",
@@ -1879,6 +2107,17 @@
    }
   },
   {
+   "titulo": "Ikkyu",
+   "editorial": "Devir",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791370520427"],
+    "2": ["9791370520434"]
+   }
+  },
+  {
    "titulo": "Inuyasha",
    "editorial": "Planeta Cómic",
    "publicados": 25,
@@ -1941,9 +2180,11 @@
     {
      "tomo": 6,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553028"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Jigokuraku",
@@ -2158,7 +2399,7 @@
    "titulo": "Kamudo",
    "editorial": "Norma Editorial",
    "publicados": 1,
-   "total": 2,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9788467984903"]
@@ -2168,7 +2409,7 @@
    "titulo": "Kasurich",
    "editorial": "Panini Manga",
    "publicados": 1,
-   "total": 3,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791370581428"]
@@ -2214,7 +2455,11 @@
      "fecha": "2027-01-15",
      "fuente": "https://www.normaeditorial.com/cuando-sale/manga"
     }
-   ]
+   ],
+   "isbns": {
+    "12": ["9788467982183"],
+    "13": ["9788467982190"]
+   }
   },
   {
    "titulo": "Kingdom",
@@ -2280,7 +2525,7 @@
    "titulo": "La cara B de Tamon",
    "editorial": "Panini Manga",
    "publicados": 1,
-   "total": 16,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791370581640"]
@@ -2301,6 +2546,16 @@
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
    ]
+  },
+  {
+   "titulo": "La corona del ladrador",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388495199"]
+   }
   },
   {
    "titulo": "La leyenda de las flores de nieve",
@@ -2341,7 +2596,10 @@
      "fecha": "2027-01-21",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388487910"]
+   }
   },
   {
    "titulo": "Lector Omnisciente",
@@ -2434,7 +2692,7 @@
    "total": 1,
    "lanzamientos": [],
    "isbns": {
-    "1": ["9788467951424", "9788467973914"]
+    "1": ["9788467951424", "9788467973914", "9788467959697"]
    }
   },
   {
@@ -2468,7 +2726,7 @@
     "Kusuriya no Hitorigoto"
    ],
    "editorial": "Devir",
-   "publicados": 15,
+   "publicados": 17,
    "total": null,
    "lanzamientos": [],
    "isbns": {
@@ -2486,7 +2744,19 @@
     "12": ["9791387885267"],
     "13": ["9791387885298"],
     "14": ["9791387885625"],
-    "15": ["9791387885823"]
+    "15": ["9791387885823"],
+    "16": ["9791387885960"],
+    "17": ["9791370520380"]
+   }
+  },
+  {
+   "titulo": "Los diarios de la boticaria: Las memorias de Xiaolan",
+   "editorial": "Devir",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791370520397"]
    }
   },
   {
@@ -2498,9 +2768,11 @@
     {
      "tomo": 5,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553677"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Los gatos del Louvre",
@@ -2515,6 +2787,18 @@
      "fuente": "https://www.planetadelibros.com/libro-los-gatos-del-louvre-n-01/454101"
     }
    ]
+  },
+  {
+   "titulo": "MAD",
+   "editorial": "Norma Editorial",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9788467982367"],
+    "2": ["9788467982374"],
+    "3": ["9788467982381"]
+   }
   },
   {
    "titulo": "Made in Abyss",
@@ -2549,7 +2833,7 @@
    "titulo": "Magical Girl Dandelion",
    "editorial": "Panini Manga",
    "publicados": 1,
-   "total": 5,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791370584078"]
@@ -2572,7 +2856,7 @@
    "titulo": "Magos del cataclismo",
    "editorial": "Distrito Manga",
    "publicados": 1,
-   "total": 4,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791387962081"]
@@ -2680,15 +2964,17 @@
     {
      "tomo": 11,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553035"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Mermaid Prince",
    "editorial": "Panini Manga",
    "publicados": 1,
-   "total": 3,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791370584061"]
@@ -2703,9 +2989,11 @@
     {
      "tomo": 14,
      "fecha": "2026-12-24",
-     "fuente": "https://www.editorialivrea.com/ESP/proximas/"
+     "fuente": "https://www.editorialivrea.com/ESP/proximas/",
+     "isbn": "9791388553660"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Mirándote de perfil",
@@ -2720,6 +3008,16 @@
      "fuente": "https://www.milkywayediciones.com/products/mirandote-de-perfil-vol-6"
     }
    ]
+  },
+  {
+   "titulo": "Mirror Game",
+   "editorial": "Planeta Cómic",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388100789"]
+   }
   },
   {
    "titulo": "Mis 100 novias que me quieren mogollón mogollón",
@@ -2803,7 +3101,11 @@
      "isbn": "9791388495496",
      "fuente": "https://www.milkywayediciones.com/products/morir-a-manos-de-tu-hermoso-ser-vol-3"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388055676"],
+    "2": ["9791388055850"]
+   }
   },
   {
    "titulo": "Moscow 2160",
@@ -3333,7 +3635,11 @@
      "isbn": "9791370584023",
      "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791370580605"],
+    "2": ["9791370584023"]
+   }
   },
   {
    "titulo": "Parasyte",
@@ -3356,7 +3662,7 @@
    "titulo": "Pintor nocturno",
    "editorial": "Panini Manga",
    "publicados": 1,
-   "total": 6,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9791370136376"]
@@ -3380,6 +3686,17 @@
     "6": ["9788491463054"],
     "7": ["9788491463061"],
     "8": ["9788491463078"]
+   }
+  },
+  {
+   "titulo": "Pokémon Escarlata y Púrpura",
+   "editorial": "Norma Editorial",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9788467983937"],
+    "2": ["9788467983944"]
    }
   },
   {
@@ -3422,6 +3739,18 @@
    }
   },
   {
+   "titulo": "Pumpkin Night",
+   "editorial": "Arechi Manga",
+   "publicados": 3,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388459061"],
+    "2": ["9791388459078"],
+    "3": ["9791388459085"]
+   }
+  },
+  {
    "titulo": "Ranma 1/2",
    "editorial": "Planeta Cómic",
    "publicados": 19,
@@ -3450,6 +3779,18 @@
    }
   },
   {
+   "titulo": "Red Hood -El Gremio de los Cazadores-",
+   "editorial": "Ivrea",
+   "publicados": 3,
+   "total": 3,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388298974"],
+    "2": ["9791388450365"],
+    "3": ["9791388487439"]
+   }
+  },
+  {
    "titulo": "Reigen: Nivel 131 de Espiritismo",
    "editorial": "Ivrea",
    "publicados": 1,
@@ -3470,7 +3811,11 @@
      "fecha": "2026-12-17",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388487385"],
+    "2": ["9791388553622"]
+   }
   },
   {
    "titulo": "Rompiendo el hielo",
@@ -3833,6 +4178,16 @@
    ]
   },
   {
+   "titulo": "Sukima",
+   "editorial": "Milky Way Ediciones",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791388495311"]
+   }
+  },
+  {
    "titulo": "Super Mario",
    "editorial": "Planeta Cómic",
    "publicados": 34,
@@ -3961,7 +4316,10 @@
      "isbn": "9791388495427",
      "fuente": "https://www.milkywayediciones.com/products/the-god-of-time-vol-2"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388495298"]
+   }
   },
   {
    "titulo": "The JoJoLands",
@@ -4164,6 +4522,27 @@
    }
   },
   {
+   "titulo": "Twisted Wonderland Octavinelle",
+   "editorial": "Planeta Cómic",
+   "publicados": 1,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791387921521"]
+   }
+  },
+  {
+   "titulo": "Twisted Wonderland Savanaclaw",
+   "editorial": "Planeta Cómic",
+   "publicados": 2,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791387919146"],
+    "2": ["9791387920265"]
+   }
+  },
+  {
    "titulo": "Undead Unluck",
    "editorial": "Panini Manga",
    "publicados": 26,
@@ -4182,7 +4561,7 @@
    "titulo": "Unholy Blood",
    "editorial": "Norma Editorial",
    "publicados": 1,
-   "total": 8,
+   "total": null,
    "lanzamientos": [],
    "isbns": {
     "1": ["9788467985139"]
@@ -4201,7 +4580,8 @@
      "isbn": "9791388495403",
      "fuente": "https://www.milkywayediciones.com/products/un-violin-entre-las-estrellas-vol-1"
     }
-   ]
+   ],
+   "isbns": {}
   },
   {
    "titulo": "Uzumaki Integral",
@@ -4272,7 +4652,11 @@
      "isbn": "9791370582371",
      "fuente": "https://www.panini.es/media/paniniFiles/bdiciembre26.pdf"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791370580421"],
+    "2": ["9791370582371"]
+   }
   },
   {
    "titulo": "Vinland Saga",
@@ -4346,17 +4730,33 @@
    ]
   },
   {
+   "titulo": "Yo seré la nueva jefa del clan",
+   "editorial": "Ivrea",
+   "publicados": 4,
+   "total": null,
+   "lanzamientos": [],
+   "isbns": {
+    "1": ["9791387836085"],
+    "2": ["9791387892296"],
+    "3": ["9791387981549"],
+    "4": ["9791388024900"]
+   }
+  },
+  {
    "titulo": "Yo seré la nueva jefa del clan -Temporada 2-",
    "editorial": "Ivrea",
    "publicados": 1,
-   "total": null,
+   "total": 6,
    "lanzamientos": [
     {
      "tomo": 1,
      "fecha": "2026-12-10",
      "fuente": "https://www.editorialivrea.com/ESP/proximas/"
     }
-   ]
+   ],
+   "isbns": {
+    "1": ["9791388553608"]
+   }
   },
   {
    "titulo": "Your Lie in April",

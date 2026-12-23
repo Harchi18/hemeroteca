@@ -93,6 +93,11 @@ class Kitsu implements FuenteAnime {
     ], mapa);
     // Si alguno se llama así, los que solo se parecen estorban.
     if (buenos.isNotEmpty) return buenos;
+    final conErratas = [
+      for (final f in directos)
+        if ([f.principal, ...f.titulos].any((t) => casi(texto, t))) f,
+    ];
+    if (conErratas.isNotEmpty) return _obras(texto, conErratas, mapa);
     // Nadie se llama así: puede ser el título español.
     final List<Traduccion> traducciones;
     try {
@@ -109,6 +114,16 @@ class Kitsu implements FuenteAnime {
       ];
       for (final a in _obras(t.original, exactas, suyo)) {
         encontrados.putIfAbsent(a.kitsuId!, () => a.copia(titulo: t.espanol));
+      }
+      if (exactas.isEmpty) continue;
+      // Y detrás, las que se llaman igual y algo más.
+      final parientes = [
+        for (final f in fichas)
+          if (!exactas.contains(f) && f.cercania(t.original) < 2) f,
+      ];
+      if (parientes.isEmpty) continue;
+      for (final a in _obras(t.original, parientes, suyo)) {
+        encontrados.putIfAbsent(a.kitsuId!, () => a);
       }
     }
     if (encontrados.isNotEmpty) return [...encontrados.values];
@@ -159,7 +174,9 @@ class Kitsu implements FuenteAnime {
     return Anime(
       id: '',
       kitsuId: f.id,
-      titulo: mejorTitulo(texto, f.principal, f.titulos),
+      titulo: texto.isEmpty
+          ? f.ingles ?? f.principal
+          : mejorTitulo(texto, f.principal, f.titulos),
       tipo: f.tipo,
       anio: f.empieza?.year,
       cartel: f.cartel,
@@ -184,6 +201,7 @@ class Kitsu implements FuenteAnime {
           Temporada(
             anio: t.anio,
             ids: [...t.ids, f.id],
+            titulo: t.titulo,
             episodios: t.episodios == null || f.episodios == null
                 ? null
                 : t.episodios! + f.episodios!,
@@ -194,7 +212,12 @@ class Kitsu implements FuenteAnime {
           for (final t in [f.principal, ...f.titulos]) normalizar(t),
         };
         lista.add(
-          Temporada(episodios: f.episodios, anio: f.empieza?.year, ids: [f.id]),
+          Temporada(
+            episodios: f.episodios,
+            anio: f.empieza?.year,
+            ids: [f.id],
+            titulo: lista.isEmpty ? null : f.nombrePropio(partes.first),
+          ),
         );
       }
     }
@@ -252,7 +275,9 @@ class Kitsu implements FuenteAnime {
     final suelta = a.temporadas.isEmpty && cual > 0;
     return a.copia(
       kitsuId: n.kitsuId,
-      titulo: suelta ? partes.first.principal : null,
+      titulo: suelta
+          ? partes.first.principal
+          : (a.titulo.isEmpty ? n.titulo : null),
       vistos: suelta && a.vistos > 0 ? n.antesDe(cual) + a.vistos : null,
       episodios: () => n.episodios,
       anio: () => n.anio ?? a.anio,
@@ -375,6 +400,7 @@ class _Ficha {
     required this.tipo,
     required this.clase,
     required this.fama,
+    this.ingles,
     this.empieza,
     this.cartel,
     this.episodios,
@@ -384,6 +410,7 @@ class _Ficha {
   final int id;
   final String principal;
   final List<String> titulos;
+  final String? ingles;
   final TipoAnime tipo;
   final _Clase clase;
   final int fama;
@@ -407,6 +434,8 @@ class _Ficha {
       id: id,
       principal: principal,
       titulos: titulos,
+      ingles: ((a['titles'] as Map?)?['en'] ?? (a['titles'] as Map?)?['en_us'])
+          as String?,
       tipo: a['subtype'] == 'movie' ? TipoAnime.peli : TipoAnime.serie,
       clase: switch (a['subtype']) {
         'movie' => _Clase.peli,
@@ -445,14 +474,57 @@ class _Ficha {
         return m != null && titulos.contains(normalizar(m.group(1)!));
       });
 
+  /// Las que cambian de nombre en cada serie: «Dragon Ball GT» o «Baki Hanma»
+  /// son animes aparte aunque continúen la misma historia.
+  static const _sagas = {
+    'dragonball',
+    'baki',
+    'mobilesuitgundam',
+    'kidousenshigundam',
+    'digimon',
+    'macross',
+    'lupin',
+    'saintseiya',
+    'lovelive',
+  };
+
+  static final _marca = RegExp(
+    r'^\W*(?:(?:the|final|first|second|third|fourth|\d+(?:st|nd|rd|th)?)\W+)*'
+    r'(?:season|part|cour)?\W*\d*\W*$',
+    caseSensitive: false,
+  );
+
+  /// Lo que queda de cada título al quitarle los de [primera].
+  Iterable<String> _restos(_Ficha primera) sync* {
+    for (final t in [principal, ...titulos]) {
+      for (final p in [primera.principal, ...primera.titulos]) {
+        if (t.toLowerCase().startsWith(p.toLowerCase())) {
+          yield t.substring(p.length);
+        }
+      }
+    }
+  }
+
+  /// «Baki: algo» y «Baki 2nd Season» sí son de «Baki».
+  bool _mismoNombreQue(_Ficha primera) => _restos(primera).any(
+    (r) =>
+        r.startsWith(':') ||
+        (_marca.hasMatch(r) && r.contains(RegExp('[a-z]', caseSensitive: false))),
+  );
+
+  /// Cómo se llama esta temporada de [primera], si es algo más que un número.
+  String? nombrePropio(_Ficha primera) =>
+      _restos(primera).any(_marca.hasMatch) ? null : ingles ?? principal;
+
   /// Si se llama como [primera] y algo más. «Naruto Shippuden» también empieza
   /// igual, pero dos series tan largas no son temporadas la una de la otra.
   bool esTemporadaDe(_Ficha primera) {
     if ((episodios ?? 0) >= 100 && (primera.episodios ?? 0) >= 100) {
       return false;
     }
-    // «Dragon Ball GT» y «Daima» son series aparte aunque continúen la misma.
-    if (normalizar(primera.principal).startsWith('dragonball')) return false;
+    if (_sagas.any(normalizar(primera.principal).contains)) {
+      return _mismoNombreQue(primera);
+    }
     final comienzos = {
       for (final t in [primera.principal, ...primera.titulos]) ...[
         normalizar(t),

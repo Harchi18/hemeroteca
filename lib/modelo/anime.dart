@@ -41,23 +41,33 @@ class Estreno {
 /// Una temporada de un anime. Las bases de datos parten algunas en dos fichas:
 /// [ids] son todas las suyas.
 class Temporada {
-  const Temporada({this.episodios, this.anio, this.ids = const []});
+  const Temporada({
+    this.episodios,
+    this.anio,
+    this.ids = const [],
+    this.titulo,
+  });
 
   /// Null si aún no se sabe cuántos serán.
   final int? episodios;
   final int? anio;
   final List<int> ids;
 
+  /// Solo si tiene nombre propio: «Tokyo Ghoul:re».
+  final String? titulo;
+
   factory Temporada.desdeJson(Map<String, dynamic> j) => Temporada(
     episodios: j['episodios'] as int?,
     anio: j['anio'] as int?,
     ids: [...(j['ids'] as List? ?? const []).cast<int>()],
+    titulo: j['titulo'] as String?,
   );
 
   Map<String, dynamic> aJson() => {
     'episodios': episodios,
     'anio': anio,
     if (ids.isNotEmpty) 'ids': ids,
+    if (titulo != null) 'titulo': titulo,
   };
 }
 

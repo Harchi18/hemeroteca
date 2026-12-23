@@ -13,6 +13,41 @@ int parecido(String buscado, String titulo) {
   return palabras.every(t.contains) ? 2 : 3;
 }
 
+/// Si es [titulo] con alguna errata: «alchemist broderhood» es «Alchemist:
+/// Brotherhood». Las palabras cortas tienen que estar bien.
+bool casi(String buscado, String titulo) {
+  final junto = normalizar(titulo);
+  final suyas = [
+    for (final p in titulo.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+      if (p.isNotEmpty) normalizar(p),
+  ];
+  final palabras = [
+    for (final p in buscado.split(RegExp(r'\s+')))
+      if (normalizar(p).isNotEmpty) normalizar(p),
+  ];
+  return palabras.isNotEmpty &&
+      palabras.every((p) {
+        if (junto.contains(p)) return true;
+        final margen = p.length >= 8 ? 2 : (p.length >= 5 ? 1 : 0);
+        return margen > 0 && suyas.any((s) => _erratas(p, s) <= margen);
+      });
+}
+
+/// Cuántas letras hay que cambiar, poner o quitar para ir de [a] a [b].
+int _erratas(String a, String b) {
+  var fila = [for (var j = 0; j <= b.length; j++) j];
+  for (var i = 1; i <= a.length; i++) {
+    final otra = [i];
+    for (var j = 1; j <= b.length; j++) {
+      final cambio = fila[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+      final falta = (fila[j] < otra[j - 1] ? fila[j] : otra[j - 1]) + 1;
+      otra.add(cambio < falta ? cambio : falta);
+    }
+    fila = otra;
+  }
+  return fila.last;
+}
+
 /// De todos los nombres de una obra, el que ha escrito el usuario. Si no es
 /// ninguno, el [principal].
 String mejorTitulo(String buscado, String principal, Iterable<String> otros) {

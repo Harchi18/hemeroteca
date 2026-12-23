@@ -76,7 +76,11 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
     try {
       final carpeta = await (_carpeta ??= _abrirCarpeta());
       if (carpeta != null) {
-        final nombre = clave.url.replaceAll(RegExp('[^A-Za-z0-9.]+'), '_');
+        // Sin la firma, que cambia cada vez y no cabe en el nombre de un archivo.
+        final nombre = clave.url
+            .split('?')
+            .first
+            .replaceAll(RegExp('[^A-Za-z0-9.]+'), '_');
         archivo = File('${carpeta.path}/$nombre');
       }
       final bytes = archivo != null && archivo.existsSync()

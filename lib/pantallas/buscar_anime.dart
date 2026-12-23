@@ -5,6 +5,7 @@ import '../datos/coleccion.dart';
 import '../datos/kitsu.dart';
 import '../datos/tmdb.dart';
 import '../modelo/anime.dart';
+import '../modelo/parecido.dart';
 import '../tema.dart';
 import 'busqueda.dart';
 import 'editar_anime.dart';
@@ -84,7 +85,11 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     if (a == null) return const [];
     _pendientes++;
     try {
-      final recogidas = await _c.completarAnime(a, await _fuente.completar(a));
+      final recogidas = await _c.completarAnime(
+        a,
+        await _fuente.completar(a),
+        fuente: _fuente,
+      );
       // «Ya la he visto» es entera, con las temporadas que no salían.
       final ahora = _c.animePorId(id);
       if (ahora != null && ahora.nuevos > 0 && ahora.vistos == a.vistos) {
@@ -122,7 +127,10 @@ class _BuscarAnimeState extends State<BuscarAnime> {
   Widget build(BuildContext context) => PantallaBusqueda<Anime>(
     titulo: 'Añadir anime',
     pista: 'Series y pelis. Vale en español, en inglés o en japonés.',
-    buscar: _fuente.buscar,
+    buscar: (texto) {
+      _texto = texto;
+      return _fuente.buscar(texto);
+    },
     clave: _vuelo,
     fuente: _fuente is Tmdb ? 'TMDB' : 'Kitsu',
     pagina: _fuente is Tmdb
@@ -132,6 +140,18 @@ class _BuscarAnimeState extends State<BuscarAnime> {
     fila: (context, a) =>
         ListenableBuilder(listenable: _c, builder: (context, _) => _fila(a)),
   );
+
+  String _texto = '';
+
+  /// La temporada que se ha buscado por su nombre, si el anime se llama de otra
+  /// forma.
+  String? _incluye(Anime a) => parecido(_texto, a.titulo) < 3
+      ? null
+      : a.temporadas
+            .map((t) => t.titulo)
+            .nonNulls
+            .where((t) => parecido(_texto, t) < 3)
+            .firstOrNull;
 
   Widget _fila(Anime a) {
     final mio = _c.animeComo(a);
@@ -154,6 +174,7 @@ class _BuscarAnimeState extends State<BuscarAnime> {
           '${a.temporadas.length} temporadas'
         else if (a.episodios case final n? when n > 1)
           '$n episodios',
+        if (_incluye(a) case final t?) 'incluye $t',
       ].join(', '),
       nota: estado?.nombre,
       alTocar: () => _abrir(mio ?? a, _vuelo(a)),

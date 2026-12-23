@@ -74,6 +74,8 @@ class _TemporadasState extends State<Temporadas> {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
+                          if (temporada.titulo case final suyo?)
+                            Text(suyo, style: t.textTheme.bodyMedium),
                           Text(
                             [
                               total == null
