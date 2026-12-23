@@ -56,6 +56,7 @@ class Coleccion extends ChangeNotifier {
 
   static const _clave = 'coleccion';
   static const _claveIlegible = 'coleccion_ilegible';
+
   /// La 2 trae carátulas. Una app vieja las perdería al guardar: con el número
   /// más alto, no la toca.
   static const _version = 2;

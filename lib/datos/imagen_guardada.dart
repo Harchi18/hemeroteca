@@ -79,7 +79,7 @@ class ImagenGuardada extends ImageProvider<ImagenGuardada> {
       final bytes = archivo != null && archivo.existsSync()
           ? await archivo.readAsBytes()
           : await (_enCurso[clave.url] ??= _descargar(clave.url, archivo)
-                ..whenComplete(() => _enCurso.remove(clave.url)).ignore());
+              ..whenComplete(() => _enCurso.remove(clave.url)).ignore());
       return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
     } catch (_) {
       // Un archivo a medias no puede quedarse ahí para siempre.

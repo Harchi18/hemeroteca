@@ -459,11 +459,7 @@ class FondoPortada extends StatelessWidget {
 
 /// Deja caer un sello sobre [child] justo cuando [marcado] pasa a cierto.
 class SelloAlMarcar extends StatefulWidget {
-  const SelloAlMarcar({
-    super.key,
-    required this.marcado,
-    required this.child,
-  });
+  const SelloAlMarcar({super.key, required this.marcado, required this.child});
 
   final bool marcado;
   final Widget child;

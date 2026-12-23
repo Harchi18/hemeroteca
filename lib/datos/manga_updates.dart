@@ -140,8 +140,10 @@ class MangaUpdates {
     );
     final estado = f['status'];
     if (f['completed'] != true || estado is! String) return null;
-    final m = RegExp(r'(\d+)\s+Volumes?', caseSensitive: false)
-        .firstMatch(estado);
+    final m = RegExp(
+      r'(\d+)\s+Volumes?',
+      caseSensitive: false,
+    ).firstMatch(estado);
     if (m != null) return int.parse(m.group(1)!);
     return estado.toLowerCase().contains('oneshot') ? 1 : null;
   }

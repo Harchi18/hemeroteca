@@ -65,7 +65,7 @@ void main() {
       for (final mala in [
         'hola',
         '{}',
-        '{"version":2,"series":[]}',
+        '{"version":99,"series":[]}',
         '{"version":1,"series":[{}]}',
         '{"version":1,"series":[{"id":"1","titulo":"X"},{"id":"1","titulo":"Y"}]}',
         '{"version":1,"series":[{"id":"1","titulo":"X","tengo":[100000000]}]}',

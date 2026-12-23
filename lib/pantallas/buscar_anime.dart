@@ -55,7 +55,8 @@ class _BuscarAnimeState extends State<BuscarAnime> {
       estado == EstadoAnime.vista
           ? '${a.titulo}, vista'
           : '${a.titulo}, en tus pendientes',
-      deshacer: () => antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
+      deshacer: () =>
+          antes == null ? _c.quitarAnime(id) : _c.desmarcarAnime(antes),
     );
     await _c.ponerAnime((antes ?? a).copia(id: id).conEstado(estado));
     // TMDB no dice los episodios al buscar, y hacen falta para «vista».

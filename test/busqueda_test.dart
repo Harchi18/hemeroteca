@@ -52,6 +52,7 @@ MangaUpdates _mangas(List<Map<String, Object?>> Function(String) resultados) =>
     MangaUpdates(
       cliente: MockClient((r) async {
         expect(r.headers['User-Agent'], contains('Hemeroteca'));
+        if (r.method == 'GET') return _json({}); // Wikidata no sabe nada.
         final buscado = (jsonDecode(r.body) as Map)['search'] as String;
         return _json({'results': resultados(buscado)});
       }),
@@ -347,30 +348,33 @@ void main() {
     expect(r.map((m) => m.id), [2, 1]);
   });
 
-  test('un servidor ocupado no deja series sin carátula para siempre', () async {
-    final m = await Mundo.nuevo();
-    await m.coleccion.poner(const Serie(id: '1', titulo: 'Monster'));
-    var ocupado = true;
-    final caratulas = Caratulas(
-      m.coleccion,
-      m.prefs,
-      fuente: MangaUpdates(
-        cliente: MockClient(
-          (_) async => ocupado
-              ? http.Response('', 429)
-              : _json({
-                  'results': [_manga(1, 'Monster')],
-                }),
+  test(
+    'un servidor ocupado no deja series sin carátula para siempre',
+    () async {
+      final m = await Mundo.nuevo();
+      await m.coleccion.poner(const Serie(id: '1', titulo: 'Monster'));
+      var ocupado = true;
+      final caratulas = Caratulas(
+        m.coleccion,
+        m.prefs,
+        fuente: MangaUpdates(
+          cliente: MockClient(
+            (_) async => ocupado
+                ? http.Response('', 429)
+                : _json({
+                    'results': [_manga(1, 'Monster')],
+                  }),
+          ),
         ),
-      ),
-    );
-    addTearDown(caratulas.dispose);
-    await caratulas.revisar();
-    expect(m.coleccion.series.single.cartel, isNull);
-    ocupado = false;
-    await caratulas.revisar();
-    expect(m.coleccion.series.single.cartel, isNotNull);
-  });
+      );
+      addTearDown(caratulas.dispose);
+      await caratulas.revisar();
+      expect(m.coleccion.series.single.cartel, isNull);
+      ocupado = false;
+      await caratulas.revisar();
+      expect(m.coleccion.series.single.cartel, isNotNull);
+    },
+  );
 
   test('deshacer un anime no pisa lo que se tocó después', () async {
     final c = (await Mundo.nuevo()).coleccion;
