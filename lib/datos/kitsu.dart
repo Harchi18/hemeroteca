@@ -418,7 +418,10 @@ class _Mapa {
       final suya = obras.where((o) => x.esTemporadaDe(o.first)).firstOrNull;
       suya == null ? obras.add([x]) : suya.add(x);
     }
-    return obras.firstWhere((o) => o.contains(f), orElse: () => [f]);
+    return obras.firstWhere(
+      (o) => o.any((x) => x.id == f.id),
+      orElse: () => [f],
+    );
   }
 }
 
